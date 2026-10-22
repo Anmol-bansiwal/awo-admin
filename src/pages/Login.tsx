@@ -11,7 +11,7 @@ import {
   Loader2,
   CheckCircle2,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLoginMutation } from '../hooks/useAuthMutations';
 import { useAuthStore } from '../store/useAuthStore';
 import { AwoLoader, AwoLogo } from '../components/AwoLoader';
@@ -33,6 +33,9 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isSessionExpired = searchParams.get('sessionExpired') === 'true';
+
   const loginMutation = useLoginMutation();
   const setAuthSession = useAuthStore((state) => state.setAuthSession);
 
@@ -147,6 +150,16 @@ export const Login: React.FC = () => {
               Please enter your credentials to access the admin dashboard.
             </p>
           </div>
+
+          {/* Session Expired Callout Banner */}
+          {isSessionExpired && !apiError && !loginSuccess && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 flex items-start space-x-3 animate-in fade-in slide-in-from-top-2 duration-200">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-sm font-medium leading-relaxed">
+                Your session has expired. Please sign in again with your credentials.
+              </div>
+            </div>
+          )}
 
           {/* Success Callout Banner */}
           {loginSuccess && (

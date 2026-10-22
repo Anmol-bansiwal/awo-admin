@@ -17,10 +17,53 @@ const getHeaders = (skipAuth = false): Record<string, string> => {
   return headers;
 };
 
+const REFRESH_TOKEN_KEY = 'awo_admin_refresh_token';
+const USER_KEY = 'awo_admin_user';
+
+type AuthExpiredCallback = () => void;
+let onAuthExpired: AuthExpiredCallback | null = null;
+
+/**
+ * Registers an external callback (e.g. from auth store) to be notified when a 401 session expiry occurs.
+ */
+export const registerAuthExpiredHandler = (callback: AuthExpiredCallback) => {
+  onAuthExpired = callback;
+};
+
+let isRedirectingToLogin = false;
+
+/**
+ * Purges expired session tokens and redirects user to the login route with an expired status indicator.
+ */
+function handleSessionExpired(): void {
+  if (isRedirectingToLogin) return;
+  isRedirectingToLogin = true;
+
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+
+  if (onAuthExpired) {
+    try {
+      onAuthExpired();
+    } catch {
+      // ignore callback errors
+    }
+  }
+
+  if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+    window.location.href = '/login?sessionExpired=true';
+  }
+}
+
 /**
  * Parses and verifies HTTP response, throwing clean formatted Error on non-2xx status or HTML error pages.
  */
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response, skipAuth = false): Promise<T> {
   let data: any;
   const contentType = response.headers.get('content-type') || '';
 
@@ -39,6 +82,12 @@ async function handleResponse<T>(response: Response): Promise<T> {
   }
 
   if (!response.ok) {
+    // Intercept 401 Unauthorized for authenticated endpoints
+    if (response.status === 401 && !skipAuth) {
+      handleSessionExpired();
+      throw new Error('Your session has expired. Please sign in again.');
+    }
+
     let extractedMessage: string | null = null;
 
     if (typeof data === 'object' && data !== null) {
@@ -50,6 +99,11 @@ async function handleResponse<T>(response: Response): Promise<T> {
         data.msg;
     } else if (typeof data === 'string' && data && !data.includes('<')) {
       extractedMessage = data;
+    }
+
+    // Sanitize any remaining bearer/token technical jargon from backend error responses
+    if (extractedMessage && /bearer|access token|jwt/i.test(extractedMessage)) {
+      extractedMessage = 'Authentication required. Please sign in again.';
     }
 
     const finalMessage = extractedMessage || `Server error (${response.status})`;
@@ -87,7 +141,7 @@ export async function apiFetch<T>(
 
   try {
     const response = await fetch(url, { ...restOptions, headers });
-    return await handleResponse<T>(response);
+    return await handleResponse<T>(response, skipAuth);
   } catch (err: any) {
     if (err.name === 'TypeError' && err.message.includes('fetch')) {
       throw new Error('Network error: Unable to connect to backend server.');

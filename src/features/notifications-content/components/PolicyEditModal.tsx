@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, RotateCcw, ShieldCheck, Loader2 } from 'lucide-react';
 import { RichTextEditor } from '../../../components/RichTextEditor';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 import type { PolicyContent } from '../notifications-content.types';
 
 interface PolicyEditModalProps {
@@ -23,6 +24,7 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
   const [content, setContent] = useState('');
   const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen && policy) {
@@ -31,6 +33,7 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
       setContent(policy.content || '');
       setIsDirty(false);
       setError(null);
+      setIsDiscardConfirmOpen(false);
     }
   }, [isOpen, policy]);
 
@@ -48,11 +51,15 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
 
   const handleClose = () => {
     if (isDirty && !isSaving) {
-      const confirmDiscard = window.confirm(
-        'You have unsaved changes. Are you sure you want to discard them?'
-      );
-      if (!confirmDiscard) return;
+      setIsDiscardConfirmOpen(true);
+      return;
     }
+    onClose();
+  };
+
+  const handleConfirmDiscard = () => {
+    setIsDiscardConfirmOpen(false);
+    setIsDirty(false);
     onClose();
   };
 
@@ -206,11 +213,10 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
               <button
                 type="submit"
                 disabled={!isDirty || isSaving}
-                className={`inline-flex items-center justify-center space-x-2 px-5 py-2 rounded-xl text-xs font-semibold text-white transition-all cursor-pointer ${
-                  isDirty && !isSaving
+                className={`inline-flex items-center justify-center space-x-2 px-5 py-2 rounded-xl text-xs font-semibold text-white transition-all cursor-pointer ${isDirty && !isSaving
                     ? 'bg-brand-gradient hover:opacity-95 shadow-sm'
                     : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-70'
-                }`}
+                  }`}
               >
                 {isSaving ? (
                   <>
@@ -228,6 +234,19 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Discard Confirmation Popup Modal */}
+      <ConfirmModal
+        isOpen={isDiscardConfirmOpen}
+        title="Discard Unsaved Changes?"
+        description="You have unsaved changes. Are you sure you want to discard them?"
+        confirmText="Discard Changes"
+        cancelText="Cancel"
+        variant="danger"
+        zIndex="z-60"
+        onClose={() => setIsDiscardConfirmOpen(false)}
+        onConfirm={handleConfirmDiscard}
+      />
     </div>
   );
 };

@@ -174,16 +174,16 @@ export const Dashboard: React.FC = () => {
     revenueQuery.data?.summary?.grossRevenue !== undefined
       ? `€${revenueQuery.data.summary.grossRevenue.toLocaleString()}`
       : revenueQuery.isLoading
-      ? '...'
-      : '€0';
+        ? '...'
+        : '€0';
 
   const escrowTotal = escrowSummaryQuery.data?.total_escrow ?? (escrowSummaryQuery.data as any)?.total_held;
   const liveEscrow =
     escrowTotal !== undefined
       ? `€${escrowTotal.toLocaleString()}`
       : escrowSummaryQuery.isLoading
-      ? '...'
-      : '€0';
+        ? '...'
+        : '€0';
 
   return (
     <div className="space-y-7 animate-in fade-in duration-300 relative">
@@ -199,9 +199,8 @@ export const Dashboard: React.FC = () => {
           className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
         >
           <RefreshCw
-            className={`w-3.5 h-3.5 text-[#38B449] dark:text-emerald-400 ${
-              isRefreshing ? 'animate-spin' : ''
-            }`}
+            className={`w-3.5 h-3.5 text-[#38B449] dark:text-emerald-400 ${isRefreshing ? 'animate-spin' : ''
+              }`}
           />
           <span>{isRefreshing ? 'Refreshing...' : 'Refresh Metrics'}</span>
         </button>
@@ -526,7 +525,7 @@ export const Dashboard: React.FC = () => {
                     DETAILS
                   </th>
                   <th className="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-inter text-right">
-                    STATUS
+
                   </th>
                 </tr>
               </thead>

@@ -9,6 +9,7 @@ export interface ConfirmModalProps {
   cancelText?: string;
   variant?: 'danger' | 'success' | 'warning';
   isLoading?: boolean;
+  zIndex?: string;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -21,6 +22,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   cancelText = 'Cancel',
   variant = 'danger',
   isLoading = false,
+  zIndex = 'z-50',
   onClose,
   onConfirm,
 }) => {
@@ -48,7 +50,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const isSuccess = variant === 'success';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto animate-in fade-in duration-200">
+    <div className={`fixed inset-0 ${zIndex} overflow-y-auto animate-in fade-in duration-200`}>
       {/* Backdrop Overlay */}
       <div
         onClick={onClose}

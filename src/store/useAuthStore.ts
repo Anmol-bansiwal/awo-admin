@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User, AdminProfile } from '../types/auth';
 import { authApi } from '../api/authApi';
+import { registerAuthExpiredHandler } from '../api/apiUtils';
 
 const TOKEN_KEY = 'awo_admin_token';
 const REFRESH_TOKEN_KEY = 'awo_admin_refresh_token';
@@ -174,5 +175,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 // Initialize authentication state on application load
 useAuthStore.getState().initializeAuth();
+
+// Register session expiry handler to reset auth store state on 401 response
+registerAuthExpiredHandler(() => {
+  useAuthStore.setState({
+    user: null,
+    accessToken: null,
+    refreshToken: null,
+    isAuthenticated: false,
+  });
+});
 
 
