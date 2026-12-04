@@ -8,6 +8,7 @@ import type {
 
 export const NOTIFICATION_SETTINGS_QUERY_KEY = ['notification-settings'];
 
+/** Fetches grouped notification delivery preferences with cloned mock fallback. */
 export const useNotificationSettingsQuery = () => {
   return useQuery({
     queryKey: NOTIFICATION_SETTINGS_QUERY_KEY,
@@ -15,7 +16,7 @@ export const useNotificationSettingsQuery = () => {
       try {
         const res = await notificationsContentApi.getNotificationSettings();
         if (res && res.groups && res.groups.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data
       }
       return { groups: JSON.parse(JSON.stringify(MOCK_NOTIFICATION_GROUPS)) };
@@ -24,13 +25,14 @@ export const useNotificationSettingsQuery = () => {
   });
 };
 
+/** Persists notification settings and writes the updated payload directly to the query cache. */
 export const useUpdateNotificationSettingsMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: UpdateNotificationSettingsPayload) => {
       try {
         return await notificationsContentApi.updateNotificationSettings(payload);
-      } catch (e) {
+      } catch {
         // Mock fallback update
         MOCK_NOTIFICATION_GROUPS.length = 0;
         MOCK_NOTIFICATION_GROUPS.push(...payload.groups);

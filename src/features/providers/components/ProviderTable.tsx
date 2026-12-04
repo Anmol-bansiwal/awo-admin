@@ -26,6 +26,7 @@ export interface ProviderTableProps {
   onViewDetails?: (provider: Provider) => void;
 }
 
+/** Paginated service provider table with search toolbar, account/KYC badges, and row actions. */
 export const ProviderTable: React.FC<ProviderTableProps> = ({
   providers,
   totalProviders,

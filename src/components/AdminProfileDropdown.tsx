@@ -14,6 +14,10 @@ interface AdminProfileDropdownProps {
 const FALLBACK_NAME = 'Anmol Admin';
 const FALLBACK_EMAIL = 'awoadmin@yopmail.com';
 
+/**
+ * Authenticated admin profile trigger and menu (used in both `Header` and mobile `Sidebar`).
+ * Pulls live profile data via `useCurrentAdminQuery` with store fallback and handles logout.
+ */
 export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
   isCollapsed = false,
   isOpen = true,

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { financeApi } from '../finance.api';
 import { MOCK_ESCROW_RECORDS, MOCK_ESCROW_SUMMARY } from '../data/mockFinance';
 
+/** Fetches paginated escrow vault records with client-side mock filtering when offline. */
 export const useEscrowQuery = (
   page = 1,
   limit = 20,
@@ -16,7 +17,7 @@ export const useEscrowQuery = (
         if (res.data && res.data.length > 0) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock data in development/mock mode
       }
 
@@ -53,6 +54,7 @@ export const useEscrowQuery = (
   });
 };
 
+/** Fetches aggregate escrow balance totals (`total_escrow`, `pending_release`, `released`, `refunded`). */
 export const useEscrowSummaryQuery = () => {
   return useQuery({
     queryKey: ['escrow-summary'],
@@ -62,7 +64,7 @@ export const useEscrowSummaryQuery = () => {
         if (res) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock summary in development/mock mode
       }
       return MOCK_ESCROW_SUMMARY;

@@ -74,6 +74,7 @@ const VARIANT_STYLES: Record<
   },
 };
 
+/** Standardized status pill/badge supporting semantic color variants, dots, and icons. */
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   variant = 'neutral',

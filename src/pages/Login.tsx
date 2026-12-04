@@ -31,6 +31,11 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+/**
+ * Admin login screen using React Hook Form + Zod validation.
+ * Displays contextual banners for expired sessions (`?sessionExpired=true`),
+ * submission success, and API/SMTP error responses.
+ */
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -121,21 +126,13 @@ export const Login: React.FC = () => {
 
         {/* Hero Middle Banner Text */}
         <div className="relative z-10 my-auto max-w-lg pt-12 md:pt-0">
-          
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
             Management <br />
             <span className="text-[#3BB54B] underline decoration-[#3BB54B]/40 decoration-4 underline-offset-8">
               Portal
             </span>
           </h1>
-          
-
-          {/* Feature Badges */}
-          
         </div>
-
-        {/* Bottom Left Footer */}
-       
       </div>
 
       {/* RIGHT PANEL - Login Form */}

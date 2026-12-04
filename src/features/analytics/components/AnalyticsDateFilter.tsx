@@ -14,6 +14,7 @@ const RANGES: { value: AnalyticsDateRange; label: string; shortLabel: string }[]
   { value: '12m', label: 'Last 12 Months', shortLabel: '12M' },
 ];
 
+/** Segmented time-range selector (`7D`, `30D`, `90D`, `12M`) for analytics queries. */
 export const AnalyticsDateFilter: React.FC<AnalyticsDateFilterProps> = ({
   selectedRange,
   onChange,

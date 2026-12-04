@@ -3,13 +3,13 @@ import { RefreshCw } from 'lucide-react';
 import { SearchBar } from '../../../components/SearchBar';
 
 interface CasePageHeaderProps {
-  icon?: React.ReactNode;
   title: string;
   subtitle: string;
   isFetching?: boolean;
   onRefresh: () => void;
 }
 
+/** Shared page title banner and manual refresh button for complaint/dispute views. */
 export const CasePageHeader: React.FC<CasePageHeaderProps> = ({
   title,
   subtitle,
@@ -49,6 +49,7 @@ interface CaseFilterToolbarProps {
   statusLabel?: string;
 }
 
+/** Shared search, optional priority dropdown, and status filter toolbar for case tables. */
 export const CaseFilterToolbar: React.FC<CaseFilterToolbarProps> = ({
   searchQuery,
   onSearchChange,

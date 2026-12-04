@@ -17,6 +17,10 @@ interface UserDetailsDrawerProps {
   onOpenKycModal?: (provider: Provider) => void;
 }
 
+/**
+ * Unified slide-over drawer for inspecting either a customer or provider profile by ID.
+ * Fetches details lazily only when opened and delegates rendering to feature detail views.
+ */
 export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
   isOpen,
   onClose,

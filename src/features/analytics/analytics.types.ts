@@ -1,3 +1,4 @@
+/** Supported time window filters across dashboard and analytics charts. */
 export type AnalyticsDateRange = '7d' | '30d' | '90d' | '12m';
 
 export interface AnalyticsSummaryMetric {

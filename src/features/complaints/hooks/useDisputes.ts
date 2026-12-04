@@ -5,6 +5,7 @@ import { filterAndPaginateMockCases } from '../utils/complaintsFormatters';
 
 export const DISPUTES_QUERY_KEY = ['provider-disputes'];
 
+/** Fetches paginated provider disputes with mock fallback when offline. */
 export const useDisputesQuery = (
   page = 1,
   pageSize = 20,
@@ -17,7 +18,7 @@ export const useDisputesQuery = (
       try {
         const res = await complaintsApi.getDisputes(page, pageSize, status, search);
         if (res.data && res.data.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data in offline / dev mode
       }
       return filterAndPaginateMockCases(MOCK_PROVIDER_DISPUTES, page, pageSize, {
@@ -29,6 +30,7 @@ export const useDisputesQuery = (
   });
 };
 
+/** Fetches a single provider dispute by ID with mock fallback. */
 export const useDisputeDetailsQuery = (id: string | null) => {
   return useQuery({
     queryKey: [...DISPUTES_QUERY_KEY, 'detail', id],
@@ -37,7 +39,9 @@ export const useDisputeDetailsQuery = (id: string | null) => {
       try {
         const res = await complaintsApi.getDisputeById(id);
         if (res) return res;
-      } catch (e) {}
+      } catch {
+        // Fallback to local mock item
+      }
       const found = MOCK_PROVIDER_DISPUTES.find((d) => d.id === id);
       if (found) return found;
       throw new Error('Dispute case not found');

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { analyticsApi } from '../analytics.api';
 import type { AnalyticsDateRange } from '../analytics.types';
 
+/** Query keys for all analytics tabs and date ranges (1-minute staleTime). */
 export const ANALYTICS_QUERY_KEYS = {
   overview: (range: AnalyticsDateRange) => ['analytics', 'overview', range] as const,
   userGrowth: (range: AnalyticsDateRange) => ['analytics', 'user-growth', range] as const,

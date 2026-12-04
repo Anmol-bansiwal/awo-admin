@@ -31,6 +31,7 @@ const TOAST_STYLES = {
   },
 };
 
+/** Inline alert banner for temporary success, error, warning, and info feedback. */
 export const ToastAlert: React.FC<ToastAlertProps> = ({ toast, onClose, className = '' }) => {
   if (!toast) return null;
   const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;

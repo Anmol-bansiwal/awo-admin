@@ -11,6 +11,7 @@ interface CustomerActionsProps {
   onViewDetails?: (customer: Customer) => void;
 }
 
+/** Row action menu for viewing customer details or toggling account suspension. */
 export const CustomerActions: React.FC<CustomerActionsProps> = ({
   customer,
   onOpenSuspendModal,

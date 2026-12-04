@@ -8,6 +8,7 @@ interface BookingStatusProps {
   className?: string;
 }
 
+/** Maps raw backend booking statuses to semantic badge colors, labels, and live pulse indicators. */
 export const BookingStatus: React.FC<BookingStatusProps> = ({
   status,
   size = 'md',
@@ -15,9 +16,9 @@ export const BookingStatus: React.FC<BookingStatusProps> = ({
 }) => {
   const normalizedStatus = (status || '').toUpperCase();
 
-  let variant: StatusBadgeVariant = 'neutral';
+  let variant: StatusBadgeVariant;
   let pulseDot = false;
-  let displayLabel = status || 'Unknown';
+  let displayLabel: string;
 
   switch (normalizedStatus) {
     case 'COMPLETED':

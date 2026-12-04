@@ -216,6 +216,11 @@ interface DetailsDrawerComponent extends React.FC<DetailsDrawerProps> {
   Callout: typeof DetailCallout;
 }
 
+/**
+ * Animated slide-over detail drawer built with Framer Motion and compound subcomponents
+ * (`DetailsDrawer.Row`, `.Section`, `.Hero`, `.Grid`, `.Callout`).
+ * Locks body scroll and handles `Escape` dismissal when open.
+ */
 export const DetailsDrawer: DetailsDrawerComponent = ({
   isOpen,
   

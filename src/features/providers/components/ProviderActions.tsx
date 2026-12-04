@@ -12,6 +12,7 @@ interface ProviderActionsProps {
   onViewDetails?: (provider: Provider) => void;
 }
 
+/** Row action menu for inspecting a provider, opening the KYC review modal, or toggling suspension. */
 export const ProviderActions: React.FC<ProviderActionsProps> = ({
   provider,
   onOpenSuspendModal,

@@ -5,6 +5,7 @@ import { CaseDetailsDrawer } from '../components/CaseDetailsDrawer';
 import { CasePageHeader, CaseFilterToolbar } from '../components/CaseToolbar';
 import type { EscalationCase } from '../complaints.types';
 
+/** High-priority escalation queue page (`/escalations`) with status and severity filters. */
 export const Escalations: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

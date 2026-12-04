@@ -91,6 +91,11 @@ const EDITOR_PROSE_CLASSES = `
 
 /* ---------------- component ---------------- */
 
+/**
+ * Lightweight WYSIWYG HTML editor built on `contentEditable` + `document.execCommand`,
+ * paired with a raw HTML source toggle and inline link insertion bar.
+ * `lastEmittedValue` prevents cursor resets by skipping DOM re-assignment on internal edits.
+ */
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   value,
   onChange,

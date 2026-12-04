@@ -1,3 +1,4 @@
+/** Supported case categories across the complaint & dispute resolution workflow. */
 export type ComplaintType =
   | 'CUSTOMER_COMPLAINT'
   | 'PROVIDER_DISPUTE'
@@ -27,6 +28,7 @@ export interface CaseParticipant {
   role?: 'customer' | 'provider' | 'admin';
 }
 
+/** Base case record shared by customer complaints, provider disputes, refund requests, and escalations. */
 export interface ComplaintCase {
   id: string;
   case_number: string;

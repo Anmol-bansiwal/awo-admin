@@ -11,6 +11,7 @@ interface EscrowDetailsDrawerProps {
   record: EscrowRecord | null;
 }
 
+/** Slide-over drawer displaying an escrow record's vault lifecycle, parties, and dispute notice. */
 export const EscrowDetailsDrawer: React.FC<EscrowDetailsDrawerProps> = ({
   isOpen,
   onClose,

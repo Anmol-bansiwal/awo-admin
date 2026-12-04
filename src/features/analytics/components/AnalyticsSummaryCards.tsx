@@ -13,6 +13,7 @@ interface AnalyticsSummaryCardsProps {
   isLoading?: boolean;
 }
 
+/** Five-card KPI summary row with loading skeleton state for the analytics dashboard. */
 export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
   overview,
   isLoading,

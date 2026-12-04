@@ -1,3 +1,7 @@
+/**
+ * Mock fallback fixtures for announcements, in-app notification groups, and policy documents.
+ * Note: arrays/maps are mutated in place by mock fallback mutations, so they are declared `const`.
+ */
 import type {
   Announcement,
   AnnouncementListResponse,
@@ -6,7 +10,7 @@ import type {
   PolicySlug,
 } from '../notifications-content.types';
 
-export let MOCK_ANNOUNCEMENTS: Announcement[] = [
+export const MOCK_ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ANN-001',
     title: 'Platform Maintenance Notice: Sunday 2 AM - 4 AM UTC',
@@ -64,7 +68,7 @@ export let MOCK_ANNOUNCEMENTS: Announcement[] = [
   },
 ];
 
-export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
+export const MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
   {
     id: 'booking_alerts',
     category: 'Booking & Dispatch Notifications',
@@ -75,12 +79,6 @@ export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
         label: 'New Booking Created',
         description: 'Notify customer and provider when a new appointment request is submitted.',
         audience: 'both',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: true,
-        push: true,
-        */
         in_app: true,
       },
       {
@@ -88,37 +86,13 @@ export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
         label: 'Booking Confirmed by Provider',
         description: 'Send confirmation receipt to the customer upon provider acceptance.',
         audience: 'customers',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: true,
-        push: true,
-        */
         in_app: true,
       },
-      // REMOVED — non-essential: uncomment to restore
-      /*
-      {
-        id: 'booking_reminder',
-        label: 'Upcoming Job Reminder (24h & 2h)',
-        description: 'Send timed reminder notifications to both customer and provider.',
-        email: false,
-        sms: true,
-        push: true,
-        in_app: true,
-      },
-      */
       {
         id: 'booking_completed',
         label: 'Job Completion & Feedback Request',
         description: 'Notify customer upon job completion to verify satisfaction and rate service.',
         audience: 'both',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: false,
-        push: true,
-        */
         in_app: true,
       },
     ],
@@ -133,97 +107,17 @@ export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
         label: 'Escrow Payment Authorization',
         description: 'Notify customer and admin when payment is securely held in escrow.',
         audience: 'both',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: false,
-        push: true,
-        */
         in_app: true,
       },
-      // REMOVED — non-essential: uncomment to restore
-      /*
-      {
-        id: 'payout_released',
-        label: 'Provider Payout Disbursement',
-        description: 'Send settlement notification to provider upon release of payout funds.',
-        email: true,
-        sms: true,
-        push: true,
-        in_app: true,
-      },
-      */
       {
         id: 'refund_processed',
         label: 'Refund Issue Confirmation',
         description: 'Notify customer when an approved refund has been credited back.',
         audience: 'customers',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: true,
-        push: false,
-        */
         in_app: true,
       },
     ],
   },
-  // REMOVED — non-essential: uncomment to restore
-  /*
-  {
-    id: 'provider_compliance',
-    category: 'Provider Onboarding & Compliance',
-    description: 'Alerts regarding verification status, document expiration, and profile reviews.',
-    items: [
-      {
-        id: 'provider_kyc_approved',
-        label: 'KYC & License Approval',
-        description: 'Inform provider when submitted credentials and identity checks are approved.',
-        email: true,
-        sms: true,
-        push: true,
-        in_app: true,
-      },
-      {
-        id: 'doc_expiry_warning',
-        label: 'Document Expiration Warning',
-        description: 'Alert provider 30 days before insurance or trade license expiry.',
-        email: true,
-        sms: false,
-        push: true,
-        in_app: true,
-      },
-    ],
-  },
-  */
-  // REMOVED — non-essential: uncomment to restore
-  /*
-  {
-    id: 'customer_engagement',
-    category: 'Customer Account & Support',
-    description: 'Security alerts, complaint resolution updates, and account activity.',
-    items: [
-      {
-        id: 'complaint_ticket_updated',
-        label: 'Dispute / Complaint Status Updates',
-        description: 'Send real-time updates when an admin or agent responds to a dispute.',
-        email: true,
-        sms: false,
-        push: true,
-        in_app: true,
-      },
-      {
-        id: 'security_login_alert',
-        label: 'New Device / Security Login Alert',
-        description: 'Security notice when an account is accessed from an unrecognized device.',
-        email: true,
-        sms: true,
-        push: false,
-        in_app: false,
-      },
-    ],
-  },
-  */
   {
     id: 'system_admin',
     category: 'System & Admin Alerts',
@@ -234,12 +128,6 @@ export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
         label: 'Urgent Dispute Escalation',
         description: 'Broadcast high-priority notifications to admins when a case escalates.',
         audience: 'both',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: true,
-        push: true,
-        */
         in_app: true,
       },
       {
@@ -247,19 +135,13 @@ export let MOCK_NOTIFICATION_GROUPS: NotificationGroup[] = [
         label: 'Critical System Incident Alerts',
         description: 'Immediate alert broadcast when an automated system health check fails.',
         audience: 'both',
-        /* Channels commented out per requirement — keeping In-App only */
-        /* REMOVED — non-essential: uncomment to restore
-        email: true,
-        sms: true,
-        push: true,
-        */
         in_app: true,
       },
     ],
   },
 ];
 
-export let MOCK_POLICIES: Record<PolicySlug, PolicyContent> = {
+export const MOCK_POLICIES: Record<PolicySlug, PolicyContent> = {
   'terms-of-service': {
     id: 'POL-001',
     slug: 'terms-of-service',

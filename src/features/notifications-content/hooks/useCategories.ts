@@ -9,6 +9,7 @@ import type {
 export const CATEGORIES_QUERY_KEY = ['categories'];
 export const getCategoryDetailQueryKey = (id: string) => ['category', id];
 
+/** Fetches all service categories from `/api/v1/admin/categories`. */
 export const useCategoriesQuery = () => {
   return useQuery<Category[]>({
     queryKey: CATEGORIES_QUERY_KEY,

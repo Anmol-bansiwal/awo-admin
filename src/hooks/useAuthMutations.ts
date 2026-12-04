@@ -68,6 +68,7 @@ export const useVerifyOtpMutation = () => {
   return useMutation({
     mutationFn: (payload: VerifyOtpPayload) => authApi.verifyOtp(payload),
     onSuccess: (data, variables) => {
+      // Normalize nested (`data.data`) vs flat backend response shapes and field naming variants
       const responseData = (data as any)?.data || data;
 
       const token =
@@ -118,7 +119,7 @@ export const useResendOtpMutation = () => {
 
 /**
  * Mutation hook to exchange a refresh token for a new access token.
- * - Calls POST /api/v1/admin/auth/refresh-token
+ * - Calls POST /api/v1/auth/token/refresh
  * - On success, updates tokens in localStorage and Zustand store.
  * 
  * @returns Mutation object accepting optional `refreshToken` string.

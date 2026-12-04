@@ -84,6 +84,7 @@ interface AuditLogModalProps {
   onClose: () => void;
 }
 
+/** Searchable revision history modal showing policy publishing audit entries. */
 export const AuditLogModal: React.FC<AuditLogModalProps> = ({
   isOpen,
   filterDocument,

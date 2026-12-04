@@ -24,6 +24,10 @@ interface ProviderDetailsViewProps {
   hideBackButton?: boolean;
 }
 
+/**
+ * Detailed provider profile view shared between `/providers/:id` and `UserDetailsDrawer`.
+ * Shows contact/account metadata, professional bio/skills, service areas, and KYC/account actions.
+ */
 export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
   provider,
   onOpenSuspendModal,
@@ -38,6 +42,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
     provider.full_name || 'Provider'
   )}&background=38B449&color=fff`;
 
+  /** Normalizes backend experience slugs (e.g., `"y1_3"`, `"y10_plus"`) into readable labels. */
   const formatYearsExperience = (val?: string | null): string => {
     if (!val) return '—';
     let str = val.trim();

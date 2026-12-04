@@ -19,6 +19,7 @@ const STATUS_STYLES: Record<string, string> = {
 const DEFAULT_STATUS_STYLES =
   'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
 
+/** Summary card for a single legal/static policy document with Edit and Live Preview triggers. */
 export const PolicyCard: React.FC<PolicyCardProps> = ({
   title,
   status = 'Published',

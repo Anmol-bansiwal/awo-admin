@@ -17,6 +17,7 @@ interface UserGrowthChartProps {
   isLoading?: boolean;
 }
 
+/** Area chart tracking customer and provider registrations across the selected time range. */
 export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoading }) => {
   if (isLoading || !report) {
     return (

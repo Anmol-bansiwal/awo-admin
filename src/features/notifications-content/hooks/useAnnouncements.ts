@@ -11,6 +11,7 @@ import type {
 
 export const ANNOUNCEMENTS_QUERY_KEY = ['announcements'];
 
+/** Fetches paginated platform announcements with mock fallback when offline. */
 export const useAnnouncementsQuery = (
   page = 1,
   pageSize = 20,
@@ -30,7 +31,7 @@ export const useAnnouncementsQuery = (
           audience
         );
         if (res.data && res.data.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data in dev/offline mode
       }
       return filterAndPaginateAnnouncements(MOCK_ANNOUNCEMENTS, page, pageSize, {
@@ -43,13 +44,14 @@ export const useAnnouncementsQuery = (
   });
 };
 
+/** Creates a new platform announcement (with mock list fallback in dev mode). */
 export const useCreateAnnouncementMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateAnnouncementPayload) => {
       try {
         return await notificationsContentApi.createAnnouncement(payload);
-      } catch (e) {
+      } catch {
         // Mock fallback creation for dev demonstration
         const newAnnouncement = {
           id: `ANN-${String(MOCK_ANNOUNCEMENTS.length + 1).padStart(3, '0')}`,
@@ -71,6 +73,7 @@ export const useCreateAnnouncementMutation = () => {
   });
 };
 
+/** Updates an existing announcement by ID (with mock list fallback). */
 export const useUpdateAnnouncementMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -83,7 +86,7 @@ export const useUpdateAnnouncementMutation = () => {
     }) => {
       try {
         return await notificationsContentApi.updateAnnouncement(id, payload);
-      } catch (e) {
+      } catch {
         // Mock fallback update
         const index = MOCK_ANNOUNCEMENTS.findIndex((a) => a.id === id);
         if (index !== -1) {
@@ -103,13 +106,14 @@ export const useUpdateAnnouncementMutation = () => {
   });
 };
 
+/** Deletes an announcement by ID (with mock list fallback). */
 export const useDeleteAnnouncementMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
       try {
         return await notificationsContentApi.deleteAnnouncement(id);
-      } catch (e) {
+      } catch {
         // Mock fallback delete
         const index = MOCK_ANNOUNCEMENTS.findIndex((a) => a.id === id);
         if (index !== -1) {

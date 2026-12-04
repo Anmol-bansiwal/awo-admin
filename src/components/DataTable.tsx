@@ -41,6 +41,10 @@ export interface DataTableProps<T> {
   maxHeight?: string;
 }
 
+/**
+ * Generic paginated table component used across admin list views.
+ * Built-in handling for loading, error (with retry), empty states, sticky header, and row click.
+ */
 export function DataTable<T>({
   data,
   columns,

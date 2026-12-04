@@ -20,6 +20,7 @@ interface CustomerTableProps {
   onViewDetails?: (customer: Customer) => void;
 }
 
+/** Customer directory table wrapper configuring `UserTable` with customer badges and actions. */
 export const CustomerTable: React.FC<CustomerTableProps> = ({
   customers,
   totalCustomers,

@@ -33,6 +33,10 @@ interface CaseDetailsDrawerProps {
   isActionLoading?: boolean;
 }
 
+/**
+ * Shared slide-over drawer for inspecting any complaint, dispute, refund request, or escalation case.
+ * Renders refund approval/rejection footer buttons when callbacks are passed for active cases.
+ */
 export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
   isOpen,
   onClose,

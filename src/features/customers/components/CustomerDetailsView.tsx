@@ -12,6 +12,10 @@ interface CustomerDetailsViewProps {
   hideBackButton?: boolean;
 }
 
+/**
+ * Full customer profile view shared between the `/customers/:id` page and `UserDetailsDrawer`.
+ * Displays contact details, account creation timestamp, saved service locations, and status actions.
+ */
 export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
   customer,
   onOpenSuspendModal,

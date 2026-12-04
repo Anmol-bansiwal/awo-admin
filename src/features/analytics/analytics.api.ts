@@ -29,6 +29,7 @@ function extractListAndTotal<T = any>(res: any): { list: T[]; total: number } {
   return { list, total };
 }
 
+/** Parses an ISO date string safely, returning `null` for missing or invalid values. */
 function parseDate(dateStr?: string | null): Date | null {
   if (!dateStr) return null;
   const d = new Date(dateStr);
@@ -42,6 +43,7 @@ interface TimeBucket {
   dateKey: string;
 }
 
+/** Builds contiguous chart time buckets (days, weeks, or months) matching the selected range. */
 function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
   const now = new Date();
   const buckets: TimeBucket[] = [];
@@ -346,6 +348,7 @@ async function aggregateLiveRevenuePerformance(range: AnalyticsDateRange): Promi
       return acc + (Number(b.total_amount ?? b.amount ?? b.price ?? 0) || 0);
     }, 0);
 
+    // Assume 15% fallback platform commission rate when backend revenue summary is unavailable
     const comm = Math.round(rev * 0.15 * 100) / 100;
 
     return {
@@ -515,6 +518,11 @@ async function fetchProviderPerformanceFromApi(): Promise<ProviderPerformanceRep
   };
 }
 
+/**
+ * Analytics API service.
+ * Calls dedicated `/api/v1/admin/analytics/*` endpoints first and falls back to
+ * client-side aggregation over live platform records (`fetchLivePlatformData`) if unavailable.
+ */
 export const analyticsApi = {
   getOverview: async (range: AnalyticsDateRange = '30d'): Promise<AnalyticsOverview> => {
     try {

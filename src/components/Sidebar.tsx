@@ -148,6 +148,10 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
+/**
+ * Primary left navigation rail supporting desktop collapse/expand, mobile drawer overlay,
+ * and single-open accordion module groups synced to the current route pathname.
+ */
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   isCollapsed,

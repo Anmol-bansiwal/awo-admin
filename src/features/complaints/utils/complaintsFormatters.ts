@@ -1,3 +1,6 @@
+/**
+ * Shared formatting and client-side mock filtering helpers for complaint & dispute modules.
+ */
 import { formatMoney } from '../../finance/utils/financeFormatters';
 import { formatDateTime } from '../../../utils/formatters';
 import type { CaseStatus, CasePriority, ComplaintType } from '../complaints.types';
@@ -62,6 +65,7 @@ export const formatComplaintType = (type?: ComplaintType | string | null): strin
   }
 };
 
+/** Filters and paginates mock complaint/dispute arrays when backend endpoints are unavailable. */
 export function filterAndPaginateMockCases<T extends { 
   status?: string; 
   priority?: string; 

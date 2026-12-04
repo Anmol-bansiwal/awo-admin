@@ -13,6 +13,12 @@ import { AwoLoader, AwoLogo } from '../components/AwoLoader';
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
 
+/**
+ * Two-factor OTP verification screen for admin sign-in.
+ * Expects `{ email, password }` passed via React Router navigation state; redirects
+ * back to `/login` if missing. Supports digit auto-advance, keyboard navigation,
+ * clipboard paste of full codes, and a 60-second resend cooldown.
+ */
 export const VerifyOtp: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -45,6 +51,7 @@ export const VerifyOtp: React.FC = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
+  // Advance focus automatically when a numeric digit is entered
   const handleDigitChange = (index: number, value: string) => {
     const digit = value.replace(/\D/g, '').slice(-1);
 
@@ -58,6 +65,7 @@ export const VerifyOtp: React.FC = () => {
     }
   };
 
+  // Support Backspace on empty cells and Left/Right arrow navigation between digit boxes
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace') {
       if (!otp[index] && index > 0) {
@@ -70,6 +78,7 @@ export const VerifyOtp: React.FC = () => {
     }
   };
 
+  // Populate all OTP inputs when the user pastes a multi-digit code
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);

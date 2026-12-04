@@ -11,6 +11,9 @@ import type {
   UpdatePolicyPayload,
 } from './notifications-content.types';
 
+/**
+ * Service API methods for announcements, notification settings, and static/legal policy documents.
+ */
 export const notificationsContentApi = {
   // --- Announcements ---
   getAnnouncements: async (

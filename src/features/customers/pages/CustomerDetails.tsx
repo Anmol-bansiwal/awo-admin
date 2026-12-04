@@ -11,6 +11,7 @@ import { CustomerDetailsView } from '../components/CustomerDetailsView';
 import { CustomerConfirmModal } from '../components/CustomerConfirmModal';
 import { AwoLoader } from '../../../components/AwoLoader';
 
+/** Route page (`/customers/:id`) displaying a single customer's profile and status confirmation modal. */
 export const CustomerDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();

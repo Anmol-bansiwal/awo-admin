@@ -20,6 +20,11 @@ interface BookingDetailsViewProps {
   booking: Booking;
 }
 
+/**
+ * Detailed booking inspection view shared between `/bookings/:id` and `BookingDetailsDrawer`.
+ * Derives the 5-step service progress stepper from booking status and renders
+ * customer, provider, service details, and optional provider activity logs.
+ */
 export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking }) => {
   const bookingCode =
     booking.booking_code ||
@@ -386,8 +391,6 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
             )}
           </div>
         </div>
-
-
       </motion.div>
 
       {/* PROVIDER ACTIVITIES TIMELINE (If provided by backend API) */}

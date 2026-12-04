@@ -20,6 +20,7 @@ interface TransactionTableProps {
   };
 }
 
+/** Paginated financial transactions ledger table with row click detail inspection. */
 export const TransactionTable: React.FC<TransactionTableProps> = ({
   transactions,
   onViewDetails,

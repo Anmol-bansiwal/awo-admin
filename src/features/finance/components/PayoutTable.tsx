@@ -20,6 +20,7 @@ interface PayoutTableProps {
   };
 }
 
+/** Paginated table listing provider payouts and disbursement statuses. */
 export const PayoutTable: React.FC<PayoutTableProps> = ({
   payouts,
   onViewDetails,

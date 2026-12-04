@@ -3,11 +3,13 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
-
+/**
+ * Authenticated application shell combining the collapsible `Sidebar`,
+ * sticky `Header`, and nested route `<Outlet />`.
+ */
 export const MainLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
-  const [, setIsNewBookingModalOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
@@ -32,7 +34,7 @@ export const MainLayout: React.FC = () => {
 
         {/* Dynamic Page Outlet Container */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          <Outlet context={{ onOpenNewBooking: () => setIsNewBookingModalOpen(true) }} />
+          <Outlet />
         </main>
       </div>
     </div>

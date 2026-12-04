@@ -11,6 +11,7 @@ interface CategoryDetailsDrawerProps {
   onClose: () => void;
 }
 
+/** Slide-over drawer fetching and displaying full metadata for a service category. */
 export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
   isOpen,
   categoryId,

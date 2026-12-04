@@ -12,6 +12,7 @@ interface PolicyEditModalProps {
   onSave: (payload: { title: string; version: string; content: string }) => Promise<void>;
 }
 
+/** Rich-text editing modal for policy documents with dirty-state tracking and discard confirmation. */
 export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
   isOpen,
   policy,

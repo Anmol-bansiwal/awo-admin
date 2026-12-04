@@ -26,6 +26,7 @@ import { CategoryCreateEditModal } from '../components/CategoryCreateEditModal';
 import { CategoryDetailsDrawer } from '../components/CategoryDetailsDrawer';
 import type { Category } from '../notifications-content.types';
 
+/** Service Categories management page (`/service-categories`) supporting CRUD, icon upload, and activation toggles. */
 export const ServiceCategories: React.FC = () => {
   const { data: rawCategories, isLoading, isError, error, refetch } = useCategoriesQuery();
 

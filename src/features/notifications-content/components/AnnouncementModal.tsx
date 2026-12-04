@@ -19,6 +19,7 @@ interface AnnouncementModalProps {
   ) => Promise<void>;
 }
 
+/** Create/edit modal for publishing or updating platform announcements. */
 export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   isOpen,
   mode,

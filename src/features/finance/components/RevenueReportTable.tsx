@@ -12,6 +12,7 @@ interface RevenueReportTableProps {
   onRetry?: () => void;
 }
 
+/** Tabular breakdown of gross bookings, platform commission, payouts, refunds, and net revenue by period. */
 export const RevenueReportTable: React.FC<RevenueReportTableProps> = ({
   periods,
   isLoading,

@@ -1,3 +1,4 @@
+/** Booking lifecycle status values returned by the backend (may arrive in upper or lower case). */
 export type BookingStatus =
   | 'PENDING'
   | 'ACCEPTED'
@@ -83,6 +84,7 @@ export interface ServiceProgressStep {
   description?: string;
 }
 
+/** Core booking entity combining customer, assigned provider, schedule, and escrow metadata. */
 export interface Booking {
   id: string;
   booking_code?: string;

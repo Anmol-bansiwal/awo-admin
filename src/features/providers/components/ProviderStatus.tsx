@@ -7,6 +7,7 @@ interface ProviderStatusProps {
   className?: string;
 }
 
+/** Renders the provider's account status badge (`ACTIVE`, `PENDING`, or `SUSPENDED`). */
 export const ProviderStatusBadge: React.FC<ProviderStatusProps> = ({ status, className = '' }) => {
   const upper = (status || '').toString().toUpperCase();
   const isApproved = upper === 'ACTIVE';
@@ -27,6 +28,7 @@ export const ProviderStatusBadge: React.FC<ProviderStatusProps> = ({ status, cla
   );
 };
 
+/** Renders a normalized badge for the provider's Didit/admin KYC verification state. */
 export const ProviderKycStatusBadge: React.FC<{
   kycStatus?: string | null;
   className?: string;

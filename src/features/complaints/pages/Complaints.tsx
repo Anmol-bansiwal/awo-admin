@@ -5,6 +5,7 @@ import { CaseDetailsDrawer } from '../components/CaseDetailsDrawer';
 import { CasePageHeader, CaseFilterToolbar } from '../components/CaseToolbar';
 import type { CustomerComplaint } from '../complaints.types';
 
+/** Customer complaints queue page (`/complaints`) with search, status, and priority filters. */
 export const Complaints: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

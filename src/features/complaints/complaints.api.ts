@@ -11,6 +11,9 @@ import type {
   EscalationListResponse,
 } from './complaints.types';
 
+/**
+ * Service API methods for customer complaints, provider disputes, refund requests, and escalations.
+ */
 export const complaintsApi = {
   getComplaints: async (
     page = 1,

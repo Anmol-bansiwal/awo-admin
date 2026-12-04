@@ -23,6 +23,7 @@ interface ComplaintStatusProps {
   size?: 'sm' | 'md';
 }
 
+/** Status pill badge for complaint/dispute workflow states (`OPEN`, `UNDER_REVIEW`, etc.). */
 export const ComplaintStatus: React.FC<ComplaintStatusProps> = ({ status, size = 'sm' }) => {
   const config = STATUS_CONFIG[(status || '').toUpperCase()] || { variant: 'neutral' };
 
@@ -44,6 +45,7 @@ interface CasePriorityBadgeProps {
   size?: 'sm' | 'md';
 }
 
+/** Priority severity badge (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`). */
 export const CasePriorityBadge: React.FC<CasePriorityBadgeProps> = ({ priority, size = 'sm' }) => {
   const variant = PRIORITY_VARIANT_MAP[(priority || '').toUpperCase()] || 'info';
 

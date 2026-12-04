@@ -11,6 +11,7 @@ interface ProviderConfirmModalProps {
   onConfirm: () => void;
 }
 
+/** Confirmation dialog for suspending or reactivating a provider account. */
 export const ProviderConfirmModal: React.FC<ProviderConfirmModalProps> = ({
   isOpen,
   actionType,

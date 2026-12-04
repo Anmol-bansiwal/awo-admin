@@ -18,6 +18,7 @@ interface RevenuePerformanceChartProps {
   isLoading?: boolean;
 }
 
+/** Area chart comparing gross booking volume against retained platform commission. */
 export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = ({
   report,
   isLoading,

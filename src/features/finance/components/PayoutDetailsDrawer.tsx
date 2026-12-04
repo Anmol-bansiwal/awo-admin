@@ -13,6 +13,7 @@ interface PayoutDetailsDrawerProps {
   initialPayout?: Payout | null;
 }
 
+/** Slide-over drawer inspecting a provider payout disbursement, bank info, and any failure reason. */
 export const PayoutDetailsDrawer: React.FC<PayoutDetailsDrawerProps> = ({
   isOpen,
   onClose,

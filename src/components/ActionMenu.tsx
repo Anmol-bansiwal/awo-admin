@@ -19,6 +19,10 @@ export interface ActionMenuProps {
   title?: string;
 }
 
+/**
+ * Context-menu dropdown trigger (`...`) supporting grouped action items (`ActionMenuItem[]`),
+ * color variants (`default`, `danger`, `success`), and click-outside dismissal.
+ */
 export const ActionMenu: React.FC<ActionMenuProps> = ({
   items,
   align = 'right',

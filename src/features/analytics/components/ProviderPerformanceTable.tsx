@@ -10,6 +10,7 @@ interface ProviderPerformanceTableProps {
   isLoading?: boolean;
 }
 
+/** Searchable table ranking provider completion rates, job volume, and gross earnings. */
 export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> = ({
   report,
   isLoading,

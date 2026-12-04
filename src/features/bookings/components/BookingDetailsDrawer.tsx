@@ -12,6 +12,11 @@ interface BookingDetailsDrawerProps {
   initialBooking?: Booking | null;
 }
 
+/**
+ * Slide-over drawer for inspecting a booking's lifecycle progress and parties.
+ * Uses `initialBooking` immediately for optimistic display while fetching fresh details,
+ * and patches matching records in the TanStack Query bookings list cache once loaded.
+ */
 export const BookingDetailsDrawer: React.FC<BookingDetailsDrawerProps> = ({
   isOpen,
   onClose,

@@ -5,6 +5,7 @@ interface AwoLogoProps {
   showDots?: boolean;
 }
 
+/** Animated SVG brand mark for the AWO platform, optionally showing pulsing loading dots. */
 export const AwoLogo: React.FC<AwoLogoProps> = ({
   className = 'w-8 h-8',
   showDots = false,
@@ -137,6 +138,7 @@ interface AwoLoaderProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+/** Branded loading indicator supporting inline and full-screen backdrop modes. */
 export const AwoLoader: React.FC<AwoLoaderProps> = ({
   fullScreen = false,
   message,

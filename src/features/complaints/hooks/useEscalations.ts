@@ -5,6 +5,7 @@ import { filterAndPaginateMockCases } from '../utils/complaintsFormatters';
 
 export const ESCALATIONS_QUERY_KEY = ['escalation-cases'];
 
+/** Fetches paginated high-priority escalation cases with mock fallback when offline. */
 export const useEscalationsQuery = (
   page = 1,
   pageSize = 20,
@@ -18,7 +19,7 @@ export const useEscalationsQuery = (
       try {
         const res = await complaintsApi.getEscalations(page, pageSize, status, search, priority);
         if (res.data && res.data.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data in offline / dev mode
       }
       return filterAndPaginateMockCases(MOCK_ESCALATION_CASES, page, pageSize, {
@@ -31,6 +32,7 @@ export const useEscalationsQuery = (
   });
 };
 
+/** Fetches a single escalation case by ID with mock fallback. */
 export const useEscalationDetailsQuery = (id: string | null) => {
   return useQuery({
     queryKey: [...ESCALATIONS_QUERY_KEY, 'detail', id],
@@ -39,7 +41,9 @@ export const useEscalationDetailsQuery = (id: string | null) => {
       try {
         const res = await complaintsApi.getEscalationById(id);
         if (res) return res;
-      } catch (e) {}
+      } catch {
+        // Fallback to local mock item
+      }
       const found = MOCK_ESCALATION_CASES.find((e) => e.id === id);
       if (found) return found;
       throw new Error('Escalation case not found');

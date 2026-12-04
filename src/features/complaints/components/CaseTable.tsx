@@ -28,6 +28,10 @@ export interface CaseTableProps<T extends ComplaintCase = ComplaintCase> {
   };
 }
 
+/**
+ * Mode-driven case table shared by Complaints, Disputes, Refund Requests, and Escalations.
+ * Adjusts columns, icons, and empty-state copy based on `mode`.
+ */
 export function CaseTable<T extends ComplaintCase>({
   mode,
   items,

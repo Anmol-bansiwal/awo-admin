@@ -13,6 +13,7 @@ interface TransactionDetailsDrawerProps {
   initialTransaction?: Transaction | null;
 }
 
+/** Slide-over drawer showing full ledger metadata for a selected financial transaction. */
 export const TransactionDetailsDrawer: React.FC<TransactionDetailsDrawerProps> = ({
   isOpen,
   onClose,

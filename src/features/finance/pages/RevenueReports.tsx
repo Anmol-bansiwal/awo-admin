@@ -4,6 +4,7 @@ import { useRevenueReportsQuery } from '../hooks/useRevenueReports';
 import { RevenueReportTable } from '../components/RevenueReportTable';
 import { formatMoney } from '../utils/financeFormatters';
 
+/** Revenue analytics page (`/revenue-reports`) supporting daily/weekly/monthly/yearly aggregation. */
 export const RevenueReports: React.FC = () => {
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
 

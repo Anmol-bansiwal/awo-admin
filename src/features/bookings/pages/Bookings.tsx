@@ -8,6 +8,10 @@ import { BookingDetailsDrawer } from '../components/BookingDetailsDrawer';
 
 const PAGE_SIZE = 20;
 
+/**
+ * Bookings list page with debounced search, URL-synced status filtering (`?status=...`),
+ * paginated table, and a slide-over `BookingDetailsDrawer`.
+ */
 export const Bookings: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlStatus = searchParams.get('status')?.toLowerCase();

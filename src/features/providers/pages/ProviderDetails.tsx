@@ -12,6 +12,7 @@ import { ProviderConfirmModal } from '../components/ProviderConfirmModal';
 import { ProviderKycModal } from '../components/ProviderKycModal';
 import { AwoLoader } from '../../../components/AwoLoader';
 
+/** Route page (`/providers/:id`) displaying a single provider's profile, KYC modal, and status modal. */
 export const ProviderDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();

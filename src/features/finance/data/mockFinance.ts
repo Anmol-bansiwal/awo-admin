@@ -1,3 +1,8 @@
+/**
+ * Mock fallback datasets for financial management hooks (`useTransactions`, `useEscrow`,
+ * `usePayouts`, `useRefunds`, `useCommission`, `useRevenueReports`) when backend
+ * finance endpoints are unavailable or return no data.
+ */
 import type {
   Transaction,
   EscrowRecord,

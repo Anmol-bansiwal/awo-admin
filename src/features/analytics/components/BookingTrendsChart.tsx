@@ -17,6 +17,7 @@ interface BookingTrendsChartProps {
   isLoading?: boolean;
 }
 
+/** Grouped bar chart comparing completed, active, and cancelled bookings over time. */
 export const BookingTrendsChart: React.FC<BookingTrendsChartProps> = ({ report, isLoading }) => {
   if (isLoading || !report) {
     return (

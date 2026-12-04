@@ -20,6 +20,7 @@ interface RefundTableProps {
   };
 }
 
+/** Paginated table displaying customer refund requests and reimbursement statuses. */
 export const RefundTable: React.FC<RefundTableProps> = ({
   refunds,
   onViewDetails,

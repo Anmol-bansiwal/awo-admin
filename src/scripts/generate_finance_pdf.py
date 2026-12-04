@@ -1,10 +1,13 @@
-import os
+"""
+Standalone ReportLab script that generates the Finance Module Backend API Specification PDF.
+"""
+
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, HRFlowable
 )
 from reportlab.pdfgen import canvas
 
@@ -134,9 +137,6 @@ def build_pdf():
         borderPadding=6,
         spaceAfter=8
     )
-
-    badge_get = ParagraphStyle('BadgeGet', fontName='Helvetica-Bold', fontSize=8, leading=10, textColor=colors.HexColor("#0369A1"))
-    badge_put = ParagraphStyle('BadgePut', fontName='Helvetica-Bold', fontSize=8, leading=10, textColor=colors.HexColor("#B45309"))
 
     story = []
 

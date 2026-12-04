@@ -28,6 +28,7 @@ const PROSE_CLASSES = `
   [&_strong]:font-bold [&_strong]:text-slate-900 [&_strong]:dark:text-white
 `.trim().replace(/\s+/g, ' ');
 
+/** Read-only modal rendering sanitized/trusted policy HTML with prose typography styling. */
 export const PolicyLivePreviewModal: React.FC<PolicyLivePreviewModalProps> = ({
   isOpen,
   policy,

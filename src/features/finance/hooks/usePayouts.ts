@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { financeApi } from '../finance.api';
 import { MOCK_PAYOUTS } from '../data/mockFinance';
 
+/** Fetches paginated provider payouts with mock fallback filtering when the API is unavailable. */
 export const usePayoutsQuery = (
   page = 1,
   limit = 20,
@@ -16,7 +17,7 @@ export const usePayoutsQuery = (
         if (res.data && res.data.length > 0) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock data in development/mock mode
       }
 
@@ -51,6 +52,7 @@ export const usePayoutsQuery = (
   });
 };
 
+/** Fetches detailed payout disbursement metadata for a single payout ID. */
 export const usePayoutDetailsQuery = (id: string | null) => {
   return useQuery({
     queryKey: ['payout-detail', id],
@@ -59,7 +61,7 @@ export const usePayoutDetailsQuery = (id: string | null) => {
       try {
         const res = await financeApi.getPayoutById(id);
         if (res) return res;
-      } catch (e) {
+      } catch {
         // Fallback to mock item
       }
       const found = MOCK_PAYOUTS.find((p) => p.id === id);

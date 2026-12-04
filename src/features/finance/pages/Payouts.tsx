@@ -5,6 +5,7 @@ import { PayoutTable } from '../components/PayoutTable';
 import { PayoutDetailsDrawer } from '../components/PayoutDetailsDrawer';
 import type { Payout } from '../finance.types';
 
+/** Provider payouts page (`/payouts`) with search, status filtering, and disbursement drawer. */
 export const Payouts: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

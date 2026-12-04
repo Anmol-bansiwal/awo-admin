@@ -2,6 +2,10 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 
+/**
+ * Route guard for unauthenticated auth screens (e.g., `/login`, `/verify-otp`).
+ * Redirects already authenticated admins directly to `/dashboard`.
+ */
 export const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuthStore();
 

@@ -12,6 +12,7 @@ interface CommissionSettingsProps {
   }) => Promise<void>;
 }
 
+/** Form component for editing the global platform commission rate and per-category overrides. */
 export const CommissionSettings: React.FC<CommissionSettingsProps> = ({
   config,
   isLoading = false,

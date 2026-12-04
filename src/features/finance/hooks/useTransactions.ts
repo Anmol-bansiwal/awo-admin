@@ -29,7 +29,7 @@ export const useTransactionsQuery = (
         if (res.data && res.data.length > 0) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock data in development/mock mode
       }
 
@@ -84,7 +84,7 @@ export const useTransactionDetailsQuery = (id: string | null) => {
       try {
         const res = await financeApi.getTransactionById(id);
         if (res) return res;
-      } catch (e) {
+      } catch {
         // Fallback to mock item
       }
       const found = MOCK_TRANSACTIONS.find((t) => t.id === id);

@@ -9,6 +9,7 @@ import type {
 
 export const POLICIES_QUERY_KEY = ['policies-content'];
 
+/** Fetches all platform policy documents with mock fallback when offline. */
 export const usePoliciesContentQuery = () => {
   return useQuery({
     queryKey: POLICIES_QUERY_KEY,
@@ -16,7 +17,7 @@ export const usePoliciesContentQuery = () => {
       try {
         const res = await notificationsContentApi.getPolicies();
         if (Array.isArray(res) && res.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data
       }
       return Object.values(MOCK_POLICIES);
@@ -25,6 +26,7 @@ export const usePoliciesContentQuery = () => {
   });
 };
 
+/** Fetches a single policy document by slug with mock fallback. */
 export const usePolicyDetailsQuery = (slug: PolicySlug) => {
   return useQuery({
     queryKey: [...POLICIES_QUERY_KEY, slug],
@@ -32,7 +34,7 @@ export const usePolicyDetailsQuery = (slug: PolicySlug) => {
       try {
         const res = await notificationsContentApi.getPolicyBySlug(slug);
         if (res && res.content) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data
       }
       const found = MOCK_POLICIES[slug];
@@ -43,6 +45,7 @@ export const usePolicyDetailsQuery = (slug: PolicySlug) => {
   });
 };
 
+/** Saves updates to a policy document and updates both detail and list caches. */
 export const useUpdatePolicyMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -55,7 +58,7 @@ export const useUpdatePolicyMutation = () => {
     }) => {
       try {
         return await notificationsContentApi.updatePolicy(slug, payload);
-      } catch (e) {
+      } catch {
         // Mock fallback update
         if (MOCK_POLICIES[slug]) {
           MOCK_POLICIES[slug] = {

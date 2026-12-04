@@ -117,10 +117,8 @@ export const Providers: React.FC = () => {
   const isActionPending = suspendMutation.isPending || reactivateMutation.isPending;
 
   const rawProviders: Provider[] = data?.data || [];
-  if (rawProviders.length > 0) {
-    console.log('Provider list API response item sample:', rawProviders[0]);
-  }
 
+  // Client-side filter complements server-side search for instant feedback on the current page
   const filteredProviders = searchQuery.trim()
     ? rawProviders.filter((p) => {
         const q = searchQuery.toLowerCase().trim();

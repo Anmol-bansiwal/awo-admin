@@ -17,6 +17,7 @@ interface PlatformEngagementChartProps {
   isLoading?: boolean;
 }
 
+/** Multi-series line chart visualizing active users, completed missions, and repeat bookings. */
 export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = ({
   report,
   isLoading,

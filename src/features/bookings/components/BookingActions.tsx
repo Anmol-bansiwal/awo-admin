@@ -8,6 +8,7 @@ interface BookingActionsProps {
   onViewDetails: (booking: Booking) => void;
 }
 
+/** Row action menu for opening a booking's detail drawer. */
 export const BookingActions: React.FC<BookingActionsProps> = ({
   booking,
   onViewDetails,

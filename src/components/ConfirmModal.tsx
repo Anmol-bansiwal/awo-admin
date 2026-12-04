@@ -14,6 +14,10 @@ export interface ConfirmModalProps {
   onConfirm: () => void;
 }
 
+/**
+ * Reusable confirmation dialog with `danger`, `success`, and `warning` visual variants.
+ * Locks body scroll and supports `Escape` key dismissal while not loading.
+ */
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,

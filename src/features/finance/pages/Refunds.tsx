@@ -5,6 +5,7 @@ import { RefundTable } from '../components/RefundTable';
 import { RefundDetailsDrawer } from '../components/RefundDetailsDrawer';
 import type { Refund } from '../finance.types';
 
+/** Customer refunds page (`/refunds`) with search, status filtering, and claim detail drawer. */
 export const Refunds: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

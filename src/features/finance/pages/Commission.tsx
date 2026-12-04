@@ -5,6 +5,7 @@ import { CommissionSettings } from '../components/CommissionSettings';
 import { AwoLoader } from '../../../components/AwoLoader';
 import type { CommissionUpdateRequest } from '../finance.types';
 
+/** Commission configuration page (`/commission`) allowing admins to view and update fee rates. */
 export const Commission: React.FC = () => {
   const { data: config, isLoading, isError, error, refetch, isFetching } = useCommissionConfigQuery();
   const updateMutation = useUpdateCommissionMutation();

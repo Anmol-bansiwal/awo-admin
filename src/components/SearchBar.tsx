@@ -14,6 +14,7 @@ export interface SearchBarProps {
   autoFocus?: boolean;
 }
 
+/** Controlled search input with optional clear button and size/shape variants. */
 export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChange,

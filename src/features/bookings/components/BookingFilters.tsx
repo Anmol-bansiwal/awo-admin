@@ -18,6 +18,7 @@ const STATUS_FILTERS = [
   { label: 'Cancelled', value: 'cancelled' },
 ];
 
+/** Search input and status dropdown filter toolbar for the bookings list page. */
 export const BookingFilters: React.FC<BookingFiltersProps> = ({
   searchQuery,
   onSearchChange,

@@ -37,13 +37,7 @@ export interface NotificationChannelToggle {
   label: string;
   description: string;
   audience?: NotificationAudience;
-  // Channels commented out per requirement — keeping In-App only
-  // REMOVED — non-essential: uncomment to restore
-  /*
-  email: boolean;
-  sms: boolean;
-  push: boolean;
-  */
+  // Optional legacy delivery channels kept for API payload compatibility; UI currently manages `in_app` only
   email?: boolean;
   sms?: boolean;
   push?: boolean;

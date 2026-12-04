@@ -13,6 +13,7 @@ interface PageMeta {
   description?: string;
 }
 
+/** Exact-match route metadata for top header titles and subtitles. */
 const EXACT_PAGE_MAP: Record<string, PageMeta> = {
   '/dashboard': {
     title: 'Dashboard',
@@ -43,47 +44,38 @@ const EXACT_PAGE_MAP: Record<string, PageMeta> = {
     description: 'Manage legal agreements, terms of service, and company informational documentation.',
   },
   '/transactions': {
-    title: 'Finanncial management'
-    // description: 'Audit financial transaction logs and payment records.',
+    title: 'Finanncial management',
   },
   '/escrow': {
     title: 'Finanncial management',
-    // description: 'Oversight of customer escrow deposits and security holdings.',
   },
   '/payouts': {
     title: 'Finanncial management',
-    // description: 'Process and review provider bank disbursements and earnings.',
   },
   '/refunds': {
     title: 'Finanncial management',
-    // description: 'Audit processed customer refunds and chargebacks.',
   },
   '/commission': {
     title: 'Finanncial management',
-    // description: 'Configure platform fee rates and commission models.',
   },
   '/revenue-reports': {
     title: 'Finanncial management',
-    // description: 'Financial performance analytics and revenue statements.',
   },
   '/complaints': {
     title: 'Complaint & Disputes',
-    // description: 'Investigate and resolve customer service complaints.',
   },
   '/disputes': {
     title: 'Complaint & Disputes',
-    // description: 'Review and mediate provider dispute cases and contract issues.',
   },
   '/refund-requests': {
     title: 'Complaint & Disputes',
-    // description: 'Review, approve, or reject pending customer refund claims.',
   },
   '/escalations': {
     title: 'Complaint & Disputes',
-    // description: 'Critical high-priority cases requiring executive or legal review.',
   },
 };
 
+/** Prefix rules for parameterized detail routes (e.g., `/customers/:id`) and aliases. */
 const PREFIX_PAGE_RULES: { prefix: string; meta: PageMeta }[] = [
   {
     prefix: '/customers/',
@@ -127,12 +119,14 @@ const DEFAULT_META: PageMeta = {
   description: 'Service management platform overview.',
 };
 
+/** Resolves the header title/subtitle by checking exact paths before prefix rules. */
 const getPageHeaderInfo = (pathname: string): PageMeta => {
   if (EXACT_PAGE_MAP[pathname]) return EXACT_PAGE_MAP[pathname];
   const matchedRule = PREFIX_PAGE_RULES.find((r) => pathname.startsWith(r.prefix));
   return matchedRule ? matchedRule.meta : DEFAULT_META;
 };
 
+/** Sticky top navigation bar displaying the current route title, theme switch, and admin profile menu. */
 export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
   const location = useLocation();
   const headerInfo = getPageHeaderInfo(location.pathname);

@@ -11,6 +11,7 @@ interface CustomerConfirmModalProps {
   onConfirm: () => void;
 }
 
+/** Confirmation dialog for suspending or reactivating a customer account. */
 export const CustomerConfirmModal: React.FC<CustomerConfirmModalProps> = ({
   isOpen,
   actionType,

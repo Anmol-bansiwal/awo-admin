@@ -11,6 +11,7 @@ import { ConfirmModal } from '../../../components/ConfirmModal';
 import { formatMoney } from '../utils/complaintsFormatters';
 import type { RefundRequestCase, ComplaintCase } from '../complaints.types';
 
+/** Complaint refund requests page (`/refund-requests`) supporting claim approval and rejection. */
 export const RefundRequests: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

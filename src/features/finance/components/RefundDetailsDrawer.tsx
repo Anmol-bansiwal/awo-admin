@@ -13,6 +13,7 @@ interface RefundDetailsDrawerProps {
   initialRefund?: Refund | null;
 }
 
+/** Slide-over drawer displaying a customer refund request, claim reason, and admin review notes. */
 export const RefundDetailsDrawer: React.FC<RefundDetailsDrawerProps> = ({
   isOpen,
   onClose,

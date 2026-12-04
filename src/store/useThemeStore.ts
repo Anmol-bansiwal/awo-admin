@@ -1,15 +1,24 @@
 import { create } from 'zustand';
 
+/** Supported UI color modes. */
 export type ThemeMode = 'light' | 'dark';
 
 interface ThemeState {
   theme: ThemeMode;
+  /** Switches between light and dark themes and persists the choice. */
   toggleTheme: () => void;
+  /** Explicitly sets a theme mode and syncs DOM + localStorage. */
   setTheme: (theme: ThemeMode) => void;
 }
 
 const THEME_STORAGE_KEY = 'awo_admin_theme';
 
+/**
+ * Resolves the initial theme preference on startup:
+ * 1. Explicit user preference in localStorage
+ * 2. OS/browser `prefers-color-scheme: dark`
+ * 3. Fallback to `'light'`
+ */
 const getInitialTheme = (): ThemeMode => {
   if (typeof window === 'undefined') return 'light';
 
@@ -30,6 +39,7 @@ const getInitialTheme = (): ThemeMode => {
   return 'light';
 };
 
+/** Applies or removes Tailwind's `.dark` class on the root `<html>` element. */
 const applyThemeToDocument = (theme: ThemeMode) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -40,6 +50,9 @@ const applyThemeToDocument = (theme: ThemeMode) => {
   }
 };
 
+/**
+ * Zustand store managing light/dark mode state, DOM class synchronization, and persistence.
+ */
 export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: getInitialTheme(),
 

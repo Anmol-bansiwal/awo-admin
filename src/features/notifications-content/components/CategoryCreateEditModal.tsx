@@ -33,6 +33,10 @@ interface CategoryCreateEditModalProps {
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
 
+/**
+ * Create/edit modal for service catalog categories with Zod validation and icon upload.
+ * Automatically rasterizes uploaded SVG icons to 512px PNGs before uploading to the API.
+ */
 export const CategoryCreateEditModal: React.FC<CategoryCreateEditModalProps> = ({
   isOpen,
   mode,
@@ -110,6 +114,7 @@ export const CategoryCreateEditModal: React.FC<CategoryCreateEditModalProps> = (
     reader.readAsDataURL(file);
   };
 
+  /** Rasterizes SVG uploads into a PNG via `<canvas>` so the backend receives a standard bitmap icon. */
   const convertSvgToPng = async (file: File): Promise<File> => {
     const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
     if (!isSvg) return file;

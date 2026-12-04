@@ -7,6 +7,7 @@ interface CustomerStatusProps {
   className?: string;
 }
 
+/** Renders a normalized ACTIVE / SUSPENDED status badge for a customer. */
 export const CustomerStatusBadge: React.FC<CustomerStatusProps> = ({ status, className = '' }) => {
   const isApproved = (status || '').toString().toUpperCase() === 'ACTIVE';
 

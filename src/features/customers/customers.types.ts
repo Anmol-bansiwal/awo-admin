@@ -1,5 +1,7 @@
+/** Account status strings supported by the customer management API. */
 export type CustomerStatus = 'active' | 'suspended' | 'ACTIVE' | 'SUSPENDED';
 
+/** Saved service address associated with a customer profile. */
 export interface ServiceLocation {
   id: string;
   kind?: string;
@@ -10,6 +12,7 @@ export interface ServiceLocation {
   longitude?: number;
 }
 
+/** Core customer record returned by `/api/v1/admin/customers`. */
 export interface Customer {
   id: string;
   phone: string;

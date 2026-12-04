@@ -28,6 +28,11 @@ import { PoliciesContent } from './features/notifications-content/pages/Policies
 import { Analytics } from './features/analytics/pages/Analytics';
 import { useAuthStore } from './store/useAuthStore';
 
+/**
+ * Root router for the AWO Admin Portal.
+ * Splits routes into public auth screens (`PublicRoute`) and shell-wrapped
+ * authenticated admin modules (`ProtectedRoute` + `MainLayout`).
+ */
 function App() {
   const { isAuthenticated } = useAuthStore();
 

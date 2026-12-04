@@ -24,7 +24,6 @@ import { PolicyCard } from '../components/PolicyCard';
 interface PolicyCardConfig {
   slug: PolicySlug;
   title: string;
-  defaultVersion: string;
   description: string;
   icon: LucideIcon;
 }
@@ -33,7 +32,6 @@ const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'terms-of-service',
     title: 'Terms of Service',
-    defaultVersion: 'v2.4',
     description:
       'Governs customer agreements, dispute resolution procedures and marketplace liability limits.',
     icon: FileText,
@@ -41,7 +39,6 @@ const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'cancellation-policy',
     title: 'Provider Escrow & Cancellation Policy',
-    defaultVersion: 'v3.1',
     description:
       'Escrow retention timeline, 48-hour provider payout guarantees, and refund deductions.',
     icon: Wallet,
@@ -49,7 +46,6 @@ const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'privacy-policy',
     title: 'Privacy Policy',
-    defaultVersion: 'v2.0',
     description:
       'Data residency clauses, identity verification tokenization rules, and cookie opt-outs.',
     icon: Lock,
@@ -57,7 +53,6 @@ const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'refund-policy',
     title: 'Dispute Resolution & Customer Refund Policy',
-    defaultVersion: 'v1.5',
     description:
       'Customer claim submission windows, investigation turnaround, and compensation workflows.',
     icon: RotateCcw,
@@ -65,13 +60,13 @@ const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'about-us',
     title: 'About AWO Platform & Company Mission',
-    defaultVersion: 'v1.2',
     description:
       'Platform mission, trust pillars, corporate contact details, and company background.',
     icon: Building2,
   },
 ];
 
+/** Policies & Static Content page (`/policies-content`) managing legal documents, live previews, and audit history. */
 export const PoliciesContent: React.FC = () => {
   const { data: policiesList, isLoading, isError, error, refetch } = usePoliciesContentQuery();
   const updateMutation = useUpdatePolicyMutation();
@@ -96,7 +91,6 @@ export const PoliciesContent: React.FC = () => {
   const handleOpenPreview = (policy: PolicyContent) => {
     setPreviewPolicy(policy);
   };
-
 
   const handleOpenFullAuditLog = () => {
     setAuditLogDocument(null);

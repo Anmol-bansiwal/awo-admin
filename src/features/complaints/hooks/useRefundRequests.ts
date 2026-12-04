@@ -5,6 +5,7 @@ import { filterAndPaginateMockCases } from '../utils/complaintsFormatters';
 
 export const REFUND_REQUESTS_QUERY_KEY = ['complaint-refund-requests'];
 
+/** Fetches paginated refund request cases with mock fallback when offline. */
 export const useRefundRequestsQuery = (
   page = 1,
   pageSize = 20,
@@ -17,7 +18,7 @@ export const useRefundRequestsQuery = (
       try {
         const res = await complaintsApi.getRefundRequests(page, pageSize, status, search);
         if (res.data && res.data.length > 0) return res;
-      } catch (e) {
+      } catch {
         // Fallback to local mock data in offline / dev mode
       }
       return filterAndPaginateMockCases(MOCK_REFUND_REQUESTS, page, pageSize, {
@@ -29,6 +30,7 @@ export const useRefundRequestsQuery = (
   });
 };
 
+/** Fetches a single refund request by ID with mock fallback. */
 export const useRefundRequestDetailsQuery = (id: string | null) => {
   return useQuery({
     queryKey: [...REFUND_REQUESTS_QUERY_KEY, 'detail', id],
@@ -37,7 +39,9 @@ export const useRefundRequestDetailsQuery = (id: string | null) => {
       try {
         const res = await complaintsApi.getRefundRequestById(id);
         if (res) return res;
-      } catch (e) {}
+      } catch {
+        // Fallback to local mock item
+      }
       const found = MOCK_REFUND_REQUESTS.find((r) => r.id === id);
       if (found) return found;
       throw new Error('Refund request case not found');
@@ -46,6 +50,7 @@ export const useRefundRequestDetailsQuery = (id: string | null) => {
   });
 };
 
+/** Approves a refund claim (with mock fallback) and refreshes the refund requests list. */
 export const useApproveRefundMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -53,7 +58,9 @@ export const useApproveRefundMutation = () => {
       try {
         const res = await complaintsApi.approveRefundRequest(id, notes);
         if (res) return res;
-      } catch (e) {}
+      } catch {
+        // Fallback to mock mutation
+      }
       return mockApproveRefund(id, notes);
     },
     onSuccess: () => {
@@ -62,6 +69,7 @@ export const useApproveRefundMutation = () => {
   });
 };
 
+/** Rejects a refund claim (with mock fallback) and refreshes the refund requests list. */
 export const useRejectRefundMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,7 +77,9 @@ export const useRejectRefundMutation = () => {
       try {
         const res = await complaintsApi.rejectRefundRequest(id, reason);
         if (res) return res;
-      } catch (e) {}
+      } catch {
+        // Fallback to mock mutation
+      }
       return mockRejectRefund(id, reason);
     },
     onSuccess: () => {

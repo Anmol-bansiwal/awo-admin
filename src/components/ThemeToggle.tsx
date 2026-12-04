@@ -7,6 +7,7 @@ interface ThemeToggleProps {
   variant?: 'pill' | 'icon';
 }
 
+/** Light/dark theme switcher connected to `useThemeStore` (`pill` switch or compact `icon` button). */
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   className = '',
   variant = 'pill',

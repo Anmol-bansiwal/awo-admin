@@ -20,6 +20,7 @@ interface EscrowTableProps {
   };
 }
 
+/** Paginated table of customer escrow holds and releases. */
 export const EscrowTable: React.FC<EscrowTableProps> = ({
   records,
   onViewDetails,

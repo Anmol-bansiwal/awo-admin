@@ -3,6 +3,7 @@ import { financeApi } from '../finance.api';
 import { MOCK_COMMISSION_CONFIG } from '../data/mockFinance';
 import type { CommissionUpdateRequest } from '../finance.types';
 
+/** Fetches global and category-level commission rules, falling back to `MOCK_COMMISSION_CONFIG`. */
 export const useCommissionConfigQuery = () => {
   return useQuery({
     queryKey: ['commission-config'],
@@ -10,7 +11,7 @@ export const useCommissionConfigQuery = () => {
       try {
         const res = await financeApi.getCommissionConfig();
         if (res) return res;
-      } catch (e) {
+      } catch {
         // Fallback to mock commission config
       }
       return MOCK_COMMISSION_CONFIG;
@@ -19,6 +20,7 @@ export const useCommissionConfigQuery = () => {
   });
 };
 
+/** Updates commission configuration on the backend (with local mock fallback) and refreshes cache. */
 export const useUpdateCommissionMutation = () => {
   const queryClient = useQueryClient();
 
@@ -26,7 +28,7 @@ export const useUpdateCommissionMutation = () => {
     mutationFn: async (payload: CommissionUpdateRequest) => {
       try {
         return await financeApi.updateCommissionConfig(payload);
-      } catch (e) {
+      } catch {
         // Fallback local update simulation for mock mode
         return {
           default_commission_percentage: payload.default_commission_percentage ?? 12.5,

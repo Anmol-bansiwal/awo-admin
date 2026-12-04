@@ -6,6 +6,7 @@ import { EscrowDetailsDrawer } from '../components/EscrowDetailsDrawer';
 import { formatMoney } from '../utils/financeFormatters';
 import type { EscrowRecord } from '../finance.types';
 
+/** Escrow vault oversight page (`/escrow`) with summary metrics, filtering, and detail drawer. */
 export const Escrow: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

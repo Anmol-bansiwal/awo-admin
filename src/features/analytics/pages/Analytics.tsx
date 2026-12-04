@@ -34,6 +34,10 @@ type TabType =
   | 'provider-performance'
   | 'engagement';
 
+/**
+ * Analytics & Reporting hub supporting URL-synced tabs (`/analytics/:tab`),
+ * global date-range filtering, summary KPI cards, and chart/table views.
+ */
 export const Analytics: React.FC = () => {
   const { tab } = useParams<{ tab?: string }>();
   const navigate = useNavigate();

@@ -1,7 +1,9 @@
 import type { UserListItem } from '../../components/UserTable.types';
 
+/** Account lifecycle status for a service provider. */
 export type ProviderStatus = 'active' | 'suspended' | 'pending' | 'ACTIVE' | 'SUSPENDED' | 'PENDING';
 
+/** Didit & admin review verification states for provider KYC. */
 export type KycStatus =
   | 'pending'
   | 'in_progress'
@@ -31,6 +33,7 @@ export interface KycRejectionReasonOption {
   userMessage: string;
 }
 
+/** Predefined KYC rejection reasons mapping internal codes to provider-facing messages. */
 export const KYC_REJECTION_REASONS: KycRejectionReasonOption[] = [
   {
     code: 'id_unclear',

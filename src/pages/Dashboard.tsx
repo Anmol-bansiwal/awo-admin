@@ -30,6 +30,11 @@ import {
   Tooltip,
 } from 'recharts';
 
+/**
+ * Main admin overview page displaying platform KPIs (users, revenue, escrow, bookings),
+ * a time-range Booking Trends bar chart, and a Recent Bookings feed.
+ * Uses `pageSize = 1` queries where only `metadata.total` is needed to minimize payload size.
+ */
 export const Dashboard: React.FC = () => {
   const [timeRange, setTimeRange] = useState('Last 30 Days');
   const [isRefreshing, setIsRefreshing] = useState(false);

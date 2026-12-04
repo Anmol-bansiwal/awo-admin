@@ -26,6 +26,7 @@ import type {
   UpdateAnnouncementPayload,
 } from '../notifications-content.types';
 
+/** Announcements management page (`/announcements`) supporting create, edit, delete, and audience/status filters. */
 export const Announcements: React.FC = () => {
   // Query & Mutation state
   const [currentPage, setCurrentPage] = useState<number>(1);

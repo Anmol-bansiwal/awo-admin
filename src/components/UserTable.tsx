@@ -3,6 +3,9 @@ import type { UserListItem, UserTableProps } from './UserTable.types';
 import { SearchBar } from './SearchBar';
 import { DataTable, type ColumnDef } from './DataTable';
 
+/**
+ * Generic user directory table built on `DataTable` for displaying customer/provider summaries.
+ */
 export function UserTable<T extends UserListItem>({
   items,
   totalItems,

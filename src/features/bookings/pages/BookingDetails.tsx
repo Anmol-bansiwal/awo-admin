@@ -4,6 +4,7 @@ import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useBookingDetailsQuery } from '../hooks/useBookings';
 import { BookingDetailsView } from '../components/BookingDetailsView';
 
+/** Standalone route page (`/bookings/:id`) displaying full booking progress and details. */
 export const BookingDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();

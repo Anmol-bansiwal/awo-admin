@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { financeApi } from '../finance.api';
 import { MOCK_REVENUE_REPORTS } from '../data/mockFinance';
 
+/** Fetches period-aggregated revenue reports (`daily` | `weekly` | `monthly` | `yearly`), falling back to mock data. */
 export const useRevenueReportsQuery = (
   period = 'monthly',
   startDate?: string,
@@ -15,7 +16,7 @@ export const useRevenueReportsQuery = (
         if (res && res.periods && res.periods.length > 0) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock revenue report in development/mock mode
       }
       return MOCK_REVENUE_REPORTS;

@@ -18,6 +18,7 @@ interface BookingTableProps {
   onViewDetails: (booking: Booking) => void;
 }
 
+/** Paginated bookings table normalizing inconsistent customer/provider/service shapes from the API. */
 export const BookingTable: React.FC<BookingTableProps> = ({
   bookings,
   totalBookings,
@@ -153,13 +154,6 @@ export const BookingTable: React.FC<BookingTableProps> = ({
         return amount ? (
           <div>
             <span className="font-bold text-slate-900 dark:text-white">{amount}</span>
-            {/* Escrow hidden for now until gateway integration is complete
-            {booking.escrow?.status && (
-              <span className="block text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">
-                {booking.escrow.status}
-              </span>
-            )}
-            */}
           </div>
         ) : (
           <span className="text-slate-400 dark:text-slate-500 font-normal">—</span>

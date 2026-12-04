@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { financeApi } from '../finance.api';
 import { MOCK_REFUNDS } from '../data/mockFinance';
 
+/** Fetches paginated customer refund claims with mock fallback filtering when offline. */
 export const useRefundsQuery = (
   page = 1,
   limit = 20,
@@ -16,7 +17,7 @@ export const useRefundsQuery = (
         if (res.data && res.data.length > 0) {
           return res;
         }
-      } catch (e) {
+      } catch {
         // Fallback to mock data in development/mock mode
       }
 
@@ -52,6 +53,7 @@ export const useRefundsQuery = (
   });
 };
 
+/** Fetches detailed information for a single refund record by ID. */
 export const useRefundDetailsQuery = (id: string | null) => {
   return useQuery({
     queryKey: ['refund-detail', id],
@@ -60,7 +62,7 @@ export const useRefundDetailsQuery = (id: string | null) => {
       try {
         const res = await financeApi.getRefundById(id);
         if (res) return res;
-      } catch (e) {
+      } catch {
         // Fallback to mock item
       }
       const found = MOCK_REFUNDS.find((r) => r.id === id);

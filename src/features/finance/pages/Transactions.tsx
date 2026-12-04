@@ -5,6 +5,7 @@ import { TransactionTable } from '../components/TransactionTable';
 import { TransactionDetailsDrawer } from '../components/TransactionDetailsDrawer';
 import type { Transaction } from '../finance.types';
 
+/** Transactions ledger page (`/transactions`) with search, status/type filters, and detail drawer. */
 export const Transactions: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

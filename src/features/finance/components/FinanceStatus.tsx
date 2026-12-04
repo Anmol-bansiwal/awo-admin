@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   CheckCircle2,
-  Clock,
   AlertCircle,
   RotateCcw,
   ShieldCheck,
@@ -16,6 +15,10 @@ interface FinanceStatusProps {
   className?: string;
 }
 
+/**
+ * Shared financial status badge normalizing transaction, escrow, payout, and refund states
+ * into consistent colors, icons, and readable labels.
+ */
 export const FinanceStatus: React.FC<FinanceStatusProps> = ({
   status = 'pending',
   size = 'sm',
@@ -23,9 +26,9 @@ export const FinanceStatus: React.FC<FinanceStatusProps> = ({
 }) => {
   const normalized = (status || '').toLowerCase().trim();
 
-  let variant: StatusBadgeVariant = 'warning';
-  let label = status || 'Pending';
-  let Icon = Clock;
+  let variant: StatusBadgeVariant;
+  let label: string;
+  let Icon: typeof CheckCircle2;
 
   if (
     normalized === 'completed' ||

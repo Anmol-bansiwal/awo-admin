@@ -5,6 +5,7 @@ import { CaseDetailsDrawer } from '../components/CaseDetailsDrawer';
 import { CasePageHeader, CaseFilterToolbar } from '../components/CaseToolbar';
 import type { ProviderDispute } from '../complaints.types';
 
+/** Provider disputes queue page (`/disputes`) with search and status filtering. */
 export const Disputes: React.FC = () => {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');

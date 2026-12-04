@@ -3,12 +3,6 @@ import {
   AlertCircle,
   Save,
   RotateCcw,
-  // REMOVED — non-essential: uncomment to restore
-  /*
-  Mail,
-  MessageSquare,
-  Smartphone,
-  */
   AppWindow,
   Sliders,
   Users,
@@ -24,14 +18,8 @@ import type {
   NotificationAudience,
 } from '../notifications-content.types';
 
-// Channels commented out per requirement — keeping In-App only
+// UI currently exposes only the In-App delivery channel; Email/SMS/Push remain preserved in API payloads
 const CHANNELS = [
-  // REMOVED — non-essential: uncomment to restore
-  /*
-  { key: 'email', label: 'Email', icon: Mail },
-  { key: 'sms', label: 'SMS', icon: MessageSquare },
-  { key: 'push', label: 'Push', icon: Smartphone },
-  */
   { key: 'in_app', label: 'In-App', icon: AppWindow },
 ] as const;
 
@@ -53,6 +41,11 @@ const AUDIENCE_OPTIONS: { value: NotificationAudience; label: string; activeClas
   },
 ];
 
+/**
+ * Notification Preferences page (`/notification-settings`).
+ * Filters backend notification groups to the active essential triggers and lets admins
+ * adjust target audiences and In-App toggles with dirty-state tracking.
+ */
 export const NotificationSettings: React.FC = () => {
   const { data, isLoading, isError, error, refetch } = useNotificationSettingsQuery();
   const updateMutation = useUpdateNotificationSettingsMutation();
@@ -63,10 +56,6 @@ export const NotificationSettings: React.FC = () => {
 
   useEffect(() => {
     if (data?.groups) {
-      // REMOVED — non-essential: uncomment to restore
-      /*
-      setGroups(JSON.parse(JSON.stringify(data.groups)));
-      */
       // Filter to keep only essential notification groups and events
       const essentialGroupIds = ['booking_alerts', 'payment_escrow', 'system_admin'];
       const essentialItemIds = [
@@ -127,9 +116,6 @@ export const NotificationSettings: React.FC = () => {
   const handleToggle = (
     groupId: string,
     itemId: string,
-    // Channels commented out per requirement — keeping In-App only
-    // REMOVED — non-essential: uncomment to restore
-    // channel: 'email' | 'sms' | 'push' | 'in_app'
     channel: 'in_app'
   ) => {
     setGroups((prevGroups) =>
@@ -152,8 +138,7 @@ export const NotificationSettings: React.FC = () => {
 
   const handleSave = async () => {
     try {
-      // Channels commented out per requirement — keeping In-App only
-      // If the backend expects all channel fields in the payload, send sensible defaults
+      // Preserve optional channel fields with boolean defaults in case the backend expects all channel keys
       const payloadGroups = groups.map((g) => ({
         ...g,
         items: g.items.map((item) => ({
@@ -179,10 +164,6 @@ export const NotificationSettings: React.FC = () => {
 
   const handleReset = () => {
     if (data?.groups) {
-      // REMOVED — non-essential: uncomment to restore
-      /*
-      setGroups(JSON.parse(JSON.stringify(data.groups)));
-      */
       const essentialGroupIds = ['booking_alerts', 'payment_escrow', 'system_admin'];
       const essentialItemIds = [
         'booking_created',
@@ -313,7 +294,6 @@ export const NotificationSettings: React.FC = () => {
                   <Users className="w-3.5 h-3.5" />
                   <span>Target Recipient</span>
                 </div>
-                {/* Channels commented out per requirement — keeping In-App only */}
                 {CHANNELS.map(({ key, label, icon: Icon }) => (
                   <div key={key} className="flex items-center space-x-1.5 w-16 justify-center">
                     <Icon className="w-3.5 h-3.5" />
@@ -371,7 +351,6 @@ export const NotificationSettings: React.FC = () => {
                     </div>
 
                     {/* Channel Switch Toggles */}
-                    {/* Channels commented out per requirement — keeping In-App only */}
                     <div className="flex items-center space-x-6 justify-end">
                       {CHANNELS.map(({ key, label, icon: Icon }) => {
                         const isChecked = item[key];
