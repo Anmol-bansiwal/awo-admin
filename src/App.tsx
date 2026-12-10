@@ -9,6 +9,7 @@ import { Customers } from './features/customers/pages/Customers';
 import { CustomerDetails } from './features/customers/pages/CustomerDetails';
 import { Providers } from './features/providers/pages/Providers';
 import { ProviderDetails } from './features/providers/pages/ProviderDetails';
+import { LevelProposals } from './features/providers/pages/LevelProposals';
 import { ServiceCategories } from './features/notifications-content/pages/ServiceCategories';
 import { Bookings } from './features/bookings/pages/Bookings';
 import { BookingDetails } from './features/bookings/pages/BookingDetails';
@@ -69,6 +70,7 @@ function App() {
           <Route path="/customers" element={<Customers />} />
           <Route path="/customers/:id" element={<CustomerDetails />} />
           <Route path="/providers" element={<Providers />} />
+          <Route path="/providers/level-proposals" element={<LevelProposals />} />
           <Route path="/providers/:id" element={<ProviderDetails />} />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/bookings/:id" element={<BookingDetails />} />

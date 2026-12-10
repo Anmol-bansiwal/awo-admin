@@ -27,6 +27,10 @@ const EXACT_PAGE_MAP: Record<string, PageMeta> = {
     title: 'Provider Management',
     description: 'Service provider verification, onboarding, and status oversight.',
   },
+  '/providers/level-proposals': {
+    title: 'Level Proposals',
+    description: 'Review and approve or reject Talent level proposals based on performance rules.',
+  },
   '/bookings': {
     title: 'Booking Management',
     description: 'Monitor and manage platform service appointments and dispatch status.',

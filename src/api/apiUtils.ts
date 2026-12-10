@@ -24,6 +24,33 @@ type AuthExpiredCallback = () => void;
 let onAuthExpired: AuthExpiredCallback | null = null;
 
 /**
+ * Structured HTTP error thrown by `apiFetch`, preserving status, backend `error.code`, and `error.details`.
+ */
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  details?: unknown;
+
+  constructor(message: string, status: number, code?: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+/**
+ * Safely extracts the machine-readable backend `error.code` from an error object.
+ */
+export function getApiErrorCode(err: unknown): string | undefined {
+  if (err && typeof err === 'object' && 'code' in err && typeof (err as { code?: unknown }).code === 'string') {
+    return (err as { code: string }).code;
+  }
+  return undefined;
+}
+
+/**
  * Registers an external callback (e.g. from auth store) to be notified when a 401 session expiry occurs.
  */
 export const registerAuthExpiredHandler = (callback: AuthExpiredCallback) => {
@@ -85,12 +112,22 @@ async function handleResponse<T>(response: Response, skipAuth = false): Promise<
     // Intercept 401 Unauthorized for authenticated endpoints
     if (response.status === 401 && !skipAuth) {
       handleSessionExpired();
-      throw new Error('Your session has expired. Please sign in again.');
+      throw new ApiError('Your session has expired. Please sign in again.', 401);
     }
 
     let extractedMessage: string | null = null;
+    let extractedCode: string | undefined;
+    let extractedDetails: unknown;
 
     if (typeof data === 'object' && data !== null) {
+      if (typeof data.error === 'object' && data.error !== null) {
+        extractedCode = typeof data.error.code === 'string' ? data.error.code : undefined;
+        extractedDetails = data.error.details;
+      } else if (typeof data.code === 'string') {
+        extractedCode = data.code;
+        extractedDetails = data.details;
+      }
+
       extractedMessage =
         data.message ||
         (typeof data.error === 'object' ? data.error?.message : null) ||
@@ -107,7 +144,7 @@ async function handleResponse<T>(response: Response, skipAuth = false): Promise<
     }
 
     const finalMessage = extractedMessage || `Server error (${response.status})`;
-    throw new Error(finalMessage);
+    throw new ApiError(finalMessage, response.status, extractedCode, extractedDetails);
   }
 
   return data as T;

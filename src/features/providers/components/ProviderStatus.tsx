@@ -1,6 +1,32 @@
 import React from 'react';
-import type { ProviderStatus as ProviderStatusType } from '../providers.types';
+import { Award, Crown, ShieldCheck } from 'lucide-react';
+import type { ProviderLevel, ProviderStatus as ProviderStatusType } from '../providers.types';
 import { StatusBadge, type StatusBadgeVariant } from '../../../components/StatusBadge';
+
+const LEVEL_BADGE_CONFIG: Record<
+  ProviderLevel,
+  {
+    label: string;
+    variant: StatusBadgeVariant;
+    Icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  verified: {
+    label: 'Verified',
+    variant: 'sky',
+    Icon: ShieldCheck,
+  },
+  confirmed: {
+    label: 'Confirmed',
+    variant: 'indigo',
+    Icon: Award,
+  },
+  expert: {
+    label: 'Expert',
+    variant: 'purple',
+    Icon: Crown,
+  },
+};
 
 interface ProviderStatusProps {
   status: ProviderStatusType | string;
@@ -73,6 +99,41 @@ export const ProviderKycStatusBadge: React.FC<{
       variant={variant}
       dot={true}
       shape="pill"
+      uppercase={false}
+      className={className}
+    />
+  );
+};
+
+/**
+ * Renders the provider's Talent level badge (`Verified`, `Confirmed`, or `Expert`),
+ * or `"—"` when `level` is null (KYC not yet approved).
+ */
+export const ProviderLevelBadge: React.FC<{
+  level?: ProviderLevel | null;
+  size?: 'sm' | 'md';
+  className?: string;
+}> = ({ level, size = 'sm', className = '' }) => {
+  if (!level || !LEVEL_BADGE_CONFIG[level]) {
+    return (
+      <span
+        className={`inline-flex items-center text-xs text-slate-400 dark:text-slate-500 font-medium ${className}`}
+      >
+        —
+      </span>
+    );
+  }
+
+  const { label, variant, Icon } = LEVEL_BADGE_CONFIG[level];
+  const iconSize = size === 'sm' ? 'w-3 h-3 shrink-0' : 'w-3.5 h-3.5 shrink-0';
+
+  return (
+    <StatusBadge
+      label={label}
+      variant={variant}
+      icon={<Icon className={iconSize} />}
+      shape="pill"
+      size={size}
       uppercase={false}
       className={className}
     />

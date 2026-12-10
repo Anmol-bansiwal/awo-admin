@@ -18,18 +18,23 @@ import {
   Info,
   Clock,
   UserX,
+  Award,
+  Crown,
 } from 'lucide-react';
-import type { Provider, KycRejectionReasonCode } from '../providers.types';
-import { KYC_REJECTION_REASONS } from '../providers.types';
+import type { Provider, KycRejectionReasonCode, ProviderLevel } from '../providers.types';
+import { KYC_REJECTION_REASONS, PROVIDER_LEVEL_OPTIONS } from '../providers.types';
 import {
   useProviderKycQuery,
+  useProviderDetailsQuery,
   useApproveKycMutation,
   useRejectKycMutation,
   useResubmitKycMutation,
   useResetKycAttemptsMutation,
 } from '../hooks/useProviders';
 import { ProviderKycStatusBadge } from './ProviderStatus';
+import { ClassificationFields } from './ClassificationFields';
 import { formatDateTime } from '../../../utils/formatters';
+import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 
 interface ProviderKycModalProps {
   isOpen: boolean;
@@ -51,6 +56,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
 }) => {
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [startingLevel, setStartingLevel] = useState<ProviderLevel>('verified');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [yearsInput, setYearsInput] = useState('');
 
   // Rejection sub-form state
   const [isRejectOpen, setIsRejectOpen] = useState(false);
@@ -68,6 +76,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
     refetch: refetchKyc,
     isFetching: isKycFetching,
   } = useProviderKycQuery(provider?.id || '');
+  const { data: detailProvider } = useProviderDetailsQuery(
+    isOpen && provider?.id ? provider.id : ''
+  );
 
   const approveMutation = useApproveKycMutation();
   const rejectMutation = useRejectKycMutation();
@@ -84,6 +95,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setErrorMessage(null);
+      setStartingLevel('verified');
+      setSelectedCategoryId('');
+      setYearsInput('');
       setIsRejectOpen(false);
       setIsResetConfirmOpen(false);
       setRejectReasonCode('selfie_mismatch');
@@ -140,15 +154,62 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
   const selectedReasonObj =
     KYC_REJECTION_REASONS.find((r) => r.code === rejectReasonCode) || KYC_REJECTION_REASONS[0];
 
+  const declaredCategoryIds =
+    detailProvider?.provider?.category_ids ?? provider.provider?.category_ids ?? [];
+  const trimmedYears = yearsInput.trim();
+  const parsedYears = trimmedYears === '' ? undefined : Number(trimmedYears);
+  const isYearsValid =
+    parsedYears === undefined ||
+    (Number.isInteger(parsedYears) && parsedYears >= 0 && parsedYears <= 60);
+
   // Actions
   const handleApprove = async () => {
+    if (!isYearsValid) {
+      setErrorMessage('Years in trade must be a whole number from 0 to 60.');
+      return;
+    }
+
     setErrorMessage(null);
     try {
-      await approveMutation.mutateAsync(provider.id);
+      await approveMutation.mutateAsync({
+        id: provider.id,
+        level: startingLevel,
+        ...(selectedCategoryId ? { category_id: selectedCategoryId } : {}),
+        ...(parsedYears !== undefined ? { years_in_trade: parsedYears } : {}),
+      });
       onClose();
       onSuccess?.(`KYC for provider "${provider.full_name || provider.phone}" has been approved.`);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to approve KYC. Please check if identity verification has passed.');
+    } catch (err: unknown) {
+      console.error('Failed to approve KYC:', err);
+      const code = getApiErrorCode(err);
+      if (code === 'kyc_already_approved') {
+        setErrorMessage(
+          'This Talent’s KYC is already approved. Use "Change level" or "Edit trade & years" on their profile instead.'
+        );
+        refetchKyc();
+        return;
+      }
+      if (code === 'kyc_not_verified') {
+        setErrorMessage('Didit identity verification has not passed yet for this Talent.');
+        return;
+      }
+      if (code === 'category_not_found') {
+        setErrorMessage('Selected trade category does not exist or is inactive. Choose another.');
+        return;
+      }
+      if (code === 'validation_error') {
+        setErrorMessage('Please select a valid level, active trade, and whole years (0–60).');
+        return;
+      }
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        setErrorMessage('You do not have permission to approve KYC.');
+        return;
+      }
+      if (err instanceof ApiError && err.status === 404) {
+        setErrorMessage('This Talent could not be found.');
+        return;
+      }
+      setErrorMessage('Failed to approve KYC. Please check if identity verification has passed.');
     }
   };
 
@@ -165,8 +226,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       setIsRejectOpen(false);
       onClose();
       onSuccess?.(`KYC for provider "${provider.full_name || provider.phone}" has been rejected.`);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to reject KYC. Please verify the rejection reason.');
+    } catch (err: unknown) {
+      console.error('Failed to reject KYC:', err);
+      setErrorMessage('Failed to reject KYC. Please verify the rejection reason and try again.');
     }
   };
 
@@ -176,8 +238,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       await resubmitMutation.mutateAsync(provider.id);
       onSuccess?.(`Requested provider "${provider.full_name || provider.phone}" to redo failed verification steps.`);
       refetchKyc();
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to request KYC resubmission.');
+    } catch (err: unknown) {
+      console.error('Failed to request KYC resubmission:', err);
+      setErrorMessage('Failed to request KYC resubmission. Please try again.');
     }
   };
 
@@ -188,8 +251,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       setIsResetConfirmOpen(false);
       onSuccess?.(`KYC verification attempts have been reset back to 3 for "${provider.full_name || provider.phone}".`);
       refetchKyc();
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to reset KYC attempts.');
+    } catch (err: unknown) {
+      console.error('Failed to reset KYC attempts:', err);
+      setErrorMessage('Failed to reset KYC attempts. Please try again.');
     }
   };
 
@@ -682,6 +746,97 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Starting Talent Level Picker (shown only when approval is available) */}
+              {(currentKycStatus === 'in_review' || currentKycStatus === 'pending_admin_approval') && (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Starting Talent Level
+                    </h4>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                      Assigned on KYC approval
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {PROVIDER_LEVEL_OPTIONS.map((opt) => {
+                      const isSelected = startingLevel === opt.value;
+                      const LevelIcon =
+                        opt.value === 'verified'
+                          ? ShieldCheck
+                          : opt.value === 'confirmed'
+                            ? Award
+                            : Crown;
+                      const showExperienceHint = opt.value === 'confirmed' || opt.value === 'expert';
+
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-[#38B449] ring-2 ring-[#38B449]/15'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="kyc_starting_level"
+                            value={opt.value}
+                            checked={isSelected}
+                            disabled={isPendingAction}
+                            onChange={() => setStartingLevel(opt.value)}
+                            className="mt-1 accent-[#38B449] cursor-pointer"
+                          />
+                          <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 mt-0.5">
+                            <LevelIcon className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                {opt.label}
+                              </span>
+                              {opt.value === 'verified' && (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                  Default
+                                </span>
+                              )}
+                              {showExperienceHint && (
+                                <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/40 px-2 py-0.5 rounded-md">
+                                  Only on documents checked by AWO
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                              {opt.description}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {/* Trade Picker & Years in Trade */}
+                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                    <ClassificationFields
+                      idPrefix="kyc-approve-classification"
+                      declaredCategoryIds={declaredCategoryIds}
+                      selectedCategoryId={selectedCategoryId}
+                      onCategoryChange={(val) => {
+                        setSelectedCategoryId(val);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      yearsInput={yearsInput}
+                      onYearsChange={(val) => {
+                        setYearsInput(val);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      disabled={isPendingAction}
+                      optional={true}
+                    />
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -787,9 +942,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
 
                 <button
                   type="button"
-                  disabled={isPendingAction}
+                  disabled={isPendingAction || !isYearsValid}
                   onClick={handleApprove}
-                  className="px-5 py-2 bg-brand-gradient hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer"
+                  className="px-5 py-2 bg-brand-gradient hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {approveMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -816,9 +971,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
 
                 <button
                   type="button"
-                  disabled={isPendingAction}
+                  disabled={isPendingAction || !isYearsValid}
                   onClick={handleApprove}
-                  className="px-5 py-2 bg-brand-gradient hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer"
+                  className="px-5 py-2 bg-brand-gradient hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {approveMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

@@ -171,6 +171,85 @@ export interface ProviderProfile {
   accepting_requests?: boolean;
   kyc_status?: KycStatus | null;
   kyc_attempts?: number;
+  level?: ProviderLevel | null;
+}
+
+export type ProviderLevel = 'verified' | 'confirmed' | 'expert';
+
+export type ProposalDirection = 'promotion' | 'demotion';
+
+export type ProposalRule = 'promotion_thresholds';
+
+export type LevelHistoryReason = 'kyc_approval' | 'promotion' | 'demotion' | 'backfill';
+
+export interface ApprovedCategorySummary {
+  id: string;
+  name: string;
+}
+
+export interface ProviderClassification {
+  approved_category: ApprovedCategorySummary | null;
+  years_in_trade: number | null;
+  years_confirmed_at: string | null;
+}
+
+export interface LevelHistoryAdmin {
+  id: string;
+  full_name: string | null;
+}
+
+export interface LevelHistoryEntry {
+  from_level: ProviderLevel | null;
+  to_level: ProviderLevel;
+  reason: LevelHistoryReason | string;
+  note: string | null;
+  admin: LevelHistoryAdmin | null;
+  created_at: string;
+}
+
+export interface LevelProposal {
+  id: string;
+  provider_id: string;
+  full_name: string | null;
+  phone: string;
+  avatar_url: string | null;
+  direction: ProposalDirection;
+  rule: ProposalRule | string;
+  current_level: ProviderLevel;
+  proposed_level: ProviderLevel;
+  completed_jobs: number;
+  avg_rating: number | null;
+  review_count: number;
+  level_changed_at: string | null;
+  created_at: string;
+}
+
+export interface LevelProposalsResponse {
+  data: LevelProposal[];
+}
+
+export interface ApproveKycPayload {
+  level?: ProviderLevel;
+  category_id?: string;
+  years_in_trade?: number;
+}
+
+export interface ChangeProviderLevelPayload {
+  level: ProviderLevel;
+  note: string;
+}
+
+export interface UpdateClassificationPayload {
+  category_id?: string;
+  years_in_trade?: number;
+}
+
+export interface ApproveProposalPayload {
+  note?: string;
+}
+
+export interface RejectProposalPayload {
+  reason: string;
 }
 
 export interface ServiceArea {
@@ -185,6 +264,9 @@ export interface ServiceArea {
 
 export interface Provider extends UserListItem {
   kyc_status?: KycStatus | null;
+  level?: ProviderLevel | null;
+  classification?: ProviderClassification | null;
+  level_history?: LevelHistoryEntry[];
   provider?: ProviderProfile | null;
   service_areas?: ServiceArea[];
   kyc_session?: {
@@ -208,4 +290,61 @@ export interface ProviderListResponse {
 
 export interface ProviderDetailResponse {
   data: Provider;
+}
+
+/** Ordered list of Talent levels from lowest to highest. */
+export const PROVIDER_LEVEL_OPTIONS: ReadonlyArray<{
+  value: ProviderLevel;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'verified',
+    label: 'Verified',
+    description: 'Identity and practical test validated.',
+  },
+  {
+    value: 'confirmed',
+    label: 'Confirmed',
+    description: '15+ completed jobs and 4.6+ rating, or verified experience.',
+  },
+  {
+    value: 'expert',
+    label: 'Expert',
+    description: '50+ completed jobs and 4.8+ rating, or master experience.',
+  },
+];
+
+const LEVEL_RANK: Record<ProviderLevel, number> = {
+  verified: 1,
+  confirmed: 2,
+  expert: 3,
+};
+
+/** Returns numeric progression rank for a Talent level (1..3). */
+export function getProviderLevelRank(level?: ProviderLevel | null): number {
+  if (!level) return 0;
+  return LEVEL_RANK[level] ?? 0;
+}
+
+/** Returns true when choosing `nextLevel` is strictly lower than `currentLevel`. */
+export function isLevelDemotion(
+  currentLevel?: ProviderLevel | null,
+  nextLevel?: ProviderLevel | null
+): boolean {
+  if (!currentLevel || !nextLevel) return false;
+  return getProviderLevelRank(nextLevel) < getProviderLevelRank(currentLevel);
+}
+
+/** Resolves a provider's level from top-level list/detail response or nested profile object. */
+export function getEffectiveProviderLevel(provider?: Provider | null): ProviderLevel | null {
+  if (!provider) return null;
+  return provider.level ?? provider.provider?.level ?? null;
+}
+
+/** Resolves whether a provider's KYC is approved. */
+export function isProviderKycApproved(provider?: Provider | null): boolean {
+  if (!provider) return false;
+  const raw = provider.kyc_status ?? provider.provider?.kyc_status ?? '';
+  return raw.trim().toLowerCase() === 'approved';
 }

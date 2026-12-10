@@ -15,6 +15,8 @@ interface UserDetailsDrawerProps {
   onOpenSuspendModal?: (user: any) => void;
   onOpenReactivateModal?: (user: any) => void;
   onOpenKycModal?: (provider: Provider) => void;
+  onOpenChangeLevelModal?: (provider: Provider) => void;
+  onOpenClassificationModal?: (provider: Provider) => void;
 }
 
 /**
@@ -29,6 +31,8 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
   onOpenSuspendModal,
   onOpenReactivateModal,
   onOpenKycModal,
+  onOpenChangeLevelModal,
+  onOpenClassificationModal,
 }) => {
   const isCustomer = userType === 'customer';
   const activeUserId = isOpen && userId ? userId : '';
@@ -37,7 +41,7 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
   const providerQuery = useProviderDetailsQuery(!isCustomer ? activeUserId : '');
 
   const activeQuery = isCustomer ? customerQuery : providerQuery;
-  const { data: userDetails, isLoading, isError, error } = activeQuery;
+  const { data: userDetails, isLoading, isError } = activeQuery;
 
   return (
     <DetailsDrawer
@@ -53,7 +57,7 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
       isLoading={isLoading}
       loadingMessage={`Loading ${isCustomer ? 'customer' : 'provider'} details...`}
       isError={isError || (!isLoading && !userDetails && Boolean(userId))}
-      errorMessage={error?.message || `The requested ${userType} profile could not be retrieved from the server.`}
+      errorMessage={`The requested ${userType} profile could not be retrieved right now.`}
     >
       {userDetails && (
         <>
@@ -78,6 +82,8 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
                 onOpenReactivateModal?.(prov);
               }}
               onOpenKycModal={onOpenKycModal}
+              onOpenChangeLevelModal={onOpenChangeLevelModal}
+              onOpenClassificationModal={onOpenClassificationModal}
               hideBackButton={true}
             />
           )}

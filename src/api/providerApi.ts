@@ -6,7 +6,31 @@ import type {
   ProviderKycData,
   ProviderKycDetailResponse,
   KycRejectPayload,
+  ApproveKycPayload,
+  ChangeProviderLevelPayload,
+  UpdateClassificationPayload,
+  ApproveProposalPayload,
+  RejectProposalPayload,
+  LevelProposal,
+  LevelProposalsResponse,
 } from '../features/providers/providers.types';
+
+function unwrapProviderResponse(response: ProviderDetailResponse | Provider): Provider {
+  if (response && typeof response === 'object' && 'data' in response && response.data) {
+    return response.data;
+  }
+  return response as Provider;
+}
+
+function normalizeProposalsList(response: LevelProposalsResponse | LevelProposal[]): LevelProposal[] {
+  if (Array.isArray(response)) {
+    return response;
+  }
+  if (response && typeof response === 'object' && Array.isArray(response.data)) {
+    return response.data;
+  }
+  return [];
+}
 
 /**
  * Service API methods for managing service providers and KYC verifications.
@@ -25,7 +49,8 @@ export const providerApi = {
     page = 1,
     pageSize = 20,
     q?: string,
-    status?: string
+    status?: string,
+    level?: string
   ): Promise<ProviderListResponse> => {
     const params = new URLSearchParams({
       page: String(page),
@@ -39,6 +64,11 @@ export const providerApi = {
     // Backend rule: status must be active or suspended. Any other value gives 400.
     if (status && (status === 'active' || status === 'suspended')) {
       params.append('status', status);
+    }
+
+    // Backend rule: optional level filter (verified | confirmed | expert). Omitting means All.
+    if (level && (level === 'verified' || level === 'confirmed' || level === 'expert')) {
+      params.append('level', level);
     }
 
     return apiFetch<ProviderListResponse>(`/api/v1/admin/providers?${params.toString()}`);
@@ -105,20 +135,118 @@ export const providerApi = {
   },
 
   /**
-   * Approves a provider's pending KYC verification.
-   * Allowed when kyc_status is pending_admin_approval or in_review.
-   * 
+   * Approves a provider's pending KYC verification, optionally specifying a starting level,
+   * approved trade (`category_id`), and `years_in_trade` (0-60).
+   *
    * @param id - Provider unique ID
-   * @returns Updated Provider record
+   * @param payload - Optional level, category_id, and years_in_trade
+   * @returns Updated Provider detail record
    */
-  approveKyc: async (id: string): Promise<Provider> => {
+  approveKyc: async (id: string, payload?: ApproveKycPayload): Promise<Provider> => {
+    const body: ApproveKycPayload = {};
+    if (payload?.level) body.level = payload.level;
+    if (payload?.category_id) body.category_id = payload.category_id;
+    if (typeof payload?.years_in_trade === 'number' && !Number.isNaN(payload.years_in_trade)) {
+      body.years_in_trade = payload.years_in_trade;
+    }
+
+    const hasBody = Object.keys(body).length > 0;
     const response = await apiFetch<ProviderDetailResponse | Provider>(`/api/v1/admin/providers/${id}/kyc/approve`, {
       method: 'POST',
+      ...(hasBody ? { body: JSON.stringify(body) } : {}),
     });
-    if (response && typeof response === 'object' && 'data' in response && response.data) {
-      return response.data;
+    return unwrapProviderResponse(response);
+  },
+
+  /**
+   * Promotes or demotes an approved provider's Talent level with a mandatory admin note.
+   *
+   * @param id - Provider unique ID
+   * @param payload - Target level and required note (3-500 trimmed chars)
+   * @returns Updated full Provider detail including level_history
+   */
+  changeProviderLevel: async (id: string, payload: ChangeProviderLevelPayload): Promise<Provider> => {
+    const response = await apiFetch<ProviderDetailResponse | Provider>(`/api/v1/admin/providers/${id}/level`, {
+      method: 'POST',
+      body: JSON.stringify({
+        level: payload.level,
+        note: payload.note.trim(),
+      }),
+    });
+    return unwrapProviderResponse(response);
+  },
+
+  /**
+   * Sets or corrects an approved provider's matched trade (`category_id`) and/or `years_in_trade` (0-60).
+   *
+   * @param id - Provider unique ID
+   * @param payload - At least one of `category_id` or `years_in_trade`
+   * @returns Updated full Provider detail
+   */
+  updateClassification: async (id: string, payload: UpdateClassificationPayload): Promise<Provider> => {
+    const body: UpdateClassificationPayload = {};
+    if (payload.category_id) body.category_id = payload.category_id;
+    if (typeof payload.years_in_trade === 'number' && !Number.isNaN(payload.years_in_trade)) {
+      body.years_in_trade = payload.years_in_trade;
     }
-    return response as Provider;
+
+    const response = await apiFetch<ProviderDetailResponse | Provider>(
+      `/api/v1/admin/providers/${id}/classification`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }
+    );
+    return unwrapProviderResponse(response);
+  },
+
+  /**
+   * Fetches pending Talent level proposals (pre-sorted by backend).
+   *
+   * @returns Non-paginated array of level proposals
+   */
+  getLevelProposals: async (): Promise<LevelProposal[]> => {
+    const response = await apiFetch<LevelProposalsResponse | LevelProposal[]>(
+      '/api/v1/admin/providers/level-proposals'
+    );
+    return normalizeProposalsList(response);
+  },
+
+  /**
+   * Approves a pending level proposal with an optional note (3-500 chars if sent).
+   * Returns the refreshed full proposals list.
+   */
+  approveLevelProposal: async (
+    proposalId: string,
+    payload?: ApproveProposalPayload
+  ): Promise<LevelProposal[]> => {
+    const trimmedNote = payload?.note?.trim();
+    const response = await apiFetch<LevelProposalsResponse | LevelProposal[]>(
+      `/api/v1/admin/providers/level-proposals/${proposalId}/approve`,
+      {
+        method: 'POST',
+        ...(trimmedNote ? { body: JSON.stringify({ note: trimmedNote }) } : {}),
+      }
+    );
+    return normalizeProposalsList(response);
+  },
+
+  /**
+   * Rejects a pending level proposal with a mandatory reason (3-500 chars).
+   * Returns the refreshed full proposals list.
+   */
+  rejectLevelProposal: async (
+    proposalId: string,
+    payload: RejectProposalPayload
+  ): Promise<LevelProposal[]> => {
+    const response = await apiFetch<LevelProposalsResponse | LevelProposal[]>(
+      `/api/v1/admin/providers/level-proposals/${proposalId}/reject`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: payload.reason.trim() }),
+      }
+    );
+    return normalizeProposalsList(response);
   },
 
   /**

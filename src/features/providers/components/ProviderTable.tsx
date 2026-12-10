@@ -1,10 +1,18 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { Users, Layers, ChevronDown } from 'lucide-react';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { SearchBar } from '../../../components/SearchBar';
-import { ProviderStatusBadge, ProviderKycStatusBadge } from './ProviderStatus';
+import {
+  ProviderStatusBadge,
+  ProviderKycStatusBadge,
+  ProviderLevelBadge,
+} from './ProviderStatus';
 import { ProviderActions } from './ProviderActions';
-import type { Provider } from '../providers.types';
+import {
+  PROVIDER_LEVEL_OPTIONS,
+  getEffectiveProviderLevel,
+  type Provider,
+} from '../providers.types';
 
 export interface ProviderTableProps {
   providers: Provider[];
@@ -17,12 +25,17 @@ export interface ProviderTableProps {
   errorMessage?: string;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  levelFilter?: string;
+  onLevelFilterChange?: (level: string) => void;
+  headerRightExtra?: React.ReactNode;
   searchPlaceholder?: string;
   emptyMessage?: string;
   onUserClick?: (provider: Provider) => void;
   onOpenSuspendModal: (provider: Provider) => void;
   onOpenReactivateModal: (provider: Provider) => void;
   onOpenKycModal: (provider: Provider) => void;
+  onOpenChangeLevelModal?: (provider: Provider) => void;
+  onOpenClassificationModal?: (provider: Provider) => void;
   onViewDetails?: (provider: Provider) => void;
 }
 
@@ -38,12 +51,17 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
   errorMessage,
   searchQuery,
   onSearchChange,
+  levelFilter = '',
+  onLevelFilterChange,
+  headerRightExtra,
   searchPlaceholder = 'Search providers...',
   emptyMessage = 'No providers found.',
   onUserClick,
   onOpenSuspendModal,
   onOpenReactivateModal,
   onOpenKycModal,
+  onOpenChangeLevelModal,
+  onOpenClassificationModal,
   onViewDetails,
 }) => {
   const handleItemClick = onViewDetails || onUserClick;
@@ -99,6 +117,11 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
       ),
     },
     {
+      key: 'level',
+      header: 'Level',
+      render: (item) => <ProviderLevelBadge level={getEffectiveProviderLevel(item)} />,
+    },
+    {
       key: 'actions',
       header: '',
       align: 'right',
@@ -108,6 +131,8 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
           onOpenSuspendModal={onOpenSuspendModal}
           onOpenReactivateModal={onOpenReactivateModal}
           onOpenKycModal={onOpenKycModal}
+          onOpenChangeLevelModal={onOpenChangeLevelModal}
+          onOpenClassificationModal={onOpenClassificationModal}
           onViewDetails={handleItemClick}
         />
       ),
@@ -115,15 +140,40 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
   ];
 
   const headerControl = (
-    <div className="flex items-center justify-between gap-4">
-      {/* Search Input */}
-      <div className="w-full sm:w-80">
-        <SearchBar
-          value={searchQuery}
-          onChange={onSearchChange}
-          placeholder={searchPlaceholder}
-        />
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+        {/* Search Input */}
+        <div className="w-full sm:w-80">
+          <SearchBar
+            value={searchQuery}
+            onChange={onSearchChange}
+            placeholder={searchPlaceholder}
+          />
+        </div>
+
+        {/* Level Filter Dropdown */}
+        {onLevelFilterChange && (
+          <div className="relative w-full sm:w-44">
+            <Layers className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              aria-label="Filter providers by Talent level"
+              value={levelFilter}
+              onChange={(e) => onLevelFilterChange(e.target.value)}
+              className="w-full appearance-none bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl py-2.5 pl-9 pr-8 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:focus:ring-emerald-500/30 focus:border-emerald-500 transition-all cursor-pointer"
+            >
+              <option value="">All Levels</option>
+              {PROVIDER_LEVEL_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        )}
       </div>
+
+      {headerRightExtra}
     </div>
   );
 

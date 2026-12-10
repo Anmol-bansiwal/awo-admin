@@ -28,6 +28,7 @@ import {
   FileText,
   Activity,
   Banknote,
+  TrendingUp,
 } from 'lucide-react';
 import { AwoLogo } from './AwoLoader';
 import { AdminProfileDropdown } from './AdminProfileDropdown';
@@ -56,7 +57,8 @@ const NAV_GROUPS: NavGroupConfig[] = [
     matchPrefixes: ['/customers', '/providers'],
     items: [
       { to: '/customers', label: 'Customers', icon: Users },
-      { to: '/providers', label: 'Providers', icon: UserCheck },
+      { to: '/providers', label: 'Providers', icon: UserCheck, end: true },
+      { to: '/providers/level-proposals', label: 'Level Proposals', icon: TrendingUp },
     ],
   },
   {

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Eye, CheckCircle2, Ban, FileCheck } from 'lucide-react';
+import { Eye, CheckCircle2, Ban, FileCheck, TrendingUp, Briefcase } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { Provider } from '../providers.types';
+import { isProviderKycApproved, type Provider } from '../providers.types';
 import { ActionMenu } from '../../../components/ActionMenu';
 
 interface ProviderActionsProps {
@@ -9,6 +9,8 @@ interface ProviderActionsProps {
   onOpenSuspendModal: (provider: Provider) => void;
   onOpenReactivateModal: (provider: Provider) => void;
   onOpenKycModal?: (provider: Provider) => void;
+  onOpenChangeLevelModal?: (provider: Provider) => void;
+  onOpenClassificationModal?: (provider: Provider) => void;
   onViewDetails?: (provider: Provider) => void;
 }
 
@@ -18,10 +20,13 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
   onOpenSuspendModal,
   onOpenReactivateModal,
   onOpenKycModal,
+  onOpenChangeLevelModal,
+  onOpenClassificationModal,
   onViewDetails,
 }) => {
   const navigate = useNavigate();
   const isApproved = (provider.status || '').toString().toUpperCase() === 'ACTIVE';
+  const isKycApproved = isProviderKycApproved(provider);
 
   return (
     <ActionMenu
@@ -47,6 +52,26 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
                   label: 'Verify KYC Documents',
                   icon: <FileCheck className="w-3.5 h-3.5 text-[#38B449]" />,
                   onClick: () => onOpenKycModal(provider),
+                },
+              ]
+            : []),
+          ...(onOpenChangeLevelModal && isKycApproved
+            ? [
+                {
+                  key: 'change_level',
+                  label: 'Change Level',
+                  icon: <TrendingUp className="w-3.5 h-3.5 text-indigo-500" />,
+                  onClick: () => onOpenChangeLevelModal(provider),
+                },
+              ]
+            : []),
+          ...(onOpenClassificationModal && isKycApproved
+            ? [
+                {
+                  key: 'edit_classification',
+                  label: 'Edit Trade & Years',
+                  icon: <Briefcase className="w-3.5 h-3.5 text-slate-500" />,
+                  onClick: () => onOpenClassificationModal(provider),
                 },
               ]
             : []),

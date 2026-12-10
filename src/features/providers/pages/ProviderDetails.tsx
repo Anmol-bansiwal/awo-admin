@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import type { Provider } from '../providers.types';
 import {
+  PROVIDERS_QUERY_KEY,
   useProviderDetailsQuery,
   useSuspendProviderMutation,
   useReactivateProviderMutation,
@@ -10,12 +12,16 @@ import {
 import { ProviderDetailsView } from '../components/ProviderDetailsView';
 import { ProviderConfirmModal } from '../components/ProviderConfirmModal';
 import { ProviderKycModal } from '../components/ProviderKycModal';
+import { ChangeLevelModal } from '../components/ChangeLevelModal';
+import { ClassificationModal } from '../components/ClassificationModal';
 import { AwoLoader } from '../../../components/AwoLoader';
+import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 
-/** Route page (`/providers/:id`) displaying a single provider's profile, KYC modal, and status modal. */
+/** Route page (`/providers/:id`) displaying a single provider's profile, KYC modal, level modal, and status modal. */
 export const ProviderDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [modalAction, setModalAction] = useState<'suspend' | 'reactivate'>('suspend');
@@ -25,17 +31,26 @@ export const ProviderDetails: React.FC = () => {
   const [selectedKycProvider, setSelectedKycProvider] = useState<Provider | null>(null);
   const [isKycOpen, setIsKycOpen] = useState(false);
 
-  // Toast feedback state
-  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Change Level State
+  const [selectedLevelProvider, setSelectedLevelProvider] = useState<Provider | null>(null);
+  const [isChangeLevelOpen, setIsChangeLevelOpen] = useState(false);
 
-  const showToast = (type: 'success' | 'error', text: string) => {
+  // Edit Classification State
+  const [selectedClassificationProvider, setSelectedClassificationProvider] =
+    useState<Provider | null>(null);
+  const [isClassificationOpen, setIsClassificationOpen] = useState(false);
+
+  // Toast feedback state
+  const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
+
+  const showToast = (type: ToastMessage['type'], text: string) => {
     setToastMessage({ type, text });
     setTimeout(() => {
       setToastMessage(null);
     }, 4000);
   };
 
-  const { data: provider, isLoading, isError, error } = useProviderDetailsQuery(id || '');
+  const { data: provider, isLoading, isError } = useProviderDetailsQuery(id || '');
   const suspendMutation = useSuspendProviderMutation();
   const reactivateMutation = useReactivateProviderMutation();
 
@@ -56,6 +71,16 @@ export const ProviderDetails: React.FC = () => {
     setIsKycOpen(true);
   };
 
+  const handleOpenChangeLevelModal = (prov: Provider) => {
+    setSelectedLevelProvider(prov);
+    setIsChangeLevelOpen(true);
+  };
+
+  const handleOpenClassificationModal = (prov: Provider) => {
+    setSelectedClassificationProvider(prov);
+    setIsClassificationOpen(true);
+  };
+
   const handleConfirmAction = async () => {
     if (!selectedProvider) return;
 
@@ -69,8 +94,9 @@ export const ProviderDetails: React.FC = () => {
       }
       setIsModalOpen(false);
       setSelectedProvider(null);
-    } catch (err: any) {
-      showToast('error', err?.message || 'Failed to update provider status.');
+    } catch (err: unknown) {
+      console.error('Failed to update provider status:', err);
+      showToast('error', 'Failed to update provider status. Please try again.');
     }
   };
 
@@ -91,7 +117,7 @@ export const ProviderDetails: React.FC = () => {
         <div>
           <h3 className="text-base font-bold text-slate-900">Provider Not Found</h3>
           <p className="text-xs text-slate-500 mt-1">
-            {error?.message || 'The requested provider profile could not be retrieved from the server.'}
+            The requested provider profile could not be retrieved right now.
           </p>
         </div>
         <button
@@ -110,14 +136,8 @@ export const ProviderDetails: React.FC = () => {
     <>
       {/* Toast Notification */}
       {toastMessage && (
-        <div
-          className={`mb-4 p-4 rounded-xl border flex items-center space-x-3 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200 ${
-            toastMessage.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}
-        >
-          <span>{toastMessage.text}</span>
+        <div className="mb-4">
+          <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
         </div>
       )}
 
@@ -126,6 +146,8 @@ export const ProviderDetails: React.FC = () => {
         onOpenSuspendModal={handleOpenSuspendModal}
         onOpenReactivateModal={handleOpenReactivateModal}
         onOpenKycModal={handleOpenKycModal}
+        onOpenChangeLevelModal={handleOpenChangeLevelModal}
+        onOpenClassificationModal={handleOpenClassificationModal}
       />
 
       <ProviderKycModal
@@ -136,6 +158,32 @@ export const ProviderDetails: React.FC = () => {
           setSelectedKycProvider(null);
         }}
         onSuccess={(msg) => showToast('success', msg)}
+      />
+
+      <ChangeLevelModal
+        isOpen={isChangeLevelOpen}
+        provider={selectedLevelProvider}
+        onClose={() => {
+          setIsChangeLevelOpen(false);
+          setSelectedLevelProvider(null);
+        }}
+        onSuccess={(_updatedProvider, msg) => showToast('success', msg)}
+        onConcurrentChange={(msg) => {
+          showToast('error', msg);
+          if (id) {
+            queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'details', id] });
+          }
+        }}
+      />
+
+      <ClassificationModal
+        isOpen={isClassificationOpen}
+        provider={selectedClassificationProvider}
+        onClose={() => {
+          setIsClassificationOpen(false);
+          setSelectedClassificationProvider(null);
+        }}
+        onSuccess={(_updatedProvider, msg) => showToast('success', msg)}
       />
 
       <ProviderConfirmModal

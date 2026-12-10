@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import {
   Mail,
   Phone,
@@ -10,10 +11,26 @@ import {
   FileCheck,
   Award,
   Briefcase,
+  TrendingUp,
+  History,
+  ArrowRight,
+  User as UserIcon,
+  Bot,
+  AlertTriangle,
+  Pencil,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { Provider } from '../providers.types';
-import { ProviderStatusBadge, ProviderKycStatusBadge } from './ProviderStatus';
+import {
+  getEffectiveProviderLevel,
+  isProviderKycApproved,
+  type LevelHistoryEntry,
+  type Provider,
+} from '../providers.types';
+import {
+  ProviderStatusBadge,
+  ProviderKycStatusBadge,
+  ProviderLevelBadge,
+} from './ProviderStatus';
 import { formatDateTime as formatDate } from '../../../utils/formatters';
 
 interface ProviderDetailsViewProps {
@@ -21,22 +38,57 @@ interface ProviderDetailsViewProps {
   onOpenSuspendModal: (provider: Provider) => void;
   onOpenReactivateModal: (provider: Provider) => void;
   onOpenKycModal?: (provider: Provider) => void;
+  onOpenChangeLevelModal?: (provider: Provider) => void;
+  onOpenClassificationModal?: (provider: Provider) => void;
   hideBackButton?: boolean;
+}
+
+const LEVEL_REASON_DISPLAY: Record<string, { label: string; dotClass: string }> = {
+  kyc_approval: {
+    label: 'Starting level set at approval',
+    dotClass: 'bg-sky-500 ring-sky-500/20',
+  },
+  promotion: {
+    label: 'Promoted',
+    dotClass: 'bg-[#38B449] ring-[#38B449]/20',
+  },
+  demotion: {
+    label: 'Demoted',
+    dotClass: 'bg-rose-500 ring-rose-500/20',
+  },
+  backfill: {
+    label: 'Set automatically (approved before levels existed)',
+    dotClass: 'bg-slate-400 ring-slate-400/20',
+  },
+};
+
+function getLevelReasonMeta(reason: LevelHistoryEntry['reason']) {
+  return (
+    LEVEL_REASON_DISPLAY[reason] || {
+      label: reason || 'Updated',
+      dotClass: 'bg-indigo-500 ring-indigo-500/20',
+    }
+  );
 }
 
 /**
  * Detailed provider profile view shared between `/providers/:id` and `UserDetailsDrawer`.
- * Shows contact/account metadata, professional bio/skills, service areas, and KYC/account actions.
+ * Shows contact/account metadata, classification, professional bio/skills, service areas, level history, and admin actions.
  */
 export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
   provider,
   onOpenSuspendModal,
   onOpenReactivateModal,
   onOpenKycModal,
+  onOpenChangeLevelModal,
+  onOpenClassificationModal,
   hideBackButton = false,
 }) => {
   const navigate = useNavigate();
   const isApproved = (provider.status || '').toString().toUpperCase() === 'ACTIVE';
+  const kycApproved = isProviderKycApproved(provider);
+  const effectiveLevel = getEffectiveProviderLevel(provider);
+  const levelHistory = provider.level_history || [];
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     provider.full_name || 'Provider'
@@ -99,6 +151,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               </h1>
               <ProviderStatusBadge status={provider.status} />
               <ProviderKycStatusBadge kycStatus={profile?.kyc_status ?? provider.kyc_status} />
+              {effectiveLevel && <ProviderLevelBadge level={effectiveLevel} />}
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">{provider.email || '—'}</p>
@@ -109,6 +162,28 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
 
         {/* Action Buttons (Arranged Vertically) */}
         <div className="w-full sm:w-auto flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+          {onOpenChangeLevelModal && kycApproved && (
+            <button
+              type="button"
+              onClick={() => onOpenChangeLevelModal(provider)}
+              className="w-full sm:min-w-[155px] px-4 py-2.5 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold text-xs rounded-xl border border-indigo-200 dark:border-indigo-800/40 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
+            >
+              <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>Change level</span>
+            </button>
+          )}
+
+          {onOpenClassificationModal && kycApproved && (
+            <button
+              type="button"
+              onClick={() => onOpenClassificationModal(provider)}
+              className="w-full sm:min-w-[155px] px-4 py-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
+            >
+              <Pencil className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <span>Edit trade &amp; years</span>
+            </button>
+          )}
+
           {onOpenKycModal && (
             <button
               type="button"
@@ -205,6 +280,62 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         </div>
       </div>
 
+      {/* Trade Classification & Verified Years Section */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
+            <Briefcase className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+            <span>Trade &amp; Experience Classification</span>
+          </h3>
+
+          {!provider.classification?.approved_category && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>Not reclassified yet</span>
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+              Approved Trade
+            </p>
+            {provider.classification?.approved_category ? (
+              <p className="font-semibold text-slate-900 dark:text-white mt-1">
+                {provider.classification.approved_category.name}
+              </p>
+            ) : (
+              <p className="text-amber-700 dark:text-amber-400 font-medium mt-1">
+                Not reclassified yet — matched on all declared trades
+              </p>
+            )}
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+              Years in Trade
+            </p>
+            {provider.classification?.years_in_trade !== null &&
+            provider.classification?.years_in_trade !== undefined ? (
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {provider.classification.years_in_trade}{' '}
+                  {provider.classification.years_in_trade === 1 ? 'year' : 'years'}
+                </span>
+                {provider.classification.years_confirmed_at && (
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                    (confirmed {formatDate(provider.classification.years_confirmed_at)})
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="text-slate-400 dark:text-slate-500 italic mt-1">—</p>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Professional Profile Section */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-5 transition-colors">
         <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
@@ -295,6 +426,85 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
                 </p>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Level History Timeline Section */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
+            <History className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+            <span>Level history</span>
+          </h3>
+          {effectiveLevel && <ProviderLevelBadge level={effectiveLevel} />}
+        </div>
+
+        {levelHistory.length === 0 ? (
+          <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
+            No level history recorded yet.
+          </p>
+        ) : (
+          <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200 dark:before:bg-slate-800">
+            {levelHistory.map((entry, idx) => {
+              const reasonMeta = getLevelReasonMeta(entry.reason);
+              const adminDisplay = entry.admin?.full_name || 'System';
+
+              return (
+                <motion.div
+                  key={`${entry.created_at}-${idx}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2) }}
+                  className="relative p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-2"
+                >
+                  {/* Timeline Dot */}
+                  <span
+                    className={`absolute -left-[18px] top-4 w-3 h-3 rounded-full ring-4 ${reasonMeta.dotClass}`}
+                    aria-hidden="true"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Transition badges: from -> to */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {entry.from_level ? (
+                        <ProviderLevelBadge level={entry.from_level} />
+                      ) : (
+                        <span className="text-xs font-medium text-slate-400 dark:text-slate-500 px-1">
+                          —
+                        </span>
+                      )}
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <ProviderLevelBadge level={entry.to_level} />
+                    </div>
+
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      {formatDate(entry.created_at)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {reasonMeta.label}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {entry.admin ? (
+                        <UserIcon className="w-3 h-3 text-slate-400" />
+                      ) : (
+                        <Bot className="w-3 h-3 text-slate-400" />
+                      )}
+                      <span>{adminDisplay}</span>
+                    </span>
+                  </div>
+
+                  {entry.note && (
+                    <p className="text-xs text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60 rounded-lg px-3 py-2 leading-relaxed">
+                      {entry.note}
+                    </p>
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </div>
