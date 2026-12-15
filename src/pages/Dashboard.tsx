@@ -10,11 +10,24 @@ import {
   ShieldCheck,
   AlertTriangle,
   ArrowUpRight,
+  BookOpen,
   ChevronDown,
+  MessageSquareWarning,
   RefreshCw,
+  Sliders,
+  TrendingUp,
 } from 'lucide-react';
 import { CUSTOMERS_QUERY_KEY, useCustomersQuery } from '../features/customers/hooks/useCustomers';
-import { PROVIDERS_QUERY_KEY, useProvidersQuery } from '../features/providers/hooks/useProviders';
+import {
+  LEVEL_PROPOSALS_SUMMARY_QUERY_KEY,
+  PROVIDERS_QUERY_KEY,
+  useLevelProposalsSummaryQuery,
+  useProvidersQuery,
+} from '../features/providers/hooks/useProviders';
+import {
+  OPEN_COMPLAINTS_BADGE_QUERY_KEY,
+  useOpenComplaintsCountQuery,
+} from '../features/complaints/hooks/useComplaints';
 import { BOOKINGS_QUERY_KEY, useBookingsQuery } from '../features/bookings/hooks/useBookings';
 import { ANALYTICS_QUERY_KEYS, useBookingTrendsQuery, useRevenuePerformanceQuery } from '../features/analytics/hooks/useAnalytics';
 import { useEscrowSummaryQuery } from '../features/finance/hooks/useEscrow';
@@ -58,6 +71,9 @@ export const Dashboard: React.FC = () => {
   const bookingTrendsQuery = useBookingTrendsQuery(currentRangeKey);
   const revenueQuery = useRevenuePerformanceQuery(currentRangeKey);
   const escrowSummaryQuery = useEscrowSummaryQuery();
+  const { data: proposalsSummary } = useLevelProposalsSummaryQuery('en');
+  const { data: openComplaintsCount = 0 } = useOpenComplaintsCountQuery();
+  const pendingLevelCount = proposalsSummary?.total ?? 0;
 
   const recentBookingsQuery = useBookingsQuery(1, 6);
   const recentBookings: Booking[] = Array.isArray(recentBookingsQuery.data?.data)
@@ -77,6 +93,8 @@ export const Dashboard: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEYS.bookingTrends(rangeKey) }),
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEYS.revenue(rangeKey) }),
       queryClient.invalidateQueries({ queryKey: ['escrow-summary'] }),
+      queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: OPEN_COMPLAINTS_BADGE_QUERY_KEY }),
     ]);
     setTimeout(() => {
       setIsRefreshing(false);
@@ -182,7 +200,9 @@ export const Dashboard: React.FC = () => {
         ? '...'
         : '€0';
 
-  const escrowTotal = escrowSummaryQuery.data?.total_escrow ?? (escrowSummaryQuery.data as any)?.total_held;
+  const escrowTotal =
+    escrowSummaryQuery.data?.total_escrow ??
+    (escrowSummaryQuery.data as { total_held?: number } | undefined)?.total_held;
   const liveEscrow =
     escrowTotal !== undefined
       ? `€${escrowTotal.toLocaleString()}`
@@ -209,6 +229,103 @@ export const Dashboard: React.FC = () => {
           />
           <span>{isRefreshing ? 'Refreshing...' : 'Refresh Metrics'}</span>
         </button>
+      </div>
+
+      {/* Needs Attention & Quick Admin Actions Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Link
+          to="/providers/level-proposals"
+          className="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 hover:border-[#38B449]/40 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#EAF7EC] dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                Talent Levels
+              </span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                {pendingLevelCount > 0 ? `${pendingLevelCount} pending review` : 'Queue up to date'}
+              </span>
+            </div>
+          </div>
+          {pendingLevelCount > 0 ? (
+            <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose-500 text-white text-xs font-bold shrink-0">
+              {pendingLevelCount}
+            </span>
+          ) : (
+            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#38B449] transition-colors shrink-0" />
+          )}
+        </Link>
+
+        <Link
+          to="/complaints"
+          className="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 hover:border-amber-400/50 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <MessageSquareWarning className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                Complaints
+              </span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                {openComplaintsCount > 0
+                  ? `${openComplaintsCount} open to settle`
+                  : 'No open complaints'}
+              </span>
+            </div>
+          </div>
+          {openComplaintsCount > 0 ? (
+            <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose-500 text-white text-xs font-bold shrink-0">
+              {openComplaintsCount}
+            </span>
+          ) : (
+            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition-colors shrink-0" />
+          )}
+        </Link>
+
+        <Link
+          to="/catalogue"
+          className="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/50 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                Catalogue
+              </span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                Packages &amp; Prices
+              </span>
+            </div>
+          </div>
+          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors shrink-0" />
+        </Link>
+
+        <Link
+          to="/settings"
+          className="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 hover:border-sky-400/50 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Sliders className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                Settings
+              </span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                Rules &amp; Audit Log
+              </span>
+            </div>
+          </div>
+          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 transition-colors shrink-0" />
+        </Link>
       </div>
 
       {/* TOP METRICS SECTION: Hero Card (Total Users) + 5 Key Metrics Grid */}

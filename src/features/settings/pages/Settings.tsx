@@ -608,8 +608,20 @@ export const Settings: React.FC = () => {
             ))}
 
             {/* Sticky Footer Save Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div
+              className={`sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
+                hasUnsavedChanges
+                  ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-[#38B449]/40 shadow-xl ring-1 ring-[#38B449]/15'
+                  : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-xs'
+              }`}
+            >
+              <span
+                className={`text-xs font-semibold ${
+                  hasUnsavedChanges
+                    ? 'text-[#38B449] dark:text-emerald-400'
+                    : 'text-slate-500 dark:text-slate-400 font-medium'
+                }`}
+              >
                 {hasUnsavedChanges
                   ? `${changedPayload.length} unsaved ${changedPayload.length === 1 ? 'change' : 'changes'}`
                   : 'All settings are up to date'}

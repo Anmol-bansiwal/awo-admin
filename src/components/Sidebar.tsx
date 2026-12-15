@@ -500,7 +500,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
                     return `flex items-center px-3 py-1.5 rounded-lg transition-all duration-150 group/sub ${
                       active
                         ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold ring-1 ring-emerald-500/20 shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/50'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/50 hover:translate-x-0.5'
                     }`;
                   }}
                 >
@@ -564,7 +564,11 @@ const SidebarSingleItem: React.FC<SidebarSingleItemProps> = ({
         return (
           <>
             {active && (
-              <div className="absolute left-0 top-2 bottom-2 w-1 bg-gradient-to-b from-emerald-500 to-emerald-600 rounded-r-full shadow-xs" />
+              <motion.div
+                layoutId="sidebar-single-accent"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute left-0 top-2 bottom-2 w-1 bg-gradient-to-b from-emerald-500 to-emerald-600 rounded-r-full shadow-xs"
+              />
             )}
             <div className={`flex items-center min-w-0 ${isCollapsed && !isOpen ? 'justify-center' : ''}`}>
               <Icon

@@ -1,6 +1,5 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, AlertCircle, Inbox } from 'lucide-react';
-import { AwoLoader } from './AwoLoader';
 
 export interface ColumnDef<T> {
   key: string;
@@ -90,10 +89,55 @@ export function DataTable<T>({
         } ${containerClassName}`}
         style={maxHeight ? { maxHeight } : undefined}
       >
-        {/* Loading Overlay / State */}
+        {/* Loading Skeleton Rows */}
         {isLoading && (
-          <div className="py-20 flex flex-col items-center justify-center">
-            <AwoLoader size="md" message={loadingMessage} />
+          <div aria-busy="true" aria-label={loadingMessage}>
+            <table className={`w-full text-left border-collapse min-w-full ${tableClassName}`}>
+              <thead className="bg-slate-50/95 dark:bg-slate-800/95 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                  {columns.map((col) => {
+                    const alignClass =
+                      col.align === 'right'
+                        ? 'text-right'
+                        : col.align === 'center'
+                          ? 'text-center'
+                          : 'text-left';
+                    return (
+                      <th
+                        key={col.key}
+                        className={`py-2.5 px-3 sm:px-3.5 ${alignClass} ${col.headerClassName || ''}`}
+                      >
+                        {col.header}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {Array.from({ length: 6 }).map((_, rowIdx) => (
+                  <tr key={rowIdx} className="animate-pulse">
+                    {columns.map((col, colIdx) => (
+                      <td key={col.key} className="py-3.5 px-3 sm:px-3.5">
+                        <div
+                          className={`h-3.5 rounded-full bg-slate-200/75 dark:bg-slate-800 ${
+                            col.align === 'right'
+                              ? 'ml-auto w-14'
+                              : colIdx === 0
+                                ? 'w-32 sm:w-44'
+                                : colIdx === columns.length - 1
+                                  ? 'w-20'
+                                  : 'w-24'
+                          }`}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="px-4 py-2.5 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/60">
+              {loadingMessage}
+            </div>
           </div>
         )}
 
@@ -183,7 +227,9 @@ export function DataTable<T>({
                         key={col.key}
                         className={`py-2.5 px-3 sm:px-3.5 ${alignClass} ${col.className || ''}`}
                       >
-                        {col.render ? col.render(item, index) : (item as any)[col.key]}
+                        {col.render
+                          ? col.render(item, index)
+                          : ((item as Record<string, unknown>)[col.key] as React.ReactNode)}
                       </td>
                     );
                   })}

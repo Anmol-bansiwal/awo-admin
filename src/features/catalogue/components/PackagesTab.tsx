@@ -121,6 +121,84 @@ const FloorInfoBadge: React.FC = () => (
   </span>
 );
 
+const PriceBandBar: React.FC<{ pkg: CatalogPackage }> = ({ pkg }) => {
+  const minBound = pkg.floor_price;
+  const maxBound = Math.max(pkg.expert_max, minBound + 100);
+  const totalSpan = Math.max(1, maxBound - minBound);
+  const pct = (value: number) =>
+    Math.min(100, Math.max(0, ((value - minBound) / totalSpan) * 100));
+
+  const floorGapWidth = pct(pkg.verified_min);
+  const verifiedWidth = Math.max(0, pct(pkg.verified_max) - pct(pkg.verified_min));
+  const confirmedWidth = Math.max(0, pct(pkg.confirmed_max) - pct(pkg.verified_max));
+  const expertWidth = Math.max(0, pct(pkg.expert_max) - pct(pkg.confirmed_max));
+
+  return (
+    <div className="mb-3 pt-1 space-y-1.5">
+      <div className="relative h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-visible flex">
+        {floorGapWidth > 0 && (
+          <div
+            style={{ width: `${floorGapWidth}%` }}
+            title={`Floor buffer: ${formatPrice(pkg.floor_price)} – ${formatPrice(pkg.verified_min)}`}
+            className="h-full bg-slate-200/80 dark:bg-slate-700/70 rounded-l-full"
+          />
+        )}
+        <div
+          style={{ width: `${verifiedWidth}%` }}
+          title={`Verified: ${formatPrice(pkg.verified_min)} – ${formatPrice(pkg.verified_max)}`}
+          className={`h-full bg-sky-400/90 dark:bg-sky-500/85 ${
+            floorGapWidth === 0 ? 'rounded-l-full' : ''
+          }`}
+        />
+        <div
+          style={{ width: `${confirmedWidth}%` }}
+          title={`Confirmed: ${formatPrice(pkg.verified_max)} – ${formatPrice(pkg.confirmed_max)}`}
+          className="h-full bg-indigo-400/90 dark:bg-indigo-500/85"
+        />
+        <div
+          style={{ width: `${expertWidth}%` }}
+          title={`Expert: ${formatPrice(pkg.confirmed_max)} – ${formatPrice(pkg.expert_max)}`}
+          className="h-full bg-purple-400/90 dark:bg-purple-500/85 rounded-r-full"
+        />
+
+        {/* Recommended Price Markers */}
+        <span
+          style={{ left: `${pct(pkg.recommended_verified)}%` }}
+          title={`Verified recommended: ${formatPrice(pkg.recommended_verified)}`}
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-sky-600 shadow-xs"
+        />
+        <span
+          style={{ left: `${pct(pkg.recommended_confirmed)}%` }}
+          title={`Confirmed recommended: ${formatPrice(pkg.recommended_confirmed)}`}
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-indigo-600 shadow-xs"
+        />
+        <span
+          style={{ left: `${pct(pkg.recommended_expert)}%` }}
+          title={`Expert recommended: ${formatPrice(pkg.recommended_expert)}`}
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-purple-600 shadow-xs"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
+        <span>Floor {formatPrice(pkg.floor_price)}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-sky-500" /> Verified
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-indigo-500" /> Confirmed
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-purple-500" /> Expert
+          </span>
+          <span className="hidden sm:inline">• Dots = Recommended</span>
+        </div>
+        <span>Max {formatPrice(pkg.expert_max)}</span>
+      </div>
+    </div>
+  );
+};
+
 /**
  * Packages and level price-ranges management tab for a selected trade.
  * Stacks packages vertically (`Short`, `Standard`, `Extended`) with a 3-row level table.
@@ -495,8 +573,9 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                 </div>
               </div>
 
-              {/* 3-row Price Table */}
-              <div className="px-5 py-3">
+              {/* Visual Price Band + 3-row Price Table */}
+              <div className="px-5 py-3.5">
+                <PriceBandBar pkg={pkg} />
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
