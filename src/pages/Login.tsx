@@ -17,6 +17,8 @@ import { useAuthStore } from '../store/useAuthStore';
 import { AwoLoader, AwoLogo } from '../components/AwoLoader';
 
 // Schema for form validation
+import { ApiError } from '../api/apiUtils';
+
 const loginSchema = z.object({
   email: z
     .string()
@@ -46,6 +48,7 @@ export const Login: React.FC = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const {
     register,
@@ -60,14 +63,15 @@ export const Login: React.FC = () => {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    setLocalError(null);
+    setLoginSuccess(null);
+
     try {
-      setLoginSuccess(null);
       const response = await loginMutation.mutateAsync(data);
-      
+
       const responseData = response.data;
       const token = responseData?.access_token;
       const refreshToken = responseData?.refresh_token;
-      
       const user = responseData?.user;
 
       if (token && user) {
@@ -77,23 +81,25 @@ export const Login: React.FC = () => {
           navigate('/dashboard', { replace: true });
         }, 500);
       } else {
-        throw new Error('No authentication token received from the server.');
+        setLocalError('Unable to complete sign in from the server response. Please try again.');
       }
-    } catch {
+    } catch (err: unknown) {
+      console.error('Login failed:', err);
       // TanStack Query automatically captures the error object in loginMutation.error
     }
   };
 
   const isSubmitting = loginMutation.isPending;
-  const rawErrorMessage = loginMutation.error?.message;
-  let apiError: string | null = null;
+  const mutationErr = loginMutation.error;
+  let apiError: string | null = localError;
 
-  if (rawErrorMessage) {
-    if (rawErrorMessage.toLowerCase().includes('could not send email')) {
-      apiError =
-        'Failed to send OTP verification email (Backend mail service error: "Could not send email"). Please verify the backend SMTP mail server configuration.';
+  if (!apiError && mutationErr) {
+    if (mutationErr instanceof ApiError && (mutationErr.status === 400 || mutationErr.status === 401)) {
+      apiError = 'Invalid email or password. Please check your credentials.';
+    } else if (mutationErr instanceof ApiError && mutationErr.status === 403) {
+      apiError = 'Your account does not have administrator access.';
     } else {
-      apiError = rawErrorMessage;
+      apiError = 'Unable to sign in right now. Please try again.';
     }
   }
 
@@ -104,7 +110,7 @@ export const Login: React.FC = () => {
         <AwoLoader fullScreen message="Authenticating with AWO servers..." size="lg" />
       )}
       {/* LEFT PANEL - Hero Branding & Visuals */}
-      <div className="relative md:w-1/2 min-h-[380px] md:min-h-screen bg-slate-900 overflow-hidden flex flex-col justify-between p-8 lg:p-12 text-white select-none">
+      <div className="relative md:w-1/2 min-h-[220px] md:min-h-screen bg-slate-900 overflow-hidden flex flex-col justify-between p-6 sm:p-8 lg:p-12 text-white select-none">
         {/* Background Image & Overlay */}
         <div
           className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-overlay scale-105 transition-transform duration-1000"

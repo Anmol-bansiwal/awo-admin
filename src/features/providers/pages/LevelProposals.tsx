@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -11,6 +12,8 @@ import {
   CheckCircle2,
   Crown,
   Loader2,
+  ShieldAlert,
+  SlidersHorizontal,
   Star,
   TrendingDown,
   TrendingUp,
@@ -21,6 +24,7 @@ import {
   useApproveLevelProposalMutation,
   useLevelProposalsQuery,
   useRejectLevelProposalMutation,
+  useResolveLevelProposalMutation,
 } from '../hooks/useProviders';
 import { ProviderLevelBadge } from '../components/ProviderStatus';
 import { StatusBadge } from '../../../components/StatusBadge';
@@ -29,9 +33,20 @@ import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDateTime } from '../../../utils/formatters';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 
-type ProposalModalMode = 'approve' | 'reject';
+type ProposalModalMode = 'approve' | 'reject' | 'resolve';
 
 const DirectionBadge: React.FC<{ direction: ProposalDirection | string }> = ({ direction }) => {
+  if (direction === 'alert') {
+    return (
+      <StatusBadge
+        label="Alert"
+        variant="warning"
+        icon={<AlertTriangle className="w-3 h-3 shrink-0" />}
+        shape="pill"
+        uppercase={false}
+      />
+    );
+  }
   const isDemotion = direction === 'demotion';
   return (
     <StatusBadge
@@ -51,9 +66,9 @@ const DirectionBadge: React.FC<{ direction: ProposalDirection | string }> = ({ d
 };
 
 /**
- * Admin screen (`GET /api/v1/admin/providers/level-proposals`) listing pending level proposals.
- * Preserves backend-provided sort order and handles proposal-level Approve (optional note)
- * and Reject (mandatory reason) flows with updated-list cache replacement.
+ * Admin screen (`GET /api/v1/admin/providers/level-proposals`) listing pending promotions,
+ * demotions, and poor-workmanship alerts (sorted alerts-first / backend-provided order).
+ * Handles Approve, Reject, and Resolve (for alerts) with updated-list cache replacement.
  */
 export const LevelProposals: React.FC = () => {
   const navigate = useNavigate();
@@ -67,6 +82,7 @@ export const LevelProposals: React.FC = () => {
 
   const approveMutation = useApproveLevelProposalMutation();
   const rejectMutation = useRejectLevelProposalMutation();
+  const resolveMutation = useResolveLevelProposalMutation();
 
   const [selectedProposal, setSelectedProposal] = useState<LevelProposal | null>(null);
   const [modalMode, setModalMode] = useState<ProposalModalMode>('approve');
@@ -75,7 +91,8 @@ export const LevelProposals: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
   const submittingRef = useRef(false);
 
-  const isSubmitting = approveMutation.isPending || rejectMutation.isPending;
+  const isSubmitting =
+    approveMutation.isPending || rejectMutation.isPending || resolveMutation.isPending;
 
   const showToast = (type: ToastMessage['type'], text: string) => {
     setToastMessage({ type, text });
@@ -131,11 +148,13 @@ export const LevelProposals: React.FC = () => {
     if (!selectedProposal || submittingRef.current) return;
 
     if (!isInputValid) {
-      setModalError(
-        modalMode === 'reject'
-          ? 'Please enter a rejection reason between 3 and 500 characters.'
-          : 'Note must be between 3 and 500 characters when provided.'
-      );
+      if (modalMode === 'reject') {
+        setModalError('Please enter a rejection reason between 3 and 500 characters.');
+      } else if (modalMode === 'resolve') {
+        setModalError('Please enter a warning note between 3 and 500 characters.');
+      } else {
+        setModalError('Note must be between 3 and 500 characters when provided.');
+      }
       return;
     }
 
@@ -149,6 +168,12 @@ export const LevelProposals: React.FC = () => {
           providerId: selectedProposal.provider_id,
           ...(trimmedText ? { payload: { note: trimmedText } } : {}),
         });
+      } else if (modalMode === 'resolve') {
+        await resolveMutation.mutateAsync({
+          proposalId: selectedProposal.id,
+          providerId: selectedProposal.provider_id,
+          payload: { note: trimmedText },
+        });
       } else {
         await rejectMutation.mutateAsync({
           proposalId: selectedProposal.id,
@@ -160,11 +185,13 @@ export const LevelProposals: React.FC = () => {
       const code = getApiErrorCode(err);
 
       if (code === 'validation_error') {
-        setModalError(
-          modalMode === 'reject'
-            ? 'Please enter a valid rejection reason (3–500 characters).'
-            : 'Please enter a valid note (3–500 characters) or leave it blank.'
-        );
+        if (modalMode === 'reject') {
+          setModalError('Please enter a valid rejection reason (3–500 characters).');
+        } else if (modalMode === 'resolve') {
+          setModalError('Please enter a valid warning note (3–500 characters).');
+        } else {
+          setModalError('Please enter a valid note (3–500 characters) or leave it blank.');
+        }
         return;
       }
 
@@ -192,27 +219,50 @@ export const LevelProposals: React.FC = () => {
         return;
       }
 
+      if (code === 'proposal_is_alert') {
+        setSelectedProposal(null);
+        setTextInput('');
+        showToast('error', 'Alerts cannot be approved. Use Resolve instead.');
+        void refetch();
+        return;
+      }
+
+      if (code === 'proposal_not_alert') {
+        setSelectedProposal(null);
+        setTextInput('');
+        showToast('error', 'This proposal is not an alert. Use Approve or Reject.');
+        void refetch();
+        return;
+      }
+
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         setModalError('You do not have permission to handle level proposals.');
         return;
       }
 
-      setModalError(
-        modalMode === 'approve'
-          ? 'Unable to approve proposal right now. Please try again.'
-          : 'Unable to reject proposal right now. Please try again.'
-      );
+      if (modalMode === 'approve') {
+        setModalError('Unable to approve proposal right now. Please try again.');
+      } else if (modalMode === 'resolve') {
+        setModalError('Unable to resolve alert right now. Please try again.');
+      } else {
+        setModalError('Unable to reject proposal right now. Please try again.');
+      }
       return;
     } finally {
       submittingRef.current = false;
     }
 
     const name = selectedProposal.full_name || selectedProposal.phone || 'Provider';
-    const actionLabel = modalMode === 'approve' ? 'approved' : 'rejected';
+    const successMessage =
+      modalMode === 'approve'
+        ? `Proposal for ${name} has been approved.`
+        : modalMode === 'resolve'
+        ? `Alert for ${name} has been resolved with a warning.`
+        : `Proposal for ${name} has been rejected.`;
 
     setSelectedProposal(null);
     setTextInput('');
-    showToast('success', `Proposal for ${name} has been ${actionLabel}.`);
+    showToast('success', successMessage);
   };
 
   const columns: ColumnDef<LevelProposal>[] = [
@@ -255,22 +305,40 @@ export const LevelProposals: React.FC = () => {
     {
       key: 'transition',
       header: 'Current → Proposed',
+      render: (row) =>
+        row.direction === 'alert' ? (
+          <div className="inline-flex items-center gap-2">
+            <ProviderLevelBadge level={row.current_level} />
+            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              Stays (Warning)
+            </span>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-2">
+            <ProviderLevelBadge level={row.current_level} />
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <ProviderLevelBadge level={row.proposed_level} />
+          </div>
+        ),
+    },
+    {
+      key: 'direction',
+      header: 'Type & Reason',
       render: (row) => (
-        <div className="inline-flex items-center gap-2">
-          <ProviderLevelBadge level={row.current_level} />
-          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <ProviderLevelBadge level={row.proposed_level} />
+        <div className="flex flex-col items-start gap-1">
+          <DirectionBadge direction={row.direction} />
+          {row.workmanship_cases !== null && row.workmanship_cases !== undefined ? (
+            <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+              {row.workmanship_cases}{' '}
+              {row.workmanship_cases === 1 ? 'workmanship case' : 'workmanship cases'}
+            </span>
+          ) : null}
         </div>
       ),
     },
     {
-      key: 'direction',
-      header: 'Direction',
-      render: (row) => <DirectionBadge direction={row.direction} />,
-    },
-    {
       key: 'completed_jobs',
-      header: 'Jobs',
+      header: 'Validated Jobs',
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
           <Briefcase className="w-3.5 h-3.5 text-slate-400" />
@@ -310,23 +378,36 @@ export const LevelProposals: React.FC = () => {
       align: 'right',
       render: (row) => (
         <div onClick={(e) => e.stopPropagation()} className="inline-flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => openModal(row, 'reject')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]"
-          >
-            <Ban className="w-3.5 h-3.5 shrink-0" />
-            <span>Reject</span>
-          </button>
+          {row.direction === 'alert' ? (
+            <button
+              type="button"
+              onClick={() => openModal(row, 'resolve')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-xs font-bold transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              <span>Resolve</span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => openModal(row, 'reject')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <Ban className="w-3.5 h-3.5 shrink-0" />
+                <span>Reject</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => openModal(row, 'approve')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Approve</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => openModal(row, 'approve')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Approve</span>
+              </button>
+            </>
+          )}
         </div>
       ),
     },
@@ -355,13 +436,25 @@ export const LevelProposals: React.FC = () => {
         </div>
       </div>
 
-      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-        {proposals.length} {proposals.length === 1 ? 'proposal' : 'proposals'} pending
-      </span>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/settings')}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>Rule Settings</span>
+        </button>
+
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+          {proposals.length} {proposals.length === 1 ? 'item' : 'items'} pending
+        </span>
+      </div>
     </div>
   );
 
   const isRejectMode = modalMode === 'reject';
+  const isResolveMode = modalMode === 'resolve';
 
   return (
     <div className="space-y-6">
@@ -406,7 +499,7 @@ export const LevelProposals: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+              className="relative z-10 w-full max-w-md my-auto max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800"
             >
               <div className="px-6 py-4 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
@@ -414,14 +507,26 @@ export const LevelProposals: React.FC = () => {
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                       isRejectMode
                         ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800/50'
+                        : isResolveMode
+                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/50'
                         : 'bg-[#EAF7EC] dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400 border-[#38B449]/20 dark:border-emerald-800/40'
                     }`}
                   >
-                    {isRejectMode ? <Ban className="w-4.5 h-4.5" /> : <CheckCircle2 className="w-4.5 h-4.5" />}
+                    {isRejectMode ? (
+                      <Ban className="w-4.5 h-4.5" />
+                    ) : isResolveMode ? (
+                      <ShieldAlert className="w-4.5 h-4.5" />
+                    ) : (
+                      <CheckCircle2 className="w-4.5 h-4.5" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {isRejectMode ? 'Reject Level Proposal' : 'Approve Level Proposal'}
+                      {isRejectMode
+                        ? 'Reject Level Proposal'
+                        : isResolveMode
+                        ? 'Resolve Workmanship Alert'
+                        : 'Approve Level Proposal'}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {selectedProposal.full_name || selectedProposal.phone}
@@ -441,20 +546,37 @@ export const LevelProposals: React.FC = () => {
               </div>
 
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
                   <div className="flex items-center gap-2">
                     <ProviderLevelBadge level={selectedProposal.current_level} size="md" />
-                    <ArrowRight className="w-4 h-4 text-slate-400" />
-                    <ProviderLevelBadge level={selectedProposal.proposed_level} size="md" />
+                    {selectedProposal.direction !== 'alert' && (
+                      <>
+                        <ArrowRight className="w-4 h-4 text-slate-400" />
+                        <ProviderLevelBadge level={selectedProposal.proposed_level} size="md" />
+                      </>
+                    )}
                   </div>
 
                   <div className="text-right text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-                    <span className="font-bold">{selectedProposal.completed_jobs}</span> jobs ·{' '}
-                    <span className="font-bold">
-                      {selectedProposal.avg_rating !== null && selectedProposal.avg_rating !== undefined
-                        ? `${selectedProposal.avg_rating.toFixed(1)} ★`
-                        : 'No rating'}
-                    </span>
+                    {selectedProposal.workmanship_cases !== null &&
+                    selectedProposal.workmanship_cases !== undefined ? (
+                      <span className="font-semibold text-rose-600 dark:text-rose-400">
+                        {selectedProposal.workmanship_cases}{' '}
+                        {selectedProposal.workmanship_cases === 1
+                          ? 'workmanship case'
+                          : 'workmanship cases'}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="font-bold">{selectedProposal.completed_jobs}</span> jobs ·{' '}
+                        <span className="font-bold">
+                          {selectedProposal.avg_rating !== null &&
+                          selectedProposal.avg_rating !== undefined
+                            ? `${selectedProposal.avg_rating.toFixed(1)} ★`
+                            : 'No rating'}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -474,6 +596,10 @@ export const LevelProposals: React.FC = () => {
                       {isRejectMode ? (
                         <>
                           Rejection reason <span className="text-rose-500">*</span>
+                        </>
+                      ) : isResolveMode ? (
+                        <>
+                          Warning note <span className="text-rose-500">*</span>
                         </>
                       ) : (
                         <>
@@ -504,17 +630,23 @@ export const LevelProposals: React.FC = () => {
                     placeholder={
                       isRejectMode
                         ? 'e.g. Recent complaint, wait for more jobs'
+                        : isResolveMode
+                        ? 'e.g. Called the Talent, warned about paint stains'
                         : 'Optional note (e.g. Checked by AWO, 3–500 chars if provided)'
                     }
                     className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all resize-none ${
                       isRejectMode
                         ? 'border-slate-200 dark:border-slate-700 focus:ring-rose-500/20 focus:border-rose-500'
+                        : isResolveMode
+                        ? 'border-slate-200 dark:border-slate-700 focus:ring-amber-500/25 focus:border-amber-500'
                         : 'border-slate-200 dark:border-slate-700 focus:ring-[#38B449]/25 focus:border-[#38B449]'
                     }`}
                   />
                   <p className="text-[11px] text-slate-400 dark:text-slate-500">
                     {isRejectMode
-                      ? 'Required (3–500 characters). The Talent stays at their current level and is re-proposed after 5 more completed jobs.'
+                      ? 'Required (3–500 characters). The Talent stays at their current level and is re-proposed after more completed jobs.'
+                      : isResolveMode
+                      ? 'Required (3–500 characters). Logs an official warning while allowing the Talent to keep working.'
                       : 'Optional (3–500 characters if entered). Applies the level, records history, and sends a push notification.'}
                   </p>
                 </div>
@@ -534,6 +666,8 @@ export const LevelProposals: React.FC = () => {
                     className={`px-5 py-2 text-xs font-bold text-white rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       isRejectMode
                         ? 'bg-rose-600 hover:bg-rose-700'
+                        : isResolveMode
+                        ? 'bg-amber-600 hover:bg-amber-700'
                         : 'bg-brand-gradient hover:opacity-95'
                     }`}
                   >
@@ -541,10 +675,18 @@ export const LevelProposals: React.FC = () => {
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : isRejectMode ? (
                       <Ban className="w-3.5 h-3.5" />
+                    ) : isResolveMode ? (
+                      <ShieldAlert className="w-3.5 h-3.5" />
                     ) : (
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     )}
-                    <span>{isRejectMode ? 'Reject Proposal' : 'Approve Proposal'}</span>
+                    <span>
+                      {isRejectMode
+                        ? 'Reject Proposal'
+                        : isResolveMode
+                        ? 'Resolve Alert'
+                        : 'Approve Proposal'}
+                    </span>
                   </button>
                 </div>
               </form>

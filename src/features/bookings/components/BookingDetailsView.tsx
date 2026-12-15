@@ -77,12 +77,18 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
     const amount = booking.amount ?? booking.total_amount ?? booking.escrow?.amount;
     const currency = booking.currency || booking.escrow?.currency || '€';
     if (amount === undefined || amount === null) return '—';
-    return `${currency}${typeof amount === 'number' ? amount.toFixed(2) : amount}`;
+    const numericAmount = typeof amount === 'number' ? amount : Number(amount);
+    return `${currency}${!Number.isNaN(numericAmount) ? numericAmount.toFixed(2) : amount}`;
   };
 
   // Build service progress milestones based on actual status
   const normalizedStatus = (booking.status || '').toUpperCase();
-  const isCancelled =  normalizedStatus === 'CANCELED' || normalizedStatus === 'REJECTED';
+  const isCancelled =
+    normalizedStatus === 'CANCELLED' ||
+    normalizedStatus === 'CANCELED' ||
+    normalizedStatus === 'REJECTED';
+  const isInProgressStatus =
+    normalizedStatus === 'IN_PROGRESS' || normalizedStatus === 'INPROGRESS';
 
   const progressSteps: ServiceProgressStep[] = [
     {
@@ -90,7 +96,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       label: 'Booking Created',
       description: 'Customer submitted booking request',
       timestamp: booking.created_at,
-      isCompleted: true,
+      isCompleted: normalizedStatus !== 'PENDING',
       isCurrent: normalizedStatus === 'PENDING',
     },
     {
@@ -98,10 +104,8 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       label: 'Provider Request',
       description: booking.provider ? 'Customer selected a provider' : 'Waiting for provider selection',
       timestamp: null,
-      isCompleted: Boolean(
-        booking.provider ||
-          booking.provider_id ||
-          ['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS', 'COMPLETED'].includes(normalizedStatus)
+      isCompleted: ['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS', 'INPROGRESS', 'COMPLETED'].includes(
+        normalizedStatus
       ),
       isCurrent: normalizedStatus === 'ASSIGNED',
     },
@@ -110,7 +114,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       label: 'Offer Accepted',
       description: 'Provider accepted the job offer',
       timestamp: null,
-      isCompleted: ['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS', 'COMPLETED'].includes(normalizedStatus),
+      isCompleted: ['EN_ROUTE', 'IN_PROGRESS', 'INPROGRESS', 'COMPLETED'].includes(normalizedStatus),
       isCurrent: normalizedStatus === 'ACCEPTED',
     },
     {
@@ -118,8 +122,8 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       label: 'Service Started',
       description: 'Provider arrived & entered start code',
       timestamp: null,
-      isCompleted: ['IN_PROGRESS', 'COMPLETED'].includes(normalizedStatus),
-      isCurrent: normalizedStatus === 'IN_PROGRESS' || normalizedStatus === 'EN_ROUTE',
+      isCompleted: normalizedStatus === 'COMPLETED',
+      isCurrent: isInProgressStatus || normalizedStatus === 'EN_ROUTE',
     },
     {
       key: 'COMPLETED',
@@ -127,9 +131,11 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       description: 'Provider entered completion code',
       timestamp: booking.completed_at,
       isCompleted: normalizedStatus === 'COMPLETED',
-      isCurrent: normalizedStatus === 'COMPLETED',
+      isCurrent: false,
     },
   ];
+
+  const escrowStatus = booking.escrow?.status ?? booking.escrow_status;
 
   return (
     <div className="space-y-6">
@@ -184,7 +190,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
             )}
           </div>
 
-          <div className="flex items-start w-full overflow-x-auto pb-4 pt-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <div className="flex items-start w-full overflow-x-auto pb-4 pt-2">
             {progressSteps.map((step, idx) => {
               const isDone = !isCancelled && step.isCompleted;
               const isCurrent = !isCancelled && step.isCurrent;
@@ -376,8 +382,26 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
             {booking.scheduled_at && (
               <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Scheduled Schedule</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Scheduled Date</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-300">{formatDateTime(booking.scheduled_at)}</span>
+              </div>
+            )}
+
+            {(escrowStatus || booking.payment_status) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-50 dark:border-slate-800">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Escrow &amp; Payment</span>
+                <div className="flex items-center gap-1.5">
+                  {escrowStatus && (
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40 text-[11px] font-semibold capitalize">
+                      Escrow: {escrowStatus.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                  {booking.payment_status && (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold capitalize">
+                      {booking.payment_status.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 

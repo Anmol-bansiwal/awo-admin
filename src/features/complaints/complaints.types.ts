@@ -106,3 +106,51 @@ export interface EscalationListResponse {
   data: EscalationCase[];
   metadata?: PaginatedMetadata;
 }
+
+export type JobComplaintStatus = 'open' | 'settled';
+
+export type ComplaintResponsible = 'provider' | 'awo' | 'customer' | 'none';
+
+export interface ComplaintParticipantSummary {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+}
+
+export interface ComplaintAdminSummary {
+  id: string;
+  full_name: string | null;
+}
+
+export interface JobComplaint {
+  id: string;
+  booking_id: string;
+  category: string;
+  job_date: string;
+  start_time: string | null;
+  completed_at: string | null;
+  confirmed_at: string | null;
+  customer: ComplaintParticipantSummary | null;
+  provider: ComplaintParticipantSummary | null;
+  reason: string;
+  status: JobComplaintStatus;
+  responsible: ComplaintResponsible | null;
+  settlement_note: string | null;
+  settled_by: ComplaintAdminSummary | null;
+  settled_at: string | null;
+  created_at: string;
+}
+
+export interface JobComplaintListResponse {
+  data: JobComplaint[];
+  metadata: PaginatedMetadata;
+}
+
+export interface JobComplaintDetailResponse {
+  data: JobComplaint;
+}
+
+export interface SettleComplaintPayload {
+  responsible: ComplaintResponsible;
+  note: string;
+}

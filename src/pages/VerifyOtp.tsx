@@ -248,7 +248,7 @@ export const VerifyOtp: React.FC = () => {
                 Enter {OTP_LENGTH}-Digit Code
               </label>
 
-              <div className="flex items-center justify-between gap-2 sm:gap-3">
+              <div className="flex items-center justify-between gap-1.5 sm:gap-3">
                 {otp.map((digit, index) => (
                   <input
                     key={index}
@@ -262,7 +262,7 @@ export const VerifyOtp: React.FC = () => {
                     onChange={(e) => handleDigitChange(index, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(index, e)}
                     onPaste={handlePaste}
-                    className={`w-11 h-13 sm:w-13 sm:h-14 text-center text-xl font-bold rounded-xl border transition-all duration-200 outline-none ${digit
+                    className={`w-9 h-12 sm:w-13 sm:h-14 text-center text-lg sm:text-xl font-bold rounded-xl border transition-all duration-200 outline-none ${digit
                       ? 'border-emerald-500 bg-emerald-50/30 text-emerald-900 shadow-sm ring-2 ring-emerald-500/20'
                       : 'border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
                       }`}

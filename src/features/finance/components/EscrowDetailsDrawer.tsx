@@ -45,7 +45,7 @@ export const EscrowDetailsDrawer: React.FC<EscrowDetailsDrawerProps> = ({
               <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>AWO Payment Escrow Lifecycle</span>
             </h4>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs">
               <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200/80 dark:border-emerald-800/40">
                 <CheckCircle2 className="w-4 h-4 text-[#38B449] dark:text-emerald-400 mx-auto mb-1" />
                 <span className="font-bold text-slate-900 dark:text-white text-[11px] block">1. Payment In</span>

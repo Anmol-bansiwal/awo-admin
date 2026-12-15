@@ -27,6 +27,8 @@ import { Announcements } from './features/notifications-content/pages/Announceme
 import { NotificationSettings } from './features/notifications-content/pages/NotificationSettings';
 import { PoliciesContent } from './features/notifications-content/pages/PoliciesContent';
 import { Analytics } from './features/analytics/pages/Analytics';
+import { Settings } from './features/settings/pages/Settings';
+import { Catalogue } from './features/catalogue/pages/Catalogue';
 import { useAuthStore } from './store/useAuthStore';
 
 /**
@@ -99,6 +101,10 @@ function App() {
           {/* Phase 12: Analytics & Reporting Routes */}
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/analytics/:tab" element={<Analytics />} />
+
+          {/* Platform Settings & Catalogue */}
+          <Route path="/catalogue" element={<Catalogue />} />
+          <Route path="/settings" element={<Settings />} />
 
           {/* Route Aliases */}
           <Route path="/notifications" element={<Navigate to="/notification-settings" replace />} />

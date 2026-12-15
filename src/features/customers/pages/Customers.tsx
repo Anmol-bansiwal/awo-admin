@@ -8,6 +8,7 @@ import {
 import { CustomerTable } from '../components/CustomerTable';
 import { CustomerConfirmModal } from '../components/CustomerConfirmModal';
 import { UserDetailsDrawer } from '../../../components/UserDetailsDrawer';
+import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 
 const PAGE_SIZE = 20;
 
@@ -27,10 +28,23 @@ export const Customers: React.FC = () => {
   // Drawer State for viewing customer details on the same page
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
 
-  const { data, isLoading, isError, error } = useCustomersQuery(page, PAGE_SIZE);
+  const showToast = (type: ToastMessage['type'], text: string) => {
+    setToastMessage({ type, text });
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
+
+  const { data, isLoading, isError, refetch } = useCustomersQuery(page, PAGE_SIZE);
   const suspendMutation = useSuspendCustomerMutation();
   const reactivateMutation = useReactivateCustomerMutation();
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(1);
+  };
 
   /**
    * Opens confirmation modal configured for account suspension.
@@ -65,15 +79,19 @@ export const Customers: React.FC = () => {
     if (!selectedCustomer) return;
 
     try {
+      const displayName = selectedCustomer.full_name || selectedCustomer.phone || 'Customer';
       if (modalAction === 'suspend') {
         await suspendMutation.mutateAsync(selectedCustomer.id);
+        showToast('success', `Customer "${displayName}" has been suspended.`);
       } else {
         await reactivateMutation.mutateAsync(selectedCustomer.id);
+        showToast('success', `Customer "${displayName}" has been reactivated.`);
       }
       setIsModalOpen(false);
       setSelectedCustomer(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed customer action:', err);
+      showToast('error', 'Failed to update customer status. Please try again.');
     }
   };
 
@@ -82,10 +100,11 @@ export const Customers: React.FC = () => {
   // Raw customer list from real backend API
   const rawCustomers: Customer[] = data?.data || [];
 
-  // Client-side search filtering across available fields
-  const filteredCustomers = searchQuery.trim()
+  const trimmedSearch = searchQuery.trim();
+  // Client-side search filtering across the current page of customer records
+  const filteredCustomers = trimmedSearch
     ? rawCustomers.filter((c) => {
-        const q = searchQuery.toLowerCase().trim();
+        const q = trimmedSearch.toLowerCase();
         return (
           c.full_name?.toLowerCase().includes(q) ||
           c.email?.toLowerCase().includes(q) ||
@@ -94,20 +113,27 @@ export const Customers: React.FC = () => {
       })
     : rawCustomers;
 
+  const totalCustomersCount = trimmedSearch
+    ? filteredCustomers.length
+    : (data?.metadata?.total ?? rawCustomers.length);
+
   return (
     <div className="space-y-6">
+      <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
+
       {/* Customer Data Table */}
       <CustomerTable
         customers={filteredCustomers}
-        totalCustomers={data?.metadata?.total ?? rawCustomers.length}
+        totalCustomers={totalCustomersCount}
         currentPage={data?.metadata?.page ?? page}
         pageSize={data?.metadata?.page_size ?? PAGE_SIZE}
         onPageChange={setPage}
         isLoading={isLoading}
         isError={isError}
-        errorMessage={error?.message}
+        errorMessage="Unable to load customers right now. Please try again."
+        onRetry={() => void refetch()}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
         onOpenSuspendModal={handleOpenSuspendModal}
         onOpenReactivateModal={handleOpenReactivateModal}
         onViewDetails={handleViewDetails}

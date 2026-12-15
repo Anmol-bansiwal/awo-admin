@@ -31,6 +31,7 @@ import {
   ProviderKycStatusBadge,
   ProviderLevelBadge,
 } from './ProviderStatus';
+import { WorkmanshipCasesSection } from './WorkmanshipCasesSection';
 import { formatDateTime as formatDate } from '../../../utils/formatters';
 
 interface ProviderDetailsViewProps {
@@ -85,7 +86,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
   hideBackButton = false,
 }) => {
   const navigate = useNavigate();
-  const isApproved = (provider.status || '').toString().toUpperCase() === 'ACTIVE';
+  const normalizedStatus = (provider.status || '').toString().toUpperCase();
+  const isApproved = normalizedStatus === 'ACTIVE';
+  const isSuspended = normalizedStatus === 'SUSPENDED';
   const kycApproved = isProviderKycApproved(provider);
   const effectiveLevel = getEffectiveProviderLevel(provider);
   const levelHistory = provider.level_history || [];
@@ -126,7 +129,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
       {!hideBackButton && (
         <button
           onClick={() => navigate('/providers')}
-          className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer group"
+          className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-4 h-4 mr-2 transform group-hover:-translate-x-1 transition-transform" />
           Back to Provider List
@@ -135,7 +138,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
 
       {/* Main Profile Header Card */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 transition-colors">
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4 min-w-0 flex-1 w-full">
           <img
             src={provider.avatar_url || fallbackAvatar}
             onError={(e) => {
@@ -144,7 +147,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
             alt={`${provider.full_name || 'Provider'} profile`}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-emerald-500/20 shadow-md shrink-0"
           />
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                 {provider.full_name || 'Provider'}
@@ -154,7 +157,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               {effectiveLevel && <ProviderLevelBadge level={effectiveLevel} />}
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">{provider.email || '—'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal break-all">{provider.email || '—'}</p>
 
           
           </div>
@@ -204,7 +207,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               <Ban className="w-4 h-4 text-rose-500 shrink-0" />
               <span>Suspend Provider</span>
             </button>
-          ) : (
+          ) : isSuspended ? (
             <button
               type="button"
               onClick={() => onOpenReactivateModal(provider)}
@@ -213,7 +216,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               <CheckCircle2 className="w-4 h-4 text-[#38B449] dark:text-emerald-400 shrink-0" />
               <span>Reactivate Provider</span>
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -232,7 +235,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               </div>
               <div>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Email Address</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{provider.email || '—'}</p>
+                <p className="font-semibold text-slate-900 dark:text-white break-all">{provider.email || '—'}</p>
               </div>
             </div>
 
@@ -240,9 +243,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
                 <Phone className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Phone Number</p>
-                <p className="font-semibold text-slate-900 dark:text-white font-mono">{provider.phone || '—'}</p>
+                <p className="font-semibold text-slate-900 dark:text-white font-mono break-all">{provider.phone || '—'}</p>
               </div>
             </div>
           </div>
@@ -406,9 +409,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {serviceAreas.map((area) => (
+            {serviceAreas.map((area, index) => (
               <div
-                key={area.id || Math.random().toString()}
+                key={area.id || `${area.label || area.type || 'area'}-${index}`}
                 className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 space-y-1 text-xs"
               >
                 <div className="flex items-center justify-between">
@@ -508,6 +511,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Poor-Workmanship Cases History & Actions */}
+      <WorkmanshipCasesSection providerId={provider.id} kycApproved={kycApproved} />
     </div>
   );
 };

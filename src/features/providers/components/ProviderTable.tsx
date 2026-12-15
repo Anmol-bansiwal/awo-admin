@@ -23,6 +23,7 @@ export interface ProviderTableProps {
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   levelFilter?: string;
@@ -49,6 +50,7 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
   isLoading,
   isError,
   errorMessage,
+  onRetry,
   searchQuery,
   onSearchChange,
   levelFilter = '',
@@ -188,6 +190,7 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
       loadingMessage="Loading providers directory..."
       isError={isError}
       errorMessage={errorMessage}
+      onRetry={onRetry}
       emptyTitle={emptyMessage}
       emptyMessage={
         searchQuery ? 'Try adjusting your search criteria.' : 'No providers available in this category.'

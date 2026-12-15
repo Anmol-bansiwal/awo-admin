@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -29,9 +29,13 @@ import {
   Activity,
   Banknote,
   TrendingUp,
+  Settings as SettingsIcon,
+  BookOpen,
 } from 'lucide-react';
 import { AwoLogo } from './AwoLoader';
 import { AdminProfileDropdown } from './AdminProfileDropdown';
+import { useLevelProposalsSummaryQuery } from '../features/providers/hooks/useProviders';
+import { useOpenComplaintsCountQuery } from '../features/complaints/hooks/useComplaints';
 
 interface NavItemConfig {
   to: string;
@@ -39,6 +43,7 @@ interface NavItemConfig {
   icon?: React.ComponentType<{ className?: string }>;
   matchPrefixes?: string[];
   end?: boolean;
+  badgeKey?: 'level_proposals' | 'open_complaints';
 }
 
 interface NavGroupConfig {
@@ -58,7 +63,12 @@ const NAV_GROUPS: NavGroupConfig[] = [
     items: [
       { to: '/customers', label: 'Customers', icon: Users },
       { to: '/providers', label: 'Providers', icon: UserCheck, end: true },
-      { to: '/providers/level-proposals', label: 'Level Proposals', icon: TrendingUp },
+      {
+        to: '/providers/level-proposals',
+        label: 'Talent Levels',
+        icon: TrendingUp,
+        badgeKey: 'level_proposals',
+      },
     ],
   },
   {
@@ -97,7 +107,12 @@ const NAV_GROUPS: NavGroupConfig[] = [
     icon: LifeBuoy,
     matchPrefixes: ['/complaints', '/disputes', '/refund-requests', '/escalations'],
     items: [
-      { to: '/complaints', label: 'Customer Complaints', icon: MessageSquareWarning },
+      {
+        to: '/complaints',
+        label: 'Customer Complaints',
+        icon: MessageSquareWarning,
+        badgeKey: 'open_complaints',
+      },
       { to: '/disputes', label: 'Provider Disputes', icon: Scale },
       { to: '/refund-requests', label: 'Refund Requests', icon: RotateCcw },
       { to: '/escalations', label: 'Escalation Cases', icon: Flame },
@@ -161,6 +176,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const location = useLocation();
+  const { data: proposalsSummary } = useLevelProposalsSummaryQuery('en');
+  const pendingProposalTotal = proposalsSummary?.total ?? 0;
+  const { data: openComplaintsCount = 0 } = useOpenComplaintsCountQuery();
 
   // Track active expanded module (mutual exclusivity - only one open at a time)
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(() => {
@@ -170,17 +188,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return matched ? matched.id : null;
   });
 
-  // Auto-expand active group when navigating
-  useEffect(() => {
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+
+  // Sync active expanded group when navigating via route changes or header links
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
     const matched = NAV_GROUPS.find((group) =>
       group.matchPrefixes.some((prefix) => location.pathname.startsWith(prefix))
     );
     if (matched) {
       setExpandedGroupId(matched.id);
-    } else if (location.pathname === '/dashboard') {
+    } else if (
+      location.pathname === '/dashboard' ||
+      location.pathname === '/settings' ||
+      location.pathname.startsWith('/catalogue')
+    ) {
       setExpandedGroupId(null);
     }
-  }, [location.pathname]);
+  }
 
   const handleToggleGroup = (groupId: string) => {
     if (isCollapsed && !isOpen) {
@@ -191,7 +216,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const hasAnyExpanded = Boolean(expandedGroupId);
+  const isStandaloneActive =
+    location.pathname === '/dashboard' ||
+    location.pathname.startsWith('/catalogue') ||
+    location.pathname.startsWith('/settings');
+
+  const hasAnyExpanded = Boolean(expandedGroupId) || isStandaloneActive;
 
   const handleSingleItemClick = () => {
     setExpandedGroupId(null);
@@ -206,6 +236,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       isCollapsed={isCollapsed}
       isOpen={isOpen}
       currentPath={location.pathname}
+      badgeCount={
+        group.id === 'user_management'
+          ? pendingProposalTotal
+          : group.id === 'complaints_disputes'
+          ? openComplaintsCount
+          : 0
+      }
       onToggle={() => handleToggleGroup(group.id)}
       onCloseMobile={onCloseMobile}
     />
@@ -283,7 +320,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Mobile Close Button */}
             <button
               onClick={onCloseMobile}
-              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close navigation menu"
+              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -304,6 +342,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Accordion Module Groups */}
             {NAV_GROUPS.map(renderNavGroup)}
+
+            {/* Independent Service Catalogue */}
+            <SidebarSingleItem
+              to="/catalogue"
+              label="CATALOGUE"
+              icon={BookOpen}
+              isCollapsed={isCollapsed}
+              isOpen={isOpen}
+              onClick={handleSingleItemClick}
+              matchPrefix="/catalogue"
+            />
+
+            {/* Admin Rules & History Settings */}
+            <SidebarSingleItem
+              to="/settings"
+              label="SETTINGS"
+              icon={SettingsIcon}
+              isCollapsed={isCollapsed}
+              isOpen={isOpen}
+              onClick={handleSingleItemClick}
+              matchPrefix="/settings"
+            />
           </nav>
         </div>
 
@@ -326,6 +386,7 @@ interface SidebarNavGroupProps {
   isCollapsed: boolean;
   isOpen: boolean;
   currentPath: string;
+  badgeCount?: number;
   onToggle: () => void;
   onCloseMobile: () => void;
 }
@@ -336,6 +397,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
   isCollapsed,
   isOpen,
   currentPath,
+  badgeCount = 0,
   onToggle,
   onCloseMobile,
 }) => {
@@ -364,7 +426,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
         }`}
         title={isCollapsed && !isOpen ? group.label : undefined}
       >
-        <div className={`flex items-center min-w-0 ${isCollapsed && !isOpen ? 'justify-center' : ''}`}>
+        <div className={`flex items-center min-w-0 ${isCollapsed && !isOpen ? 'justify-center relative' : ''}`}>
           <GroupIcon
             className={`w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105 ${
               isGroupActive || (isExpanded && (!isCollapsed || isOpen))
@@ -372,6 +434,14 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
                 : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200'
             }`}
           />
+          {badgeCount > 0 && isCollapsed && !isOpen && (
+            <span
+              aria-label={`${badgeCount} pending talent level items`}
+              className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs"
+            >
+              {badgeCount > 9 ? '9+' : badgeCount}
+            </span>
+          )}
           <span
             className={`transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap font-['DM_Sans',sans-serif] font-semibold text-[11.2px] leading-[120%] tracking-[0.04em] uppercase ${
               isCollapsed && !isOpen
@@ -383,10 +453,15 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
           </span>
         </div>
         <div
-          className={`transition-all duration-300 ease-in-out overflow-hidden ${
-            isCollapsed && !isOpen ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-6 opacity-100 ml-auto'
+          className={`flex items-center gap-1.5 transition-all duration-300 ease-in-out overflow-hidden ${
+            isCollapsed && !isOpen ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-14 opacity-100 ml-auto'
           }`}
         >
+          {badgeCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shadow-xs">
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+          )}
           <motion.div
             animate={{ rotate: isExpanded ? 0 : -90 }}
             transition={{ duration: 0.18, ease: 'easeInOut' }}
@@ -432,6 +507,11 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
                   <span className="truncate font-['DM_Sans',sans-serif] font-medium text-[11.2px] leading-[120%] tracking-[0.02em]">
                     {item.label}
                   </span>
+                  {item.badgeKey && badgeCount > 0 && (
+                    <span className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs">
+                      {badgeCount > 99 ? '99+' : badgeCount}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}
@@ -473,7 +553,7 @@ const SidebarSingleItem: React.FC<SidebarSingleItemProps> = ({
           isCollapsed && !isOpen ? 'px-0 py-2.5 justify-center' : 'px-3.5 py-2.5'
         } ${
           active
-            ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-500/25 shadow-xs'
+            ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-500/25 shadow-[0_4px_16px_-2px_rgba(56,180,73,0.12)]'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/50'
         }`;
       }}

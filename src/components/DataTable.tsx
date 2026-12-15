@@ -85,7 +85,7 @@ export function DataTable<T>({
 
       {/* Main Table Content / States with both X and Y scroll capability */}
       <div
-        className={`overflow-auto no-scrollbar min-h-[220px] relative w-full min-w-0 ${
+        className={`overflow-auto min-h-[220px] relative w-full min-w-0 ${
           maxHeight ? '' : 'max-h-[620px]'
         } ${containerClassName}`}
         style={maxHeight ? { maxHeight } : undefined}

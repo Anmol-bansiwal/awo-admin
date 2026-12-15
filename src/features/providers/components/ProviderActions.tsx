@@ -25,7 +25,9 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
   onViewDetails,
 }) => {
   const navigate = useNavigate();
-  const isApproved = (provider.status || '').toString().toUpperCase() === 'ACTIVE';
+  const normalizedStatus = (provider.status || '').toString().toUpperCase();
+  const isApproved = normalizedStatus === 'ACTIVE';
+  const isSuspended = normalizedStatus === 'SUSPENDED';
   const isKycApproved = isProviderKycApproved(provider);
 
   return (
@@ -77,21 +79,27 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
             : []),
         ],
         [
-          isApproved
-            ? {
-                key: 'suspend',
-                label: 'Suspend Provider',
-                icon: <Ban className="w-3.5 h-3.5 text-rose-500" />,
-                variant: 'danger' as const,
-                onClick: () => onOpenSuspendModal(provider),
-              }
-            : {
-                key: 'reactivate',
-                label: 'Reactivate Provider',
-                icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#38B449]" />,
-                variant: 'success' as const,
-                onClick: () => onOpenReactivateModal(provider),
-              },
+          ...(isApproved
+            ? [
+                {
+                  key: 'suspend',
+                  label: 'Suspend Provider',
+                  icon: <Ban className="w-3.5 h-3.5 text-rose-500" />,
+                  variant: 'danger' as const,
+                  onClick: () => onOpenSuspendModal(provider),
+                },
+              ]
+            : isSuspended
+              ? [
+                  {
+                    key: 'reactivate',
+                    label: 'Reactivate Provider',
+                    icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#38B449]" />,
+                    variant: 'success' as const,
+                    onClick: () => onOpenReactivateModal(provider),
+                  },
+                ]
+              : []),
         ],
       ]}
     />

@@ -23,6 +23,8 @@ export const ProviderConfirmModal: React.FC<ProviderConfirmModalProps> = ({
   if (!provider) return null;
 
   const isSuspend = actionType === 'suspend';
+  const displayName = provider.full_name || provider.phone || 'this provider';
+  const contactPart = provider.email ? ` (${provider.email})` : '';
 
   return (
     <ConfirmModal
@@ -35,8 +37,8 @@ export const ProviderConfirmModal: React.FC<ProviderConfirmModalProps> = ({
       onConfirm={onConfirm}
       description={
         isSuspend
-          ? `Are you sure you want to suspend ${provider.full_name}'s account (${provider.email})? They will be unable to accept job requests or access services until reactivated.`
-          : `Are you sure you want to reactivate ${provider.full_name}'s account (${provider.email})? Full provider account access will be restored.`
+          ? `Are you sure you want to suspend ${displayName}'s account${contactPart}? They will be unable to accept job requests or access services until reactivated.`
+          : `Are you sure you want to reactivate ${displayName}'s account${contactPart}? Full provider account access will be restored.`
       }
     />
   );

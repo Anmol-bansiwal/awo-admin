@@ -290,7 +290,7 @@ export const DetailsDrawer: DetailsDrawerComponent = ({
             aria-hidden="true"
           />
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10 pointer-events-none">
             {/* Slide-over Panel */}
             <motion.div
               key="drawer-panel"

@@ -112,18 +112,20 @@ export const ProviderDetails: React.FC = () => {
 
   if (isError || !provider) {
     return (
-      <div className="py-16 px-6 flex flex-col items-center justify-center text-center max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
+      <div className="py-16 px-6 flex flex-col items-center justify-center text-center max-w-md mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <AlertCircle className="w-10 h-10 text-rose-500" />
         <div>
-          <h3 className="text-base font-bold text-slate-900">Provider Not Found</h3>
-          <p className="text-xs text-slate-500 mt-1">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            {isError ? 'Unable to Load Provider' : 'Provider Not Found'}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             The requested provider profile could not be retrieved right now.
           </p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/providers')}
-          className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+          className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Provider List</span>

@@ -13,6 +13,7 @@ interface CustomerTableProps {
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onOpenSuspendModal: (customer: Customer) => void;
@@ -30,6 +31,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
   isLoading,
   isError,
   errorMessage,
+  onRetry,
   searchQuery,
   onSearchChange,
   onOpenSuspendModal,
@@ -46,6 +48,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
       isLoading={isLoading}
       isError={isError}
       errorMessage={errorMessage}
+      onRetry={onRetry}
       searchQuery={searchQuery}
       onSearchChange={onSearchChange}
       searchPlaceholder="Search customers..."

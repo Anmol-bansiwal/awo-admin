@@ -7,6 +7,7 @@ import { BookingFilters } from '../components/BookingFilters';
 import { BookingDetailsDrawer } from '../components/BookingDetailsDrawer';
 
 const PAGE_SIZE = 20;
+const VALID_BOOKING_FILTERS = ['all', 'active', 'in_progress', 'pending', 'completed', 'cancelled'];
 
 /**
  * Bookings list page with debounced search, URL-synced status filtering (`?status=...`),
@@ -15,24 +16,12 @@ const PAGE_SIZE = 20;
 export const Bookings: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlStatus = searchParams.get('status')?.toLowerCase();
+  const selectedStatus =
+    urlStatus && VALID_BOOKING_FILTERS.includes(urlStatus) ? urlStatus : 'all';
 
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState(() => {
-    if (urlStatus && ['all', 'active', 'in_progress', 'pending', 'completed', 'cancelled'].includes(urlStatus)) {
-      return urlStatus;
-    }
-    return 'all';
-  });
-
-  // Sync with URL query parameter changes
-  useEffect(() => {
-    if (urlStatus && ['all', 'active', 'in_progress', 'pending', 'completed', 'cancelled'].includes(urlStatus)) {
-      setSelectedStatus(urlStatus);
-      setPage(1);
-    }
-  }, [urlStatus]);
 
   // Booking Details Drawer State (slide-over without route change)
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
@@ -46,9 +35,13 @@ export const Bookings: React.FC = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const { data, isLoading, isError } = useBookingsQuery(
-    page,
-    PAGE_SIZE,
+  const isActiveView = selectedStatus === 'active';
+  const queryPage = isActiveView ? 1 : page;
+  const queryPageSize = isActiveView ? 100 : PAGE_SIZE;
+
+  const { data, isLoading, isError, refetch } = useBookingsQuery(
+    queryPage,
+    queryPageSize,
     selectedStatus !== 'all' && selectedStatus !== 'active' ? selectedStatus.toUpperCase() : undefined,
     debouncedSearch.trim() || undefined
   );
@@ -59,7 +52,6 @@ export const Bookings: React.FC = () => {
   };
 
   const handleStatusChange = (status: string) => {
-    setSelectedStatus(status);
     setPage(1);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -79,29 +71,33 @@ export const Bookings: React.FC = () => {
 
   const rawBookings: Booking[] = data?.data || [];
 
-  // Client-side fallback for 'active' status since standard API might not natively support a combined 'active' enum
-  const filteredBookings = rawBookings.filter((booking) => {
-    if (selectedStatus === 'active') {
-      const normalizedStatus = (booking.status || '').toLowerCase();
-      return [
-        'active',
-        'in_progress',
-        'inprogress',
-        'en_route',
-        'enroute',
-        'assigned',
-        'accepted',
-        'pending',
-      ].includes(normalizedStatus);
-    }
-    return true;
-  });
+  // Client-side filter for 'active' combined statuses since backend accepts single status enums
+  const filteredBookings = isActiveView
+    ? rawBookings.filter((booking) => {
+        const normalizedStatus = (booking.status || '').toLowerCase();
+        return [
+          'active',
+          'in_progress',
+          'inprogress',
+          'en_route',
+          'enroute',
+          'assigned',
+          'accepted',
+          'pending',
+        ].includes(normalizedStatus);
+      })
+    : rawBookings;
+
+  const pagedBookings = isActiveView
+    ? filteredBookings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : filteredBookings;
 
   // Handle various potential API pagination response formats
-  const totalBookings =
-    (data as any)?.meta?.total_count ??
-    data?.metadata?.total ??
-    (selectedStatus === 'active' ? filteredBookings.length : (data?.data ? data.data.length : 0));
+  const totalBookings = isActiveView
+    ? filteredBookings.length
+    : ((data as { meta?: { total_count?: number } } | undefined)?.meta?.total_count ??
+        data?.metadata?.total ??
+        filteredBookings.length);
 
   return (
     <div className="space-y-6">
@@ -115,13 +111,15 @@ export const Bookings: React.FC = () => {
 
       {/* Main Booking List Table */}
       <BookingTable
-        bookings={filteredBookings}
+        bookings={pagedBookings}
         totalBookings={totalBookings}
         currentPage={page}
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
         isLoading={isLoading}
         isError={isError}
+        errorMessage="Unable to load bookings right now. Please try again."
+        onRetry={() => void refetch()}
         onViewDetails={handleViewDetails}
       />
 

@@ -37,7 +37,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
       {!hideBackButton && (
         <button
           onClick={() => navigate('/customers')}
-          className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer group"
+          className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-4 h-4 mr-2 transform group-hover:-translate-x-1 transition-transform" />
           Back to Customer List
@@ -46,7 +46,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
 
       {/* Main Profile Header Card */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 transition-colors">
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4 min-w-0 flex-1 w-full">
           <img
             src={customer.avatar_url || fallbackAvatar}
             onError={(e) => {
@@ -55,7 +55,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
             alt={`${customer.full_name || 'Customer'} profile`}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-emerald-500/20 shadow-md shrink-0"
           />
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                 {customer.full_name || 'Customer'}
@@ -63,7 +63,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               <CustomerStatusBadge status={customer.status} />
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">{customer.email || '—'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal break-all">{customer.email || '—'}</p>
 
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold capitalize">
               <Shield className="w-3 h-3 text-slate-500 dark:text-slate-400" />
@@ -109,9 +109,9 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
                 <Mail className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Email Address</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{customer.email || '—'}</p>
+                <p className="font-semibold text-slate-900 dark:text-white break-all">{customer.email || '—'}</p>
               </div>
             </div>
 
@@ -119,9 +119,9 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
                 <Phone className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Phone Number</p>
-                <p className="font-semibold text-slate-900 dark:text-white font-mono">{customer.phone || '—'}</p>
+                <p className="font-semibold text-slate-900 dark:text-white font-mono break-all">{customer.phone || '—'}</p>
               </div>
             </div>
           </div>
@@ -160,18 +160,18 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {serviceLocations.map((loc) => (
+            {serviceLocations.map((loc, index) => (
               <div
-                key={loc.id || Math.random().toString()}
+                key={loc.id || `${loc.label || loc.type || 'location'}-${index}`}
                 className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 space-y-1 text-xs"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 dark:text-white capitalize">
                     📍 {loc.label || loc.type || 'Location'}
                   </span>
-                  {loc.type && (
+                  {(loc.type || loc.kind) && (
                     <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 tracking-wider">
-                      {loc.type}
+                      {loc.type || loc.kind}
                     </span>
                   )}
                 </div>

@@ -176,9 +176,9 @@ export interface ProviderProfile {
 
 export type ProviderLevel = 'verified' | 'confirmed' | 'expert';
 
-export type ProposalDirection = 'promotion' | 'demotion';
+export type ProposalDirection = 'promotion' | 'demotion' | 'alert';
 
-export type ProposalRule = 'promotion_thresholds';
+export type ProposalRule = 'promotion_thresholds' | 'poor_workmanship';
 
 export type LevelHistoryReason = 'kyc_approval' | 'promotion' | 'demotion' | 'backfill';
 
@@ -220,6 +220,7 @@ export interface LevelProposal {
   completed_jobs: number;
   avg_rating: number | null;
   review_count: number;
+  workmanship_cases?: number | null;
   level_changed_at: string | null;
   created_at: string;
 }
@@ -249,6 +250,64 @@ export interface ApproveProposalPayload {
 }
 
 export interface RejectProposalPayload {
+  reason: string;
+}
+
+export interface ResolveProposalPayload {
+  note: string;
+}
+
+export interface ProposalSummaryItem {
+  id: string;
+  provider_id: string;
+  direction: ProposalDirection;
+  message: string;
+  created_at: string;
+}
+
+export interface LevelProposalsSummary {
+  total: number;
+  promotions: number;
+  demotions: number;
+  alerts: number;
+  items: ProposalSummaryItem[];
+}
+
+export type WorkmanshipCaseStatus = 'upheld' | 'cancelled';
+
+export interface WorkmanshipCaseAdmin {
+  id: string;
+  full_name: string | null;
+}
+
+export interface WorkmanshipCase {
+  id: string;
+  booking_id: string;
+  job_date: string;
+  category: string;
+  reason: string;
+  status: WorkmanshipCaseStatus;
+  counted: boolean;
+  recorded_by: WorkmanshipCaseAdmin | null;
+  created_at: string;
+  cancelled_by: WorkmanshipCaseAdmin | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+}
+
+export interface WorkmanshipCasesData {
+  counted_cases: number;
+  demotion_threshold: number;
+  counted_since: string | null;
+  cases: WorkmanshipCase[];
+}
+
+export interface CreateWorkmanshipCasePayload {
+  booking_id: string;
+  reason: string;
+}
+
+export interface CancelWorkmanshipCasePayload {
   reason: string;
 }
 

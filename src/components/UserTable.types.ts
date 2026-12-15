@@ -27,6 +27,7 @@ export interface UserTableProps<T extends UserListItem> {
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   searchPlaceholder?: string;

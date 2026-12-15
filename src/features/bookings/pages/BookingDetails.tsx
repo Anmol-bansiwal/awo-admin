@@ -1,42 +1,57 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw } from 'lucide-react';
 import { useBookingDetailsQuery } from '../hooks/useBookings';
 import { BookingDetailsView } from '../components/BookingDetailsView';
+import { AwoLoader } from '../../../components/AwoLoader';
 
 /** Standalone route page (`/bookings/:id`) displaying full booking progress and details. */
 export const BookingDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: booking, isLoading } = useBookingDetailsQuery(id || '');
+  const { data: booking, isLoading, isError, refetch } = useBookingDetailsQuery(id || '');
 
   if (isLoading) {
     return (
-      <div className="py-16 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900"></div>
+      <div className="py-20 flex items-center justify-center">
+        <AwoLoader size="sm" message="Loading booking details..." />
       </div>
     );
   }
 
-  if (!booking) {
+  if (isError || !booking) {
     return (
-      <div className="py-16 px-6 flex flex-col items-center justify-center text-center max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
+      <div className="py-16 px-6 flex flex-col items-center justify-center text-center max-w-md mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <AlertCircle className="w-10 h-10 text-rose-500" />
         <div>
-          <h3 className="text-base font-bold text-slate-900">Booking Not Found</h3>
-          <p className="text-xs text-slate-500 mt-1">
-            The requested booking records could not be retrieved.
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            {isError ? 'Unable to Load Booking' : 'Booking Not Found'}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            The requested booking record could not be retrieved right now.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/bookings')}
-          className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Bookings List</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          {isError && (
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="inline-flex items-center space-x-2 px-4 py-2 bg-[#38B449] hover:opacity-95 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/bookings')}
+            className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Bookings List</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -48,9 +63,9 @@ export const BookingDetails: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/bookings')}
-          className="inline-flex items-center space-x-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-2xs"
+          className="inline-flex items-center space-x-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs"
         >
-          <ArrowLeft className="w-4 h-4 text-slate-500" />
+          <ArrowLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
           <span>Back to Bookings</span>
         </button>
       </div>

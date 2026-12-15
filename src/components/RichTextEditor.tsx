@@ -227,7 +227,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
       {/* Insert Link bar */}
       {linkModalOpen && (
-        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-800/40 flex items-center gap-2">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-800/40 flex flex-wrap sm:flex-nowrap items-center gap-2">
           <input
             type="url"
             value={linkUrl}
@@ -235,7 +235,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             onKeyDown={handleLinkKeyDown}
             placeholder="https://example.com/legal"
             autoFocus
-            className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#38B449]"
+            className="flex-1 min-w-0 w-full sm:w-auto px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#38B449]"
           />
           <button
             type="button"

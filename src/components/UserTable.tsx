@@ -15,6 +15,7 @@ export function UserTable<T extends UserListItem>({
   isLoading,
   isError,
   errorMessage,
+  onRetry,
   searchQuery,
   onSearchChange,
   searchPlaceholder = 'Search users...',
@@ -129,11 +130,13 @@ export function UserTable<T extends UserListItem>({
       data={items}
       columns={columns}
       keyExtractor={(item) => item.id}
+      onRowClick={onRowClick || onUserClick}
       headerControl={headerControl}
       isLoading={isLoading}
       loadingMessage="Loading directory..."
       isError={isError}
       errorMessage={errorMessage}
+      onRetry={onRetry}
       emptyTitle={emptyMessage || 'No records found.'}
       emptyMessage={
         searchQuery ? 'Try adjusting your search criteria.' : 'No items available in this category.'

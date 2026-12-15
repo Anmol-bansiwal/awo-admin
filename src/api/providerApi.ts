@@ -11,8 +11,13 @@ import type {
   UpdateClassificationPayload,
   ApproveProposalPayload,
   RejectProposalPayload,
+  ResolveProposalPayload,
   LevelProposal,
   LevelProposalsResponse,
+  LevelProposalsSummary,
+  WorkmanshipCasesData,
+  CreateWorkmanshipCasePayload,
+  CancelWorkmanshipCasePayload,
 } from '../features/providers/providers.types';
 
 function unwrapProviderResponse(response: ProviderDetailResponse | Provider): Provider {
@@ -247,6 +252,96 @@ export const providerApi = {
       }
     );
     return normalizeProposalsList(response);
+  },
+
+  /**
+   * Fetches pending proposals and alerts summary for sidebar/header badge and notifications dropdown.
+   */
+  getLevelProposalsSummary: async (lang: 'en' | 'fr' = 'en'): Promise<LevelProposalsSummary> => {
+    const response = await apiFetch<{ data?: LevelProposalsSummary } | LevelProposalsSummary>(
+      `/api/v1/admin/providers/level-proposals/summary?lang=${encodeURIComponent(lang)}`
+    );
+    if (response && typeof response === 'object' && 'data' in response && response.data) {
+      return response.data;
+    }
+    return response as LevelProposalsSummary;
+  },
+
+  /**
+   * Resolves a pending poor-workmanship alert with an admin warning note.
+   * Returns the updated pending list.
+   */
+  resolveLevelProposal: async (
+    proposalId: string,
+    payload: ResolveProposalPayload
+  ): Promise<LevelProposal[]> => {
+    const response = await apiFetch<LevelProposalsResponse | LevelProposal[]>(
+      `/api/v1/admin/providers/level-proposals/${proposalId}/resolve`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ note: payload.note.trim() }),
+      }
+    );
+    return normalizeProposalsList(response);
+  },
+
+  /**
+   * Fetches poor-workmanship case history and current count toward demotion for a provider.
+   */
+  getWorkmanshipCases: async (providerId: string): Promise<WorkmanshipCasesData> => {
+    const response = await apiFetch<{ data?: WorkmanshipCasesData } | WorkmanshipCasesData>(
+      `/api/v1/admin/providers/${providerId}/workmanship-cases`
+    );
+    if (response && typeof response === 'object' && 'data' in response && response.data) {
+      return response.data;
+    }
+    return response as WorkmanshipCasesData;
+  },
+
+  /**
+   * Records a poor-workmanship case against one of the provider's completed jobs.
+   * Returns the updated workmanship cases state for the provider.
+   */
+  recordWorkmanshipCase: async (
+    providerId: string,
+    payload: CreateWorkmanshipCasePayload
+  ): Promise<WorkmanshipCasesData> => {
+    const response = await apiFetch<{ data?: WorkmanshipCasesData } | WorkmanshipCasesData>(
+      `/api/v1/admin/providers/${providerId}/workmanship-cases`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          booking_id: payload.booking_id,
+          reason: payload.reason.trim(),
+        }),
+      }
+    );
+    if (response && typeof response === 'object' && 'data' in response && response.data) {
+      return response.data;
+    }
+    return response as WorkmanshipCasesData;
+  },
+
+  /**
+   * Cancels an upheld poor-workmanship case recorded by mistake.
+   * Returns the updated workmanship cases state for the provider.
+   */
+  cancelWorkmanshipCase: async (
+    providerId: string,
+    caseId: string,
+    payload: CancelWorkmanshipCasePayload
+  ): Promise<WorkmanshipCasesData> => {
+    const response = await apiFetch<{ data?: WorkmanshipCasesData } | WorkmanshipCasesData>(
+      `/api/v1/admin/providers/${providerId}/workmanship-cases/${caseId}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: payload.reason.trim() }),
+      }
+    );
+    if (response && typeof response === 'object' && 'data' in response && response.data) {
+      return response.data;
+    }
+    return response as WorkmanshipCasesData;
   },
 
   /**

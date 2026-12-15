@@ -26,7 +26,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   cancelText = 'Cancel',
   variant = 'danger',
   isLoading = false,
-  zIndex = 'z-50',
+  zIndex = 'z-60',
   onClose,
   onConfirm,
 }) => {
@@ -36,15 +36,18 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) {
-        onClose();
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        if (!isLoading) {
+          onClose();
+        }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       document.body.style.overflow = originalOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen, isLoading, onClose]);
 
@@ -57,7 +60,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     <div className={`fixed inset-0 ${zIndex} overflow-y-auto animate-in fade-in duration-200`}>
       {/* Backdrop Overlay */}
       <div
-        onClick={onClose}
+        onClick={!isLoading ? onClose : undefined}
         className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
         aria-hidden="true"
       />
@@ -88,8 +91,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             </div>
             <button
               type="button"
+              disabled={isLoading}
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="w-5 h-5" />
             </button>

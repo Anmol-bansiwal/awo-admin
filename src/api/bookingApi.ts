@@ -27,7 +27,8 @@ export const bookingApi = {
     search?: string,
     service?: string,
     startDate?: string,
-    endDate?: string
+    endDate?: string,
+    providerId?: string
   ): Promise<BookingListResponse> => {
     const params = new URLSearchParams({
       page: String(page),
@@ -48,6 +49,9 @@ export const bookingApi = {
     }
     if (endDate) {
       params.append('end_date', endDate);
+    }
+    if (providerId) {
+      params.append('provider_id', providerId);
     }
 
     const response = await apiFetch<BookingListResponse | Booking[]>(

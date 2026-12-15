@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { TrendingUp } from 'lucide-react';
@@ -30,6 +30,7 @@ export const Providers: React.FC = () => {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState('');
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [modalAction, setModalAction] = useState<'suspend' | 'reactivate'>('suspend');
@@ -65,6 +66,13 @@ export const Providers: React.FC = () => {
     }, 4000);
   };
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
     setPage(1);
@@ -75,10 +83,10 @@ export const Providers: React.FC = () => {
     setPage(1);
   };
 
-  const { data, isLoading, isError } = useProvidersQuery(
+  const { data, isLoading, isError, refetch } = useProvidersQuery(
     page,
     PAGE_SIZE,
-    searchQuery.trim() || undefined,
+    debouncedSearch.trim() || undefined,
     undefined,
     levelFilter || undefined
   );
@@ -162,18 +170,6 @@ export const Providers: React.FC = () => {
 
   const rawProviders: Provider[] = data?.data || [];
 
-  // Client-side filter complements server-side search for instant feedback on the current page
-  const filteredProviders = searchQuery.trim()
-    ? rawProviders.filter((p) => {
-        const q = searchQuery.toLowerCase().trim();
-        return (
-          p.full_name?.toLowerCase().includes(q) ||
-          p.email?.toLowerCase().includes(q) ||
-          p.phone?.toLowerCase().includes(q)
-        );
-      })
-    : rawProviders;
-
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -181,7 +177,7 @@ export const Providers: React.FC = () => {
 
       {/* Dedicated Provider Management Table */}
       <ProviderTable
-        providers={filteredProviders}
+        providers={rawProviders}
         totalProviders={data?.metadata?.total ?? rawProviders.length}
         currentPage={data?.metadata?.page ?? page}
         pageSize={data?.metadata?.page_size ?? PAGE_SIZE}
@@ -189,6 +185,7 @@ export const Providers: React.FC = () => {
         isLoading={isLoading}
         isError={isError}
         errorMessage="Unable to load providers right now. Please try again."
+        onRetry={() => void refetch()}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         levelFilter={levelFilter}

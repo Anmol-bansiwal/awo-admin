@@ -181,15 +181,15 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                 key={log.id}
                 className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-2"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {log.documentTitle}
                     </span>
                     <StatusBadge label={log.version} variant="teal" size="sm" shape="pill" />
                   </div>
                   <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                       log.status === 'PUBLISHED'
                         ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
@@ -203,7 +203,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                   {log.summary}
                 </p>
 
-                <div className="flex items-center space-x-4 text-[11px] text-slate-400 pt-1">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 pt-1">
                   <div className="flex items-center space-x-1">
                     <Clock className="w-3 h-3" />
                     <span>{log.timestamp}</span>

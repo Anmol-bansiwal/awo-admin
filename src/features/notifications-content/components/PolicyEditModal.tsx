@@ -192,7 +192,7 @@ export const PolicyEditModal: React.FC<PolicyEditModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-[11px] text-slate-400">
               {isDirty ? (
                 <span className="text-amber-500 font-medium">● Unsaved changes</span>

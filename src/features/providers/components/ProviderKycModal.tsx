@@ -75,7 +75,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
     isError: isKycError,
     refetch: refetchKyc,
     isFetching: isKycFetching,
-  } = useProviderKycQuery(provider?.id || '');
+  } = useProviderKycQuery(isOpen && provider?.id ? provider.id : '');
   const { data: detailProvider } = useProviderDetailsQuery(
     isOpen && provider?.id ? provider.id : ''
   );
@@ -95,6 +95,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setErrorMessage(null);
+      setPreviewImageUrl(null);
       setStartingLevel('verified');
       setSelectedCategoryId('');
       setYearsInput('');
@@ -133,14 +134,16 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
 
   if (!isOpen || !provider) return null;
 
-  const profile = provider.provider;
+  const resolvedProvider = detailProvider ?? provider;
+  const profile = resolvedProvider.provider;
   const addressProofUrl = profile?.address_proof_url;
+  const providerDisplayName = resolvedProvider.full_name || resolvedProvider.phone || 'provider';
 
   // Current effective KYC status (prefer live KYC query, fallback to profile/provider)
   const currentKycStatus = (
     kycData?.kyc_status ||
     profile?.kyc_status ||
-    provider.kyc_status ||
+    resolvedProvider.kyc_status ||
     'pending'
   )
     .trim()
@@ -155,7 +158,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
     KYC_REJECTION_REASONS.find((r) => r.code === rejectReasonCode) || KYC_REJECTION_REASONS[0];
 
   const declaredCategoryIds =
-    detailProvider?.provider?.category_ids ?? provider.provider?.category_ids ?? [];
+    profile?.category_ids ?? provider.provider?.category_ids ?? [];
   const trimmedYears = yearsInput.trim();
   const parsedYears = trimmedYears === '' ? undefined : Number(trimmedYears);
   const isYearsValid =
@@ -249,7 +252,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
     try {
       await resetAttemptsMutation.mutateAsync(provider.id);
       setIsResetConfirmOpen(false);
-      onSuccess?.(`KYC verification attempts have been reset back to 3 for "${provider.full_name || provider.phone}".`);
+      onSuccess?.(
+        `KYC verification attempts have been reset back to ${maxAttempts} for "${providerDisplayName}".`
+      );
       refetchKyc();
     } catch (err: unknown) {
       console.error('Failed to reset KYC attempts:', err);
@@ -269,23 +274,23 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       {/* Modal Dialog Card */}
       <div className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-10 flex flex-col transform transition-all">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-3">
+        <div className="px-4 sm:px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-start sm:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-start sm:items-center space-x-3 min-w-0 flex-1">
             <div className="w-10 h-10 rounded-xl bg-[#EAF7EC] dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400 flex items-center justify-center shrink-0 border border-[#38B449]/20 dark:border-emerald-800/40">
               <FileCheck className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-                  {provider.full_name || 'Provider'}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                  {resolvedProvider.full_name || 'Provider'}
                 </h2>
                 <ProviderKycStatusBadge kycStatus={currentKycStatus} />
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-200/70 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-200/70 dark:bg-slate-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                   Attempts: {attemptsUsed}/{maxAttempts}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                {provider.phone} • {provider.email || 'No email provided'}
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                {resolvedProvider.phone} • {resolvedProvider.email || 'No email provided'}
               </p>
             </div>
           </div>
@@ -504,7 +509,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       <div>
                         <p className="font-bold">⚠️ ID name differs from profile</p>
                         <p className="text-[11px] mt-0.5">
-                          Profile name: <strong>{provider.full_name || '—'}</strong> | ID Document name:{' '}
+                          Profile name: <strong>{resolvedProvider.full_name || '—'}</strong> | ID Document name:{' '}
                           <strong>{latestSession.id_document.full_name || '—'}</strong>
                         </p>
                       </div>
@@ -725,14 +730,14 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
 
                     {addressProofUrl ? (
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] text-slate-500 truncate max-w-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] text-slate-500 truncate min-w-0 flex-1">
                           {addressProofUrl}
                         </span>
                         <button
                           type="button"
                           onClick={() => setPreviewImageUrl(addressProofUrl)}
-                          className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View Proof of Address</span>
@@ -858,7 +863,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
             {/* Case: rejected -> Show Reset attempts */}
             {currentKycStatus === 'rejected' && (
               <button
@@ -1117,19 +1122,21 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       {/* Lightbox Image Preview Modal */}
       {previewImageUrl && (
         <div className="fixed inset-0 z-80 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => setPreviewImageUrl(null)}
-              className="absolute -top-12 right-0 text-white hover:text-slate-300 p-2 rounded-full bg-slate-800/60 hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Close preview"
-            >
-              <X className="w-6 h-6" />
-            </button>
+          <div className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center gap-3">
+            <div className="w-full flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewImageUrl(null)}
+                className="text-white hover:text-slate-300 p-2 rounded-full bg-slate-800/80 hover:bg-slate-700 transition-colors cursor-pointer"
+                title="Close preview"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
             <img
               src={previewImageUrl}
               alt="Verification Document Preview"
-              className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl border border-slate-700 bg-slate-900"
+              className="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-slate-700 bg-slate-900"
             />
           </div>
         </div>

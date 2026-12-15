@@ -1,53 +1,82 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '../../../api/apiUtils';
 import { complaintsApi } from '../complaints.api';
-import { MOCK_CUSTOMER_COMPLAINTS } from '../mock/complaints.mock';
-import { filterAndPaginateMockCases } from '../utils/complaintsFormatters';
+import type { SettleComplaintPayload } from '../complaints.types';
+import {
+  LEVEL_PROPOSALS_QUERY_KEY,
+  LEVEL_PROPOSALS_SUMMARY_QUERY_KEY,
+  PROVIDERS_QUERY_KEY,
+} from '../../providers/hooks/useProviders';
 
 export const COMPLAINTS_QUERY_KEY = ['customer-complaints'];
+export const OPEN_COMPLAINTS_BADGE_QUERY_KEY = [...COMPLAINTS_QUERY_KEY, 'open-count'];
 
-/** Fetches paginated customer complaints, falling back to filtered mock data if the API fails or returns empty. */
-export const useComplaintsQuery = (
-  page = 1,
-  pageSize = 20,
-  status?: string,
-  search?: string,
-  priority?: string
-) => {
+/**
+ * Fetches paginated customer job complaints (`GET /api/v1/admin/complaints`).
+ */
+export const useComplaintsQuery = (page = 1, pageSize = 20, status?: string) => {
   return useQuery({
-    queryKey: [...COMPLAINTS_QUERY_KEY, { page, pageSize, status, search, priority }],
-    queryFn: async () => {
-      try {
-        const res = await complaintsApi.getComplaints(page, pageSize, status, search, priority);
-        if (res.data && res.data.length > 0) return res;
-      } catch {
-        // Fallback to local mock data in offline / dev mode
+    queryKey: [...COMPLAINTS_QUERY_KEY, { page, pageSize, status: status || 'all' }],
+    queryFn: () => complaintsApi.getComplaints(page, pageSize, status),
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 401 || err.status === 403)) {
+        return false;
       }
-      return filterAndPaginateMockCases(MOCK_CUSTOMER_COMPLAINTS, page, pageSize, {
-        status,
-        search,
-        priority,
-      });
+      return failureCount < 2;
     },
-    staleTime: 30000,
   });
 };
 
-/** Fetches a single customer complaint by ID with mock fallback. */
-export const useComplaintDetailsQuery = (id: string | null) => {
+/**
+ * Fetches open complaints total count (`status=open&page_size=1`) for the sidebar menu badge.
+ */
+export const useOpenComplaintsCountQuery = () => {
   return useQuery({
-    queryKey: [...COMPLAINTS_QUERY_KEY, 'detail', id],
+    queryKey: OPEN_COMPLAINTS_BADGE_QUERY_KEY,
     queryFn: async () => {
-      if (!id) throw new Error('No complaint ID provided');
       try {
-        const res = await complaintsApi.getComplaintById(id);
-        if (res) return res;
-      } catch {
-        // Fallback to local mock item
+        return await complaintsApi.getOpenComplaintsCount();
+      } catch (err) {
+        // Avoid noisy badge failures when running against an older backend build without this endpoint
+        if (err instanceof ApiError && err.status === 404) {
+          return 0;
+        }
+        throw err;
       }
-      const found = MOCK_CUSTOMER_COMPLAINTS.find((c) => c.id === id);
-      if (found) return found;
-      throw new Error('Complaint case not found');
     },
-    enabled: Boolean(id),
+    refetchInterval: 3 * 60 * 1000,
+    staleTime: 60 * 1000,
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 401 || err.status === 403)) {
+        return false;
+      }
+      return failureCount < 1;
+    },
+  });
+};
+
+/**
+ * Settles an open customer complaint (`POST /api/v1/admin/complaints/:id/settle`).
+ * Also refreshes poor-workmanship cases and pending level proposals/alerts when applicable.
+ */
+export const useSettleComplaintMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; providerId?: string | null; payload: SettleComplaintPayload }) =>
+      complaintsApi.settleComplaint(id, payload),
+    onSuccess: (_settled, { providerId, payload }) => {
+      queryClient.invalidateQueries({ queryKey: COMPLAINTS_QUERY_KEY });
+
+      if (payload.responsible === 'provider') {
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_QUERY_KEY });
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
+        if (providerId) {
+          queryClient.invalidateQueries({
+            queryKey: [...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId],
+          });
+        }
+      }
+    },
   });
 };

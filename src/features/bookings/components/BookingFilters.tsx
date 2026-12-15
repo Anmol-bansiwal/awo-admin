@@ -96,7 +96,7 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -6 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="origin-top-right absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-slate-700/80 z-30 py-1.5 focus:outline-none divide-y divide-slate-100 dark:divide-slate-800"
+              className="origin-top-left sm:origin-top-right absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-slate-700/80 z-30 py-1.5 focus:outline-none divide-y divide-slate-100 dark:divide-slate-800"
             >
               <div className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Filter by Status

@@ -3,11 +3,14 @@ import { providerApi } from '../../../api/providerApi';
 import type {
   ApproveKycPayload,
   ApproveProposalPayload,
+  CancelWorkmanshipCasePayload,
   ChangeProviderLevelPayload,
+  CreateWorkmanshipCasePayload,
   KycRejectPayload,
   LevelProposal,
   Provider,
   RejectProposalPayload,
+  ResolveProposalPayload,
   UpdateClassificationPayload,
 } from '../providers.types';
 
@@ -17,9 +20,14 @@ import type {
 export const PROVIDERS_QUERY_KEY = ['providers'];
 
 /**
- * Cache key for Talent level promotion proposals.
+ * Cache key for Talent level promotion proposals and alerts.
  */
 export const LEVEL_PROPOSALS_QUERY_KEY = [...PROVIDERS_QUERY_KEY, 'level-proposals'];
+
+/**
+ * Cache key for menu/header pending level proposals & alerts summary badge.
+ */
+export const LEVEL_PROPOSALS_SUMMARY_QUERY_KEY = [...PROVIDERS_QUERY_KEY, 'level-proposals-summary'];
 
 /**
  * Hook to fetch paginated provider accounts with optional search query and status filtering.
@@ -197,6 +205,9 @@ export const useChangeProviderLevelMutation = () => {
               ? oldProposals.filter((item) => item.provider_id !== id && item.id !== id)
               : oldProposals
         );
+        // Changing level resets the workmanship case count & clears pending proposals/alerts
+        queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'workmanship-cases', id] });
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
       } catch (cacheErr) {
         // Never turn a cache sync edge case into a failed mutation after backend returned 200
         console.error('Failed to sync provider level query cache:', cacheErr);
@@ -247,7 +258,9 @@ export const useApproveLevelProposalMutation = () => {
         }
         if (providerId) {
           queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'details', providerId] });
+          queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId] });
         }
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
         queryClient.invalidateQueries({
           predicate: (query) =>
             Array.isArray(query.queryKey) &&
@@ -280,9 +293,111 @@ export const useRejectLevelProposalMutation = () => {
         if (Array.isArray(updatedProposals)) {
           queryClient.setQueryData(LEVEL_PROPOSALS_QUERY_KEY, updatedProposals);
         }
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
       } catch (cacheErr) {
         console.error('Failed to sync rejected proposal cache:', cacheErr);
       }
+    },
+  });
+};
+
+/**
+ * Fetches sidebar/header summary count & recent level alerts/proposals, refreshing periodically.
+ */
+export const useLevelProposalsSummaryQuery = (lang: 'en' | 'fr' = 'en') => {
+  return useQuery({
+    queryKey: [...LEVEL_PROPOSALS_SUMMARY_QUERY_KEY, lang],
+    queryFn: () => providerApi.getLevelProposalsSummary(lang),
+    refetchInterval: 3 * 60 * 1000,
+    staleTime: 60 * 1000,
+  });
+};
+
+/**
+ * Resolves a pending poor-workmanship alert proposal with a warning note and updates cache.
+ */
+export const useResolveLevelProposalMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      proposalId,
+      payload,
+    }: {
+      proposalId: string;
+      providerId?: string;
+      payload: ResolveProposalPayload;
+    }) => providerApi.resolveLevelProposal(proposalId, payload),
+    onSuccess: (updatedProposals, { providerId }) => {
+      try {
+        if (Array.isArray(updatedProposals)) {
+          queryClient.setQueryData(LEVEL_PROPOSALS_QUERY_KEY, updatedProposals);
+        }
+        if (providerId) {
+          queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'details', providerId] });
+          queryClient.invalidateQueries({ queryKey: [...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId] });
+        }
+        queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
+      } catch (cacheErr) {
+        console.error('Failed to sync resolved alert cache:', cacheErr);
+      }
+    },
+  });
+};
+
+/**
+ * Fetches poor-workmanship case history and current count toward demotion for a provider.
+ */
+export const useWorkmanshipCasesQuery = (providerId: string, enabled = true) => {
+  return useQuery({
+    queryKey: [...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId],
+    queryFn: () => providerApi.getWorkmanshipCases(providerId),
+    enabled: Boolean(providerId) && enabled,
+  });
+};
+
+/**
+ * Records a new poor-workmanship case on a provider's completed job and syncs proposals/alerts.
+ */
+export const useRecordWorkmanshipCaseMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      providerId,
+      payload,
+    }: {
+      providerId: string;
+      payload: CreateWorkmanshipCasePayload;
+    }) => providerApi.recordWorkmanshipCase(providerId, payload),
+    onSuccess: (updatedCases, { providerId }) => {
+      queryClient.setQueryData([...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId], updatedCases);
+      queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
+    },
+  });
+};
+
+/**
+ * Cancels an upheld poor-workmanship case and syncs proposals/alerts.
+ */
+export const useCancelWorkmanshipCaseMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      providerId,
+      caseId,
+      payload,
+    }: {
+      providerId: string;
+      caseId: string;
+      payload: CancelWorkmanshipCasePayload;
+    }) => providerApi.cancelWorkmanshipCase(providerId, caseId, payload),
+    onSuccess: (updatedCases, { providerId }) => {
+      queryClient.setQueryData([...PROVIDERS_QUERY_KEY, 'workmanship-cases', providerId], updatedCases);
+      queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY });
     },
   });
 };

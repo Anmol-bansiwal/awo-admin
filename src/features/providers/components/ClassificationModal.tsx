@@ -18,24 +18,22 @@ export interface ClassificationModalProps {
 
 interface ClassificationModalContentProps {
   provider: Provider;
+  isDetailLoading: boolean;
   onClose: () => void;
   onSuccess?: (updatedProvider: Provider, message: string) => void;
 }
 
 const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
   provider,
+  isDetailLoading,
   onClose,
   onSuccess,
 }) => {
-  // Fetch full detail when opened from list rows that may omit provider.category_ids or classification
-  const { data: detailProvider } = useProviderDetailsQuery(provider.id);
-  const resolvedProvider = detailProvider ?? provider;
-
-  const initialCategoryId = resolvedProvider.classification?.approved_category?.id ?? '';
+  const initialCategoryId = provider.classification?.approved_category?.id ?? '';
   const initialYears =
-    resolvedProvider.classification?.years_in_trade !== null &&
-    resolvedProvider.classification?.years_in_trade !== undefined
-      ? String(resolvedProvider.classification.years_in_trade)
+    provider.classification?.years_in_trade !== null &&
+    provider.classification?.years_in_trade !== undefined
+      ? String(provider.classification.years_in_trade)
       : '';
 
   const [selectedCategoryId, setSelectedCategoryId] = useState(initialCategoryId);
@@ -46,7 +44,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
   const isSubmitting = updateMutation.isPending;
   const submittingRef = useRef(false);
 
-  const kycApproved = isProviderKycApproved(resolvedProvider);
+  const kycApproved = isProviderKycApproved(provider);
 
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
@@ -99,7 +97,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
     let updatedProvider: Provider;
     try {
       updatedProvider = await updateMutation.mutateAsync({
-        id: resolvedProvider.id,
+        id: provider.id,
         payload: {
           ...(selectedCategoryId ? { category_id: selectedCategoryId } : {}),
           ...(parsedYears !== undefined ? { years_in_trade: parsedYears } : {}),
@@ -140,7 +138,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
       submittingRef.current = false;
     }
 
-    const displayName = resolvedProvider.full_name || resolvedProvider.phone || 'Provider';
+    const displayName = provider.full_name || provider.phone || 'Provider';
     onClose();
     onSuccess?.(updatedProvider, `Updated trade & experience for ${displayName}.`);
   };
@@ -162,7 +160,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+        className="relative z-10 w-full max-w-lg my-auto max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800"
       >
         <div className="px-6 py-4 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
@@ -174,7 +172,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
                 Edit trade &amp; years
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {resolvedProvider.full_name || resolvedProvider.phone}
+                {provider.full_name || provider.phone}
               </p>
             </div>
           </div>
@@ -210,23 +208,30 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
             )}
           </AnimatePresence>
 
-          <ClassificationFields
-            idPrefix="edit-classification"
-            declaredCategoryIds={resolvedProvider.provider?.category_ids || []}
-            approvedCategory={resolvedProvider.classification?.approved_category}
-            selectedCategoryId={selectedCategoryId}
-            onCategoryChange={(val) => {
-              setSelectedCategoryId(val);
-              if (errorMessage) setErrorMessage(null);
-            }}
-            yearsInput={yearsInput}
-            onYearsChange={(val) => {
-              setYearsInput(val);
-              if (errorMessage) setErrorMessage(null);
-            }}
-            disabled={!kycApproved || isSubmitting}
-            optional={true}
-          />
+          {isDetailLoading && !provider.classification ? (
+            <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Loader2 className="w-4 h-4 animate-spin text-[#38B449]" />
+              <span>Loading current classification...</span>
+            </div>
+          ) : (
+            <ClassificationFields
+              idPrefix="edit-classification"
+              declaredCategoryIds={provider.provider?.category_ids || []}
+              approvedCategory={provider.classification?.approved_category}
+              selectedCategoryId={selectedCategoryId}
+              onCategoryChange={(val) => {
+                setSelectedCategoryId(val);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              yearsInput={yearsInput}
+              onYearsChange={(val) => {
+                setYearsInput(val);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              disabled={!kycApproved || isSubmitting}
+              optional={true}
+            />
+          )}
 
           <div className="pt-2 flex items-center justify-end gap-2.5">
             <button
@@ -262,16 +267,23 @@ export const ClassificationModal: React.FC<ClassificationModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const key = provider
-    ? `${provider.id}-${provider.classification?.approved_category?.id ?? 'none'}-${provider.classification?.years_in_trade ?? 'none'}`
+  // Fetch full detail when opened from list rows that may omit provider.category_ids or classification
+  const { data: detailProvider, isLoading: isDetailLoading } = useProviderDetailsQuery(
+    isOpen && provider?.id ? provider.id : ''
+  );
+  const resolvedProvider = detailProvider ?? provider;
+
+  const key = resolvedProvider
+    ? `${resolvedProvider.id}-${detailProvider ? 'detail' : 'row'}-${resolvedProvider.classification?.approved_category?.id ?? 'none'}-${resolvedProvider.classification?.years_in_trade ?? 'none'}`
     : 'empty';
 
   return (
     <AnimatePresence>
-      {isOpen && provider && (
+      {isOpen && resolvedProvider && (
         <ClassificationModalContent
           key={key}
-          provider={provider}
+          provider={resolvedProvider}
+          isDetailLoading={isDetailLoading}
           onClose={onClose}
           onSuccess={onSuccess}
         />

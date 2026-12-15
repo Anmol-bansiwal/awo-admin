@@ -73,14 +73,14 @@ export const PolicyLivePreviewModal: React.FC<PolicyLivePreviewModalProps> = ({
         className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center space-x-3 min-w-0 flex-1">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[#38B449] flex items-center justify-center border border-emerald-100 dark:border-emerald-800/40 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
                   {policy.title}
                 </h3>
                 <StatusBadge label={policy.version || 'v1.0'} variant="teal" size="sm" shape="pill" />

@@ -4,7 +4,7 @@ import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import type { Booking } from '../bookings.types';
 import { BookingStatus } from './BookingStatus';
 import { BookingActions } from './BookingActions';
-import { formatDate as formatDateTime } from '../../../utils/formatters';
+import { formatDateTime } from '../../../utils/formatters';
 
 interface BookingTableProps {
   bookings: Booking[];
@@ -15,6 +15,7 @@ interface BookingTableProps {
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
   onViewDetails: (booking: Booking) => void;
 }
 
@@ -28,6 +29,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
   isLoading,
   isError,
   errorMessage,
+  onRetry,
   onViewDetails,
 }) => {
 
@@ -62,7 +64,8 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     const amount = booking.amount ?? booking.total_amount ?? booking.escrow?.amount;
     const currency = booking.currency || booking.escrow?.currency || '€';
     if (amount === undefined || amount === null) return null;
-    return `${currency}${typeof amount === 'number' ? amount.toFixed(2) : amount}`;
+    const numericAmount = typeof amount === 'number' ? amount : Number(amount);
+    return `${currency}${!Number.isNaN(numericAmount) ? numericAmount.toFixed(2) : amount}`;
   };
 
   const columns: ColumnDef<Booking>[] = [
@@ -138,9 +141,9 @@ export const BookingTable: React.FC<BookingTableProps> = ({
           <div className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
             {getServiceName(booking)}
           </div>
-          {booking.service_address || booking.address ? (
+          {booking.service_address || booking.address || booking.location?.address ? (
             <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[160px]">
-              {booking.service_address || booking.address}
+              {booking.service_address || booking.address || booking.location?.address}
             </div>
           ) : null}
         </div>
@@ -187,6 +190,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
       loadingMessage="Loading bookings..."
       isError={isError}
       errorMessage={errorMessage}
+      onRetry={onRetry}
       emptyTitle="No bookings found"
       emptyMessage="There are no bookings matching the selected criteria."
       emptyIcon={<Calendar className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
