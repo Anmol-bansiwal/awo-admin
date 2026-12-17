@@ -49,18 +49,17 @@ export function formatDateTime(
 }
 
 /**
- * Formats a numeric currency value (e.g., $1,250.00).
+ * Formats a numeric currency value (e.g., F CFA 1,250).
  */
 export function formatCurrency(
   amount?: number | string | null,
-  currency = 'USD'
+  currency = 'XOF'
 ): string {
-  if (amount === undefined || amount === null || amount === '') return '$0.00';
+  if (amount === undefined || amount === null || amount === '') return '—';
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  if (isNaN(num)) return '$0.00';
+  if (isNaN(num)) return '—';
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
-    minimumFractionDigits: 2,
   }).format(num);
 }

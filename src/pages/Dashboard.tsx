@@ -30,7 +30,8 @@ import {
 } from '../features/complaints/hooks/useComplaints';
 import { BOOKINGS_QUERY_KEY, useBookingsQuery } from '../features/bookings/hooks/useBookings';
 import { ANALYTICS_QUERY_KEYS, useBookingTrendsQuery, useRevenuePerformanceQuery } from '../features/analytics/hooks/useAnalytics';
-import { useEscrowSummaryQuery } from '../features/finance/hooks/useEscrow';
+import { FINANCE_KEY, usePaymentSummaryQuery } from '../features/finance/hooks/useFinance';
+import { formatCurrency } from '../utils/formatters';
 import type { AnalyticsDateRange } from '../features/analytics/analytics.types';
 import type { Booking } from '../features/bookings/bookings.types';
 import {
@@ -70,10 +71,10 @@ export const Dashboard: React.FC = () => {
   const currentRangeKey = mapRangeToKey(timeRange);
   const bookingTrendsQuery = useBookingTrendsQuery(currentRangeKey);
   const revenueQuery = useRevenuePerformanceQuery(currentRangeKey);
-  const escrowSummaryQuery = useEscrowSummaryQuery();
   const { data: proposalsSummary } = useLevelProposalsSummaryQuery('en');
   const { data: openComplaintsCount = 0 } = useOpenComplaintsCountQuery();
   const pendingLevelCount = proposalsSummary?.total ?? 0;
+  const paymentSummaryQuery = usePaymentSummaryQuery();
 
   const recentBookingsQuery = useBookingsQuery(1, 6);
   const recentBookings: Booking[] = Array.isArray(recentBookingsQuery.data?.data)
@@ -92,7 +93,7 @@ export const Dashboard: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEYS.bookingTrends(rangeKey) }),
       queryClient.invalidateQueries({ queryKey: ANALYTICS_QUERY_KEYS.revenue(rangeKey) }),
-      queryClient.invalidateQueries({ queryKey: ['escrow-summary'] }),
+      queryClient.invalidateQueries({ queryKey: [FINANCE_KEY] }),
       queryClient.invalidateQueries({ queryKey: LEVEL_PROPOSALS_SUMMARY_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: OPEN_COMPLAINTS_BADGE_QUERY_KEY }),
     ]);
@@ -195,20 +196,14 @@ export const Dashboard: React.FC = () => {
 
   const liveRevenue =
     revenueQuery.data?.summary?.grossRevenue !== undefined
-      ? `€${revenueQuery.data.summary.grossRevenue.toLocaleString()}`
+      ? formatCurrency(revenueQuery.data.summary.grossRevenue)
       : revenueQuery.isLoading
-        ? '...'
-        : '€0';
+      ? '...'
+      : '—';
 
-  const escrowTotal =
-    escrowSummaryQuery.data?.total_escrow ??
-    (escrowSummaryQuery.data as { total_held?: number } | undefined)?.total_held;
-  const liveEscrow =
-    escrowTotal !== undefined
-      ? `€${escrowTotal.toLocaleString()}`
-      : escrowSummaryQuery.isLoading
-        ? '...'
-        : '€0';
+  const liveEscrow = paymentSummaryQuery.isLoading
+    ? '...'
+    : formatCurrency(paymentSummaryQuery.data?.held_now);
 
   return (
     <div className="space-y-7 animate-in fade-in duration-300 relative">

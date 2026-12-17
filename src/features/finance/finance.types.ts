@@ -1,195 +1,211 @@
-/**
- * Phase 8: Financial Management TypeScript Definitions
- */
+/** Shapes returned by the backend payment API. Amounts are whole francs (XOF). */
 
-export type TransactionStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'held_in_escrow' | string;
-
-export type TransactionType = 'booking_payment' | 'payout' | 'refund' | 'commission' | string;
-
-export interface TransactionCustomer {
-  id?: string;
-  name?: string;
-  full_name?: string;
-  email?: string;
-  phone?: string;
-  avatar_url?: string;
+export interface Paginated<T> {
+  data: T[];
+  metadata: { page: number; page_size: number; total: number };
 }
 
-export interface TransactionProvider {
-  id?: string;
-  name?: string;
-  full_name?: string;
-  email?: string;
-  phone?: string;
-  avatar_url?: string;
-}
-
-export interface Transaction {
+export interface Person {
   id: string;
-  transaction_code?: string;
-  reference_number?: string;
-  booking_id?: string;
-  booking_code?: string;
-  customer?: TransactionCustomer;
-  customer_id?: string;
-  provider?: TransactionProvider;
-  provider_id?: string;
-  amount: number;
-  currency?: string;
-  type: TransactionType;
-  status: TransactionStatus;
-  payment_method?: string;
-  created_at: string;
-  updated_at?: string;
-  description?: string;
-  metadata?: Record<string, any>;
+  full_name: string;
+  phone: string;
 }
 
-export interface TransactionListResponse {
-  data: Transaction[];
-  metadata?: {
-    page: number;
-    page_size: number;
-    total: number;
-  };
-}
-
-export type EscrowStatus = 'held' | 'pending_release' | 'released' | 'refunded' | 'disputed' | string;
-
-export interface EscrowRecord {
+export interface AdminRef {
   id: string;
-  reference?: string;
-  booking_id?: string;
-  booking_code?: string;
-  customer?: TransactionCustomer;
-  customer_id?: string;
-  provider?: TransactionProvider;
-  provider_id?: string;
+  full_name: string;
+}
+
+export interface MobileMoneyAccount {
+  operator: string;
+  phone: string;
+}
+
+export interface Payment {
+  id: string;
+  booking_id: string;
+  customer: Person;
+  provider: Person;
+  status: string;
   amount: number;
-  currency?: string;
-  status: EscrowStatus;
-  hold_date?: string;
-  release_date?: string;
-  service_completed_at?: string;
+  provider_level: string;
+  commission_percent: number;
+  commission_amount: number;
+  provider_amount: number;
+  kene_amount: number;
+  top_up_amount: number;
+  collection_fee: number | null;
+  operator: string | null;
+  payable_until: string;
+  held_at: string | null;
+  hold_until: string | null;
+  released_at: string | null;
   created_at: string;
-  notes?: string;
 }
 
-export interface EscrowSummary {
-  total_escrow?: number;
-  pending_release?: number;
-  released?: number;
-  refunded?: number;
-  currency?: string;
+export interface PaymentDetails extends Payment {
+  attempts: {
+    id: string;
+    reference: string;
+    operator: string;
+    status: string;
+    failure_reason: string | null;
+    created_at: string;
+  }[];
+  refunds: { id: string; reason: string; status: string; amount: number; created_at: string }[];
 }
 
-export interface EscrowListResponse {
-  data: EscrowRecord[];
-  summary?: EscrowSummary;
-  metadata?: {
-    page: number;
-    page_size: number;
-    total: number;
-  };
+export type SummaryPeriod = 'day' | 'week' | 'month' | 'year';
+
+export interface PaymentTotals {
+  collected: number;
+  commission: number;
+  refunded: number;
+  paid_out: number;
 }
 
-export type PayoutStatus = 'pending' | 'processing' | 'paid' | 'failed' | string;
+export interface PaymentSummary {
+  held_now: number;
+  refund_pending_now: number;
+  totals: PaymentTotals;
+  periods: (PaymentTotals & { start: string })[];
+}
 
 export interface Payout {
   id: string;
-  payout_code?: string;
-  provider?: TransactionProvider;
-  provider_id?: string;
+  booking_id: string;
+  provider: Person;
+  status: string;
+  blocked_reason: string | null;
   amount: number;
-  currency?: string;
-  booking_id?: string;
-  booking_code?: string;
-  status: PayoutStatus;
-  payout_method?: string;
-  bank_account_info?: string;
-  requested_at?: string;
-  processed_at?: string;
+  deductions_amount: number;
+  net_amount: number;
+  account: MobileMoneyAccount | null;
+  problem: string | null;
+  transfer_fee: number | null;
+  due_at: string | null;
+  paid_at: string | null;
+  decided_by: AdminRef | null;
+  decided_at: string | null;
   created_at: string;
-  failure_reason?: string;
 }
-
-export interface PayoutListResponse {
-  data: Payout[];
-  metadata?: {
-    page: number;
-    page_size: number;
-    total: number;
-  };
-}
-
-export type RefundStatus = 'requested' | 'under_review' | 'approved' | 'rejected' | 'processing' | 'completed' | string;
 
 export interface Refund {
   id: string;
-  refund_code?: string;
-  booking_id?: string;
-  booking_code?: string;
-  customer?: TransactionCustomer;
-  customer_id?: string;
+  booking_id: string;
+  customer: Person;
+  reason: string;
+  method: 'jeko' | 'transfer';
+  status: string;
+  paid_amount: number;
   amount: number;
-  currency?: string;
-  reason?: string;
-  status: RefundStatus;
-  requested_at?: string;
-  reviewed_at?: string;
-  processed_at?: string;
+  penalty_amount: number;
+  fee_amount: number;
+  fee_paid_by: string;
+  returned_amount: number | null;
+  missing_amount: number;
+  problem: string | null;
+  account: MobileMoneyAccount | null;
+  decided_by: AdminRef | null;
+  decided_at: string | null;
+  completed_at: string | null;
   created_at: string;
-  admin_notes?: string;
 }
 
-export interface RefundListResponse {
-  data: Refund[];
-  metadata?: {
-    page: number;
-    page_size: number;
-    total: number;
-  };
+export interface PayoutAccount {
+  id: string;
+  provider: Person;
+  operator: string;
+  phone: string;
+  holder_name: string;
+  status: string;
+  rejection_reason: string | null;
+  decided_by: AdminRef | null;
+  decided_at: string | null;
+  created_at: string;
 }
 
-export interface CategoryCommission {
-  category_id: string;
-  category_name: string;
-  commission_percentage: number;
-  is_custom: boolean;
+export interface Deduction {
+  id: string;
+  booking_id: string;
+  provider: Person & { jobs_paused: boolean };
+  reason: string;
+  status: string;
+  amount: number;
+  withheld_amount: number;
+  note: string | null;
+  created_at: string;
 }
 
-export interface CommissionConfig {
-  default_commission_percentage: number;
-  category_commissions?: CategoryCommission[];
-  updated_at?: string;
-  updated_by?: string;
+export interface JobStopResult {
+  outcome: string;
+  refund_amount: number;
+  provider_amount: number;
+  penalty_amount: number;
+  fee_amount: number;
+  commission_amount: number;
 }
 
-export interface CommissionUpdateRequest {
-  default_commission_percentage?: number;
-  category_commissions?: {
-    category_id: string;
-    commission_percentage: number;
-  }[];
+export interface JobStop {
+  id: string;
+  booking_id: string;
+  category: string;
+  date: string;
+  customer: Person;
+  provider: Person;
+  kind: string;
+  reported_by: string;
+  reason: string | null;
+  status: string;
+  paid_amount: number;
+  minutes_done: number;
+  planned_minutes: number;
+  photo_urls: string[];
+  distance_meters: number | null;
+  answer_until: string;
+  decide_by: string | null;
+  is_late: boolean;
+  answer_note: string | null;
+  options: JobStopResult[];
+  result: JobStopResult | null;
+  decided_by: AdminRef | null;
+  decision_note: string | null;
+  created_at: string;
+  settled_at: string | null;
 }
 
-export interface RevenuePeriodData {
-  period: string;
-  gross_booking_value: number;
-  platform_commission: number;
-  provider_payouts: number;
-  refunds: number;
-  net_revenue: number;
-  currency?: string;
+export interface Receipt {
+  number: string;
+  issued_at: string;
+  booking_id: string;
+  customer_name: string;
+  service: string;
+  job_date: string;
+  amount: number;
+  refunded_amount: number;
+  payment_method: string;
+  payment_reference: string | null;
 }
 
-export interface RevenueReport {
-  summary?: {
-    total_revenue: number;
-    total_commission: number;
-    total_payouts: number;
-    total_refunds: number;
-    currency?: string;
-  };
-  periods: RevenuePeriodData[];
+export interface PaymentAlert {
+  id: string;
+  booking_id: string;
+  kind: string;
+  detail: string;
+  created_at: string;
+  last_seen_at: string;
+  resolved_at: string | null;
+}
+
+export interface Setting {
+  key: string;
+  group: string;
+  label: string;
+  description: string;
+  value: number;
+  min: number;
+  max: number;
+  decimals: number;
+  updated_at: string | null;
+  updated_by: AdminRef | null;
 }

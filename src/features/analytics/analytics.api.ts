@@ -3,6 +3,8 @@ import { customerApi } from '../../api/customerApi';
 import { providerApi } from '../../api/providerApi';
 import { bookingApi } from '../../api/bookingApi';
 import { financeApi } from '../finance/finance.api';
+import type { PaymentTotals } from '../finance/finance.types';
+import { formatCurrency } from '../../utils/formatters';
 import type {
   AnalyticsDateRange,
   AnalyticsOverview,
@@ -96,7 +98,7 @@ let cachedDataPromise: Promise<{
   totalProviders: number;
   bookings: any[];
   totalBookings: number;
-  revenueSummary: any;
+  revenueSummary: PaymentTotals | null;
 }> | null = null;
 let lastFetchTime = 0;
 
@@ -115,7 +117,7 @@ async function fetchLivePlatformData() {
       customerApi.getCustomers(1, 100),
       providerApi.getProviders(1, 100),
       bookingApi.getBookings(1, 100),
-      financeApi.getRevenueReports('monthly').catch(() => null),
+      financeApi.getSummary(),
     ]);
 
     const { list: customers, total: totalCustomers } =
@@ -125,7 +127,7 @@ async function fetchLivePlatformData() {
     const { list: bookings, total: totalBookings } =
       bookingsRes.status === 'fulfilled' ? extractListAndTotal(bookingsRes.value) : { list: [], total: 0 };
     const revenueSummary =
-      revenueRes.status === 'fulfilled' ? (revenueRes.value as any)?.summary : null;
+      revenueRes.status === 'fulfilled' ? revenueRes.value.totals : null;
 
     return {
       customers,
@@ -152,8 +154,7 @@ async function aggregateLiveOverview(): Promise<AnalyticsOverview> {
     data.providers.filter((p: any) => p.status?.toString().toLowerCase() === 'active').length ||
     data.totalProviders;
 
-  let calculatedRevenue =
-    Number(data.revenueSummary?.total_revenue ?? data.revenueSummary?.grossRevenue ?? 0) || 0;
+  let calculatedRevenue = data.revenueSummary?.collected ?? 0;
   if (!calculatedRevenue && data.bookings.length > 0) {
     calculatedRevenue = data.bookings.reduce<number>((acc, b: any) => {
       const status = b.status?.toString().toUpperCase();
@@ -192,7 +193,7 @@ async function aggregateLiveOverview(): Promise<AnalyticsOverview> {
     },
     grossRevenue: {
       title: 'Gross Revenue',
-      value: `€${calculatedRevenue.toLocaleString()}`,
+      value: formatCurrency(calculatedRevenue),
       changePercentage: 0,
       isPositive: true,
       subtitle: 'Platform gross booking volume',
@@ -326,8 +327,8 @@ async function aggregateLiveRevenuePerformance(range: AnalyticsDateRange): Promi
   const data = await fetchLivePlatformData();
   const buckets = getTimeBuckets(range);
 
-  let totalGross =
-    Number(data.revenueSummary?.total_revenue ?? data.revenueSummary?.grossRevenue ?? 0) || 0;
+  const paid = data.revenueSummary?.collected ? data.revenueSummary : null;
+  let totalGross = paid?.collected ?? 0;
   if (!totalGross && data.bookings.length > 0) {
     totalGross = data.bookings.reduce<number>((acc, b: any) => {
       const status = b.status?.toString().toUpperCase();
@@ -360,15 +361,16 @@ async function aggregateLiveRevenuePerformance(range: AnalyticsDateRange): Promi
     };
   });
 
-  const totalCommission = Math.round(totalGross * 0.15 * 100) / 100;
-  const totalPayouts = totalGross - totalCommission;
+  // Real amounts once customers pay through AWO; before that, an estimate.
+  const totalCommission = paid?.commission ?? Math.round(totalGross * 0.15);
+  const totalPayouts = paid?.paid_out ?? totalGross - totalCommission;
 
   return {
     summary: {
       grossRevenue: totalGross,
       totalCommission,
       totalPayouts,
-      currency: 'EUR',
+      currency: 'XOF',
     },
     timeline,
   };

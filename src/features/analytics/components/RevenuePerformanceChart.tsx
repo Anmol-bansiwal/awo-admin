@@ -92,7 +92,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
               tick={{ fontSize: 11, fill: '#94A3B8' }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(v) => `€${v}`}
+              tickFormatter={(v) => Number(v).toLocaleString('en-US')}
             />
             <Tooltip
               contentStyle={{

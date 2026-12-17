@@ -71,22 +71,37 @@ const EXACT_PAGE_MAP: Record<string, PageMeta> = {
     description: 'Manage legal agreements, terms of service, and company informational documentation.',
   },
   '/transactions': {
-    title: 'Financial Management',
+    title: 'Financial management',
   },
   '/escrow': {
-    title: 'Financial Management',
+    title: 'Financial management',
   },
   '/payouts': {
-    title: 'Financial Management',
+    title: 'Financial management',
   },
   '/refunds': {
-    title: 'Financial Management',
+    title: 'Financial management',
   },
   '/commission': {
-    title: 'Financial Management',
+    title: 'Financial management',
   },
   '/revenue-reports': {
-    title: 'Financial Management',
+    title: 'Financial management',
+  },
+  '/payout-accounts': {
+    title: 'Financial management',
+  },
+  '/deductions': {
+    title: 'Financial management',
+  },
+  '/job-stops': {
+    title: 'Financial management',
+  },
+  '/receipts': {
+    title: 'Financial management',
+  },
+  '/payment-alerts': {
+    title: 'Financial management',
   },
   '/complaints': {
     title: 'Customer Complaints',

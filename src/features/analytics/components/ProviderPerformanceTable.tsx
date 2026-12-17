@@ -89,7 +89,7 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
       align: 'right',
       render: (p) => (
         <span className="font-semibold text-slate-900 dark:text-white text-xs font-mono">
-          {formatCurrency(p.grossRevenue, 'EUR')}
+          {formatCurrency(p.grossRevenue)}
         </span>
       ),
     },

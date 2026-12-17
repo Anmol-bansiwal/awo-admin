@@ -1,126 +1,135 @@
-import React, { useState } from 'react';
-import { Search, RefreshCw } from 'lucide-react';
-import { useRefundsQuery } from '../hooks/useRefunds';
-import { RefundTable } from '../components/RefundTable';
-import { RefundDetailsDrawer } from '../components/RefundDetailsDrawer';
+import React from 'react';
+import { DetailsDrawer } from '../../../components/DetailsDrawer';
+import { formatCurrency, formatDateTime } from '../../../utils/formatters';
+import type { FinanceAction } from '../components/FinanceActionModal';
+import { BookingLink, DetailNote, DetailRows } from '../components/FinanceDetails';
+import { FinanceListPage } from '../components/FinanceListPage';
+import { FinanceStatus } from '../components/FinanceStatus';
+import { financeApi } from '../finance.api';
 import type { Refund } from '../finance.types';
+import { humanize } from '../utils/financeFormatters';
+import {
+  amountColumn,
+  bookingColumn,
+  dateColumn,
+  personColumn,
+  statusColumn,
+  textColumn,
+} from '../utils/columns';
 
-/** Customer refunds page (`/refunds`) with search, status filtering, and claim detail drawer. */
-export const Refunds: React.FC = () => {
-  const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+const OPERATORS = ['wave', 'orange', 'mtn', 'moov', 'djamo'];
+const IVORIAN_PHONE = /^\+225\d{10}$/;
 
-  // Selected for Slide-over Drawer
-  const [selectedRefund, setSelectedRefund] = useState<Refund | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+function refundActions(refund: Refund): FinanceAction[] {
+  const amount = formatCurrency(refund.amount);
+  if (refund.status === 'awaiting_approval') {
+    return [
+      {
+        label: 'Approve refund',
+        variant: 'success',
+        description: `${amount} will be sent to ${refund.customer.full_name}. This cannot be undone.`,
+        run: () => financeApi.approveRefund(refund.id),
+        success: 'Refund approved.',
+      },
+    ];
+  }
+  if (refund.status !== 'failed') return [];
+  if (refund.method === 'jeko') {
+    return [
+      {
+        label: 'Check again',
+        variant: 'success',
+        description: 'Jèko returns this money itself. This asks Jèko for the result again.',
+        run: () => financeApi.retryRefund(refund.id),
+        success: 'Jèko will be asked again.',
+      },
+    ];
+  }
+  return [
+    {
+      label: 'Send again',
+      variant: 'success',
+      description: `${amount} will be sent to ${refund.customer.full_name}. Leave both fields empty to use the number they paid with. Check any other number with the customer first.`,
+      fields: [
+        { name: 'operator', label: 'Other operator', type: 'select', options: OPERATORS },
+        { name: 'phone', label: 'Other number', type: 'text', placeholder: '+2250700000000' },
+      ],
+      validate: ({ operator = '', phone = '' }) => {
+        if (!operator && !phone.trim()) return null;
+        if (!operator) return 'Choose the operator of this number.';
+        return IVORIAN_PHONE.test(phone.trim())
+          ? null
+          : 'Enter an Ivorian number: +225 and 10 digits.';
+      },
+      run: ({ operator, phone }) =>
+        financeApi.retryRefund(refund.id, operator ? { operator, phone: phone.trim() } : undefined),
+      success: 'The refund will be sent again.',
+    },
+  ];
+}
 
-  const {
-    data: response,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useRefundsQuery(page, 20, statusFilter, searchQuery);
-
-  const refunds = response?.data || [];
-  const total = response?.metadata?.total ?? refunds.length;
-
-  const handleOpenDetails = (refund: Refund) => {
-    setSelectedRefund(refund);
-    setIsDrawerOpen(true);
-  };
-
-  const handleCloseDetails = () => {
-    setIsDrawerOpen(false);
-  };
-
-  return (
-    <div className="space-y-6 w-full min-w-0">
-      {/* PAGE HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Refund Claims & Handling
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Review customer refund requests, cancellation reimbursements, and refund audit history.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="self-start sm:self-auto px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      {/* FILTER & SEARCH TOOLBAR */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between transition-colors">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search by refund ID, customer name, booking ref, reason..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all"
+export const Refunds: React.FC = () => (
+  <FinanceListPage<Refund>
+    title="Refunds"
+    description="Full refunds are sent automatically. Partial refunds may wait for an approval."
+    resource="refunds"
+    itemName="refunds"
+    rowKey={(r) => r.id}
+    statuses={['awaiting_approval', 'scheduled', 'processing', 'completed', 'failed', 'rejected']}
+    columns={[
+      bookingColumn<Refund>(),
+      personColumn<Refund>('Customer', (r) => r.customer),
+      amountColumn<Refund>('Amount', (r) => r.amount),
+      textColumn<Refund>('Reason', (r) => humanize(r.reason)),
+      statusColumn<Refund>(),
+      dateColumn<Refund>('Created', (r) => r.created_at),
+    ]}
+    drawerTitle="Refund details"
+    renderDetails={(r) => (
+      <>
+        <DetailsDrawer.Hero
+          label="To the customer"
+          value={formatCurrency(r.amount)}
+          badge={<FinanceStatus status={r.status} size="md" />}
+        />
+        <DetailNote title="Problem" text={r.problem && humanize(r.problem)} variant="danger" />
+        {r.missing_amount > 0 && (
+          <DetailNote
+            title="Amount missing"
+            text={`Jèko returned ${formatCurrency(r.missing_amount)} less than the customer is owed. Nothing more is sent automatically.`}
+            variant="warning"
           />
-        </div>
-
-        {/* Status Filter */}
-        <div className="shrink-0">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all"
-          >
-            <option value="all">All Refund Statuses</option>
-            <option value="completed">Completed</option>
-            <option value="approved">Approved</option>
-            <option value="under_review">Under Review</option>
-            <option value="requested">Requested</option>
-            <option value="processing">Processing</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
-      </div>
-
-      {/* TABLE */}
-      <RefundTable
-        refunds={refunds}
-        onViewDetails={handleOpenDetails}
-        isLoading={isLoading}
-        isError={isError}
-        errorMessage={error instanceof Error ? error.message : undefined}
-        onRetry={() => refetch()}
-        pagination={{
-          currentPage: page,
-          pageSize: 20,
-          totalItems: total,
-          onPageChange: (p) => setPage(p),
-        }}
-      />
-
-      {/* SLIDE-OVER DETAIL DRAWER */}
-      <RefundDetailsDrawer
-        isOpen={isDrawerOpen}
-        onClose={handleCloseDetails}
-        refundId={selectedRefund?.id ?? null}
-        initialRefund={selectedRefund}
-      />
-    </div>
-  );
-};
+        )}
+        <DetailRows
+          title="Amount"
+          rows={[
+            ['Paid by the customer', formatCurrency(r.paid_amount)],
+            ['Penalty', r.penalty_amount ? formatCurrency(r.penalty_amount) : null],
+            [
+              `Fees, paid by ${r.fee_paid_by === 'awo' ? 'AWO' : `the ${r.fee_paid_by}`}`,
+              formatCurrency(r.fee_amount),
+            ],
+            [
+              'Really returned',
+              r.returned_amount === null ? null : formatCurrency(r.returned_amount),
+            ],
+          ]}
+        />
+        <DetailRows
+          title="Refund"
+          rows={[
+            ['Booking', <BookingLink id={r.booking_id} />],
+            ['Customer', `${r.customer.full_name} · ${r.customer.phone}`],
+            ['Reason', humanize(r.reason)],
+            ['Sent by', r.method === 'jeko' ? 'Jèko refund' : 'Mobile Money transfer'],
+            ['Account', r.account && `${humanize(r.account.operator)} · ${r.account.phone}`],
+            ['Created', formatDateTime(r.created_at)],
+            ['Completed', r.completed_at && formatDateTime(r.completed_at)],
+            ['Decided by', r.decided_by && r.decided_by.full_name],
+          ]}
+        />
+      </>
+    )}
+    actions={refundActions}
+  />
+);

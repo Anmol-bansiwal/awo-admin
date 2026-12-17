@@ -1,48 +1,10 @@
-/**
- * Shared Finance Formatting Utilities
- */
-import { formatDateTime } from '../../../utils/formatters';
+/** Same code as the backend gives a booking, e.g. `#AW4F99C7`. */
+export const bookingCode = (bookingId: string): string =>
+  `#AW${bookingId.replace(/-/g, '').slice(-6).toUpperCase()}`;
 
-/**
- * Formats a monetary amount into a clean localized currency string.
- * Uses currency provided from backend, or formatted number with clean fallback.
- */
-export const formatMoney = (
-  amount?: number | null,
-  currency?: string | null
-): string => {
-  if (amount === undefined || amount === null || isNaN(Number(amount))) {
-    return '—';
-  }
-
-  const numericAmount = Number(amount);
-  const resolvedCurrency = (currency || 'USD').toUpperCase();
-
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: resolvedCurrency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(numericAmount);
-  } catch {
-    // If the currency code is non-standard or custom
-    return `${resolvedCurrency} ${numericAmount.toFixed(2)}`;
-  }
-};
-
-/**
- * Formats ISO date string into readable Date & Time.
- */
-export const formatFinanceDate = formatDateTime;
-
-/**
- * Formats machine readable transaction types into human friendly titles.
- */
-export const formatTransactionType = (type?: string | null): string => {
-  if (!type) return 'Transaction';
-  return type
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ');
+/** `refund_pending` → `Refund pending`. */
+export const humanize = (code?: string | null): string => {
+  if (!code) return '—';
+  const text = code.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 };

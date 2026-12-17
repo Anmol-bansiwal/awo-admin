@@ -1,11 +1,10 @@
 /**
  * Shared formatting and client-side mock filtering helpers for complaint & dispute modules.
  */
-import { formatMoney } from '../../finance/utils/financeFormatters';
 import { formatDateTime } from '../../../utils/formatters';
 import type { CaseStatus, CasePriority, ComplaintType } from '../complaints.types';
 
-export { formatMoney };
+export { formatCurrency as formatMoney } from '../../../utils/formatters';
 
 export const formatComplaintDate = formatDateTime;
 

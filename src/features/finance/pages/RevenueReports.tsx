@@ -1,115 +1,88 @@
 import React, { useState } from 'react';
-import { RefreshCw, Calendar } from 'lucide-react';
-import { useRevenueReportsQuery } from '../hooks/useRevenueReports';
-import { RevenueReportTable } from '../components/RevenueReportTable';
-import { formatMoney } from '../utils/financeFormatters';
+import { DataTable } from '../../../components/DataTable';
+import { AmountCards } from '../components/AmountCards';
+import { FinanceHeader } from '../components/FinanceHeader';
+import type { PaymentSummary, SummaryPeriod } from '../finance.types';
+import { usePaymentSummaryQuery } from '../hooks/useFinance';
+import { amountColumn, textColumn } from '../utils/columns';
+
+type PeriodRow = PaymentSummary['periods'][number];
+
+/** How far back each view goes, in days. */
+const PERIODS: { value: SummaryPeriod; label: string; range: string; days?: number }[] = [
+  { value: 'day', label: 'Daily', range: 'Last 30 days', days: 30 },
+  { value: 'week', label: 'Weekly', range: 'Last 12 weeks', days: 84 },
+  { value: 'month', label: 'Monthly', range: 'Last 365 days', days: 365 },
+  { value: 'year', label: 'Yearly', range: 'Since the beginning' },
+];
+
+const COLUMNS = [
+  textColumn<PeriodRow>('Period starting', (p) => p.start),
+  amountColumn<PeriodRow>('Collected', (p) => p.collected),
+  amountColumn<PeriodRow>('AWO commission', (p) => p.commission),
+  amountColumn<PeriodRow>('Paid to providers', (p) => p.paid_out),
+  amountColumn<PeriodRow>('Refunded', (p) => p.refunded),
+];
+
+/** Abidjan is UTC+0, so the UTC day is the local day. */
+const daysAgo = (days: number): string =>
+  new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
 
 /** Revenue analytics page (`/revenue-reports`) supporting daily/weekly/monthly/yearly aggregation. */
 export const RevenueReports: React.FC = () => {
-  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
-
-  const { data: report, isLoading, isError, error, refetch, isFetching } = useRevenueReportsQuery(period);
-
-  const periods = report?.periods || [];
-  const summary = report?.summary;
+  const [period, setPeriod] = useState(PERIODS[2]);
+  const { data, isLoading, isError, error, refetch } = usePaymentSummaryQuery(
+    period.value,
+    period.days ? daysAgo(period.days) : undefined
+  );
 
   return (
     <div className="space-y-6 w-full min-w-0">
-      {/* PAGE HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Platform Revenue Reports
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Financial reporting analytics, gross service values, commission earnings, and payouts.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="self-start sm:self-auto px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      {/* SUMMARY STATS (Only displayed when provided by API per spec rule 20) */}
-      {summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-1.5 transition-colors">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Total Revenue
-            </div>
-            <div className="text-2xl font-extrabold text-slate-900 dark:text-white">
-              {formatMoney(summary.total_revenue, summary.currency)}
-            </div>
-          </div>
-
-          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-1.5 transition-colors">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Total Commission Earned
-            </div>
-            <div className="text-2xl font-extrabold text-[#38B449] dark:text-emerald-400">
-              {formatMoney(summary.total_commission, summary.currency)}
-            </div>
-          </div>
-
-          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-1.5 transition-colors">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Provider Disbursements
-            </div>
-            <div className="text-2xl font-extrabold text-purple-700 dark:text-purple-400">
-              {formatMoney(summary.total_payouts, summary.currency)}
-            </div>
-          </div>
-
-          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-1.5 transition-colors">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Total Refunds Issued
-            </div>
-            <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400">
-              {formatMoney(summary.total_refunds, summary.currency)}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* REPORT PERIOD FILTER TOOLBAR */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between transition-colors">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-          <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-          <span>Aggregation Granularity:</span>
-        </div>
-
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto no-scrollbar">
-          {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((p) => (
+      <FinanceHeader
+        title="Revenue Reports"
+        description="Money counted on the day it moved. The commission is before complaint refunds."
+      />
+      <AmountCards
+        items={[
+          { label: 'Collected', value: data?.totals.collected },
+          { label: 'AWO commission', value: data?.totals.commission },
+          { label: 'Paid to providers', value: data?.totals.paid_out },
+          { label: 'Refunded', value: data?.totals.refunded },
+        ]}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+          {period.range}
+        </span>
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+          {PERIODS.map((item) => (
             <button
-              key={p}
+              key={item.value}
               type="button"
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer ${
-                period === p
+              aria-pressed={item === period}
+              onClick={() => setPeriod(item)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                item === period
                   ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              {p}
+              {item.label}
             </button>
           ))}
         </div>
       </div>
-
-      {/* TABLE */}
-      <RevenueReportTable
-        periods={periods}
+      <DataTable<PeriodRow>
+        data={data?.periods ?? []}
+        columns={COLUMNS}
+        keyExtractor={(p) => p.start}
         isLoading={isLoading}
+        loadingMessage="Loading the report..."
         isError={isError}
-        errorMessage={error instanceof Error ? error.message : undefined}
+        errorMessage={error?.message}
         onRetry={() => refetch()}
+        emptyTitle="No money moved"
+        emptyMessage="No payment, payout or refund in this period."
       />
     </div>
   );

@@ -19,6 +19,11 @@ import { Payouts } from './features/finance/pages/Payouts';
 import { Refunds } from './features/finance/pages/Refunds';
 import { Commission } from './features/finance/pages/Commission';
 import { RevenueReports } from './features/finance/pages/RevenueReports';
+import { PayoutAccounts } from './features/finance/pages/PayoutAccounts';
+import { Deductions } from './features/finance/pages/Deductions';
+import { JobStops } from './features/finance/pages/JobStops';
+import { Receipts } from './features/finance/pages/Receipts';
+import { PaymentAlerts } from './features/finance/pages/PaymentAlerts';
 import { Complaints } from './features/complaints/pages/Complaints';
 import { Disputes } from './features/complaints/pages/Disputes';
 import { RefundRequests } from './features/complaints/pages/RefundRequests';
@@ -85,6 +90,11 @@ function App() {
           <Route path="/refunds" element={<Refunds />} />
           <Route path="/commission" element={<Commission />} />
           <Route path="/revenue-reports" element={<RevenueReports />} />
+          <Route path="/payout-accounts" element={<PayoutAccounts />} />
+          <Route path="/deductions" element={<Deductions />} />
+          <Route path="/job-stops" element={<JobStops />} />
+          <Route path="/receipts" element={<Receipts />} />
+          <Route path="/payment-alerts" element={<PaymentAlerts />} />
 
           {/* Phase 9: Complaint & Dispute Resolution Routes */}
           <Route path="/complaints" element={<Complaints />} />
