@@ -385,6 +385,10 @@ export const en = {
       history: 'History',
     },
     groups: {
+      feature: {
+        title: 'Features',
+        description: 'Enable or disable platform features.',
+      },
       level_promotion: {
         title: 'Promotion',
         description: 'Thresholds and eligibility rules for Confirmed and Expert proposals.',
@@ -418,6 +422,10 @@ export const en = {
       modified: 'Modified',
       locked: 'Locked',
     },
+    switch: {
+      on: 'On',
+      off: 'Off',
+    },
     meta: {
       range: 'Range: {{min}} – {{max}}',
       wholeNumber: 'whole number',
@@ -441,10 +449,12 @@ export const en = {
     fixHighlightedFields: 'Fix the highlighted fields before saving.',
     invalidValueSummary: 'One or more setting values are outside the allowed range or decimals.',
     unknownSetting: 'An unknown setting key was sent. Refreshing settings is recommended.',
+    paymentNotConfigured: 'Payment keys are not configured on the server yet.',
     saveFailed: 'Unable to save settings right now. Please try again.',
     validation: {
       required: 'Value is required.',
       invalidNumber: 'Enter a valid number.',
+      invalidSwitch: 'Must be off (0) or on (1).',
       outOfRange: 'Must be between {{min}} and {{max}}.',
       tooManyDecimalsSingle: 'At most 1 decimal place allowed.',
       tooManyDecimalsPlural: 'At most {{decimals}} decimal places allowed.',

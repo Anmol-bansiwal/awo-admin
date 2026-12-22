@@ -4,6 +4,7 @@ export interface SettingAdmin {
 }
 
 export type SettingGroup =
+  | 'feature'
   | 'level_promotion'
   | 'level_demotion'
   | 'job_validation'
@@ -15,7 +16,7 @@ export type SettingGroup =
 export interface AdminSetting {
   key: string;
   group: SettingGroup;
-  type?: string;
+  type?: 'number' | 'switch' | string;
   is_locked?: boolean;
   label: string;
   description: string;

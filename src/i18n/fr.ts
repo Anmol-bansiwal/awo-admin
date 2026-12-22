@@ -387,6 +387,10 @@ export const fr: TranslationSchema = {
       history: 'Historique',
     },
     groups: {
+      feature: {
+        title: 'Fonctionnalités',
+        description: 'Activer ou désactiver les fonctionnalités de la plateforme.',
+      },
       level_promotion: {
         title: 'Promotion',
         description: 'Seuils et critères d’éligibilité aux propositions Confirmé et Expert.',
@@ -420,6 +424,10 @@ export const fr: TranslationSchema = {
       modified: 'Modifié',
       locked: 'Verrouillé',
     },
+    switch: {
+      on: 'Activé',
+      off: 'Désactivé',
+    },
     meta: {
       range: 'Plage : {{min}} – {{max}}',
       wholeNumber: 'nombre entier',
@@ -443,10 +451,12 @@ export const fr: TranslationSchema = {
     fixHighlightedFields: 'Corrigez les champs en erreur avant d’enregistrer.',
     invalidValueSummary: 'Une ou plusieurs valeurs sont hors plage ou ont trop de décimales.',
     unknownSetting: 'Clé de paramètre inconnue envoyée. Actualisez les paramètres.',
+    paymentNotConfigured: 'Les clés de paiement ne sont pas encore configurées sur le serveur.',
     saveFailed: 'Impossible d’enregistrer les paramètres pour le moment. Veuillez réessayer.',
     validation: {
       required: 'Une valeur est requise.',
       invalidNumber: 'Veuillez saisir un nombre valide.',
+      invalidSwitch: 'Doit être désactivé (0) ou activé (1).',
       outOfRange: 'Doit être compris entre {{min}} et {{max}}.',
       tooManyDecimalsSingle: '1 décimale maximum autorisée.',
       tooManyDecimalsPlural: 'Au maximum {{decimals}} décimales autorisées.',
