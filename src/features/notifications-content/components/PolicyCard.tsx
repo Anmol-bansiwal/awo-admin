@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock, Eye, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 
 export interface PolicyCardProps {
   title: string;
@@ -22,14 +23,22 @@ const DEFAULT_STATUS_STYLES =
 /** Summary card for a single legal/static policy document with Edit and Live Preview triggers. */
 export const PolicyCard: React.FC<PolicyCardProps> = ({
   title,
-  status = 'Published',
+  status = 'published',
   description,
   updatedDate,
   icon: Icon,
   onEdit,
   onViewLive,
 }) => {
-  const badgeStyles = STATUS_STYLES[status.toLowerCase()] ?? DEFAULT_STATUS_STYLES;
+  const { t } = useTranslation();
+  const normalizedStatus = status.toLowerCase();
+  const badgeStyles = STATUS_STYLES[normalizedStatus] ?? DEFAULT_STATUS_STYLES;
+  const statusLabel =
+    normalizedStatus === 'published'
+      ? t('notificationsContent.policyCard.published')
+      : normalizedStatus === 'draft'
+        ? t('notificationsContent.policyCard.draft')
+        : status;
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between">
@@ -46,7 +55,7 @@ export const PolicyCard: React.FC<PolicyCardProps> = ({
           <span
             className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeStyles}`}
           >
-            {status}
+            {statusLabel}
           </span>
         </div>
 
@@ -56,7 +65,7 @@ export const PolicyCard: React.FC<PolicyCardProps> = ({
 
         <div className="flex items-center space-x-1.5 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
           <Clock className="w-3.5 h-3.5" />
-          <span>Last updated: {updatedDate}</span>
+          <span>{t('notificationsContent.policyCard.lastUpdated', { date: updatedDate })}</span>
         </div>
       </div>
 
@@ -68,7 +77,7 @@ export const PolicyCard: React.FC<PolicyCardProps> = ({
           className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-          <span>Edit Content</span>
+          <span>{t('notificationsContent.policyCard.editContent')}</span>
         </button>
 
         <button
@@ -77,7 +86,7 @@ export const PolicyCard: React.FC<PolicyCardProps> = ({
           className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5 text-slate-400" />
-          <span>View Live</span>
+          <span>{t('notificationsContent.policyCard.viewLive')}</span>
         </button>
       </div>
     </div>

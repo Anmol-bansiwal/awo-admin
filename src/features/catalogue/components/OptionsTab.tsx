@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
+import { useTranslation } from '../../../i18n';
 import type {
   CatalogChangeEntity,
   CatalogOption,
@@ -66,6 +67,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
   onOpenHistory,
   onToast,
 }) => {
+  const { t, lang } = useTranslation();
   const { data: options = [], isLoading, isError, error, refetch } = useCatalogOptionsQuery(
     { categoryId, isActive: isActiveFilter },
     Boolean(categoryId)
@@ -143,9 +145,17 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
         id: opt.id,
         payload: { is_active: !opt.is_active },
       });
-      onToast('success', `"${opt.name}" ${opt.is_active ? 'deactivated' : 'activated'}.`);
+      onToast(
+        'success',
+        t(
+          opt.is_active
+            ? 'catalogue.options.deactivatedToast'
+            : 'catalogue.options.activatedToast',
+          { name: opt.name }
+        )
+      );
     } catch {
-      onToast('error', 'Unable to update option status right now.');
+      onToast('error', t('catalogue.options.statusUpdateFailed'));
     } finally {
       setTogglingId(null);
     }
@@ -158,30 +168,30 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
     const trimmedName = form.name.trim();
     const trimmedUnit = form.unit.trim();
     if (!trimmedName || !trimmedUnit) {
-      setModalError('Option name and unit are required.');
+      setModalError(t('catalogue.options.validation.nameUnitRequired'));
       return;
     }
 
     const trimmedPrice = form.price.trim();
     if (!trimmedPrice) {
-      setModalError('Price is required.');
+      setModalError(t('catalogue.options.validation.priceRequired'));
       return;
     }
     const priceNum = Number(trimmedPrice);
     if (!Number.isInteger(priceNum) || priceNum < 0 || priceNum % 100 !== 0) {
-      setModalError('Price must be a non-negative whole number in steps of 100 F.');
+      setModalError(t('catalogue.options.validation.priceStep'));
       return;
     }
 
     const durationNum = form.duration_minutes.trim() ? Number(form.duration_minutes.trim()) : 0;
     if (!Number.isInteger(durationNum) || durationNum < 0 || durationNum > 600) {
-      setModalError('Extra duration must be a whole number between 0 and 600 minutes.');
+      setModalError(t('catalogue.options.validation.durationRange'));
       return;
     }
 
     const sortNum = form.sort_order.trim() ? Number(form.sort_order.trim()) : undefined;
     if (sortNum !== undefined && (!Number.isInteger(sortNum) || sortNum < 0)) {
-      setModalError('Sort order must be a non-negative whole number.');
+      setModalError(t('catalogue.options.validation.sortOrderNonNegative'));
       return;
     }
 
@@ -267,31 +277,34 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
           'error',
           err instanceof ApiError && err.message
             ? err.message
-            : 'Option or trade could not be found. List refreshed.'
+            : t('catalogue.options.notFoundRefresh')
         );
         void refetch();
       } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setModalError('You do not have permission to manage catalogue options.');
+        setModalError(t('catalogue.options.permissionDeniedManage'));
       } else if (err instanceof ApiError && err.status < 500 && err.message) {
         setModalError(err.message);
       } else {
-        setModalError('Unable to save option right now. Please try again.');
+        setModalError(t('catalogue.options.saveFailed'));
       }
       return;
     } finally {
       submittingRef.current = false;
     }
 
-    const actionVerb = modalMode === 'create' ? 'created' : 'updated';
+    const toastKey =
+      modalMode === 'create'
+        ? 'catalogue.options.createdToast'
+        : 'catalogue.options.updatedToast';
     setModalMode(null);
     setEditingOption(null);
-    onToast('success', `Option "${trimmedName}" ${actionVerb}.`);
+    onToast('success', t(toastKey, { name: trimmedName }));
   };
 
   const columns: ColumnDef<CatalogOption>[] = [
     {
       key: 'name',
-      header: 'Option (EN / FR)',
+      header: t('catalogue.options.columns.name'),
       render: (row) => (
         <div className="min-w-0 space-y-0.5">
           <span className="font-bold text-slate-900 dark:text-white text-xs block">
@@ -310,13 +323,13 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
     },
     {
       key: 'price',
-      header: 'Price',
+      header: t('catalogue.options.columns.price'),
       className: 'font-bold text-slate-900 dark:text-white tabular-nums',
-      render: (row) => `+${row.price.toLocaleString('en-US')} F`,
+      render: (row) => `+${row.price.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} F`,
     },
     {
       key: 'unit',
-      header: 'Unit',
+      header: t('catalogue.options.columns.unit'),
       render: (row) => (
         <div className="text-xs">
           <span className="font-medium text-slate-700 dark:text-slate-200 block">{row.unit}</span>
@@ -330,17 +343,17 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
     },
     {
       key: 'duration_minutes',
-      header: 'Extra Duration',
+      header: t('catalogue.options.columns.duration'),
       render: (row) => (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
-          +{row.duration_minutes} min
+          {t('catalogue.options.minutesPlus', { min: row.duration_minutes })}
         </span>
       ),
     },
     {
       key: 'is_active',
-      header: 'Active',
+      header: t('catalogue.options.columns.active'),
       render: (row) => (
         <button
           type="button"
@@ -351,7 +364,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
           disabled={togglingId === row.id}
           role="switch"
           aria-checked={row.is_active}
-          aria-label={`Toggle ${row.name} active`}
+          aria-label={t('catalogue.options.toggleAria', { name: row.name })}
           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
             row.is_active ? 'bg-[#38B449]' : 'bg-slate-300 dark:bg-slate-600'
           }`}
@@ -366,7 +379,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('catalogue.options.columns.actions'),
       align: 'right',
       render: (row) => (
         <div
@@ -376,8 +389,8 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
           <button
             type="button"
             onClick={() => onOpenHistory('option', row.id)}
-            title="View option change history"
-            aria-label="View option history"
+            title={t('catalogue.options.viewHistoryTitle')}
+            aria-label={t('catalogue.options.viewHistoryAria')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <History className="w-4 h-4" />
@@ -388,7 +401,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
             <Pencil className="w-3 h-3" />
-            <span>Edit</span>
+            <span>{t('common.edit')}</span>
           </button>
         </div>
       ),
@@ -406,10 +419,17 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {categoryName ? `${categoryName}: options` : 'Options'}
+                {categoryName
+                  ? t('catalogue.options.heading', { trade: categoryName })
+                  : t('catalogue.options.defaultHeading')}
               </h3>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {options.length} {options.length === 1 ? 'option' : 'options'} in this trade
+                {t(
+                  options.length === 1
+                    ? 'catalogue.options.countSingle'
+                    : 'catalogue.options.countPlural',
+                  { count: options.length }
+                )}
               </span>
             </div>
             <button
@@ -418,21 +438,21 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Option</span>
+              <span>{t('catalogue.options.addOption')}</span>
             </button>
           </div>
         }
         isLoading={isLoading}
-        loadingMessage="Loading trade options..."
+        loadingMessage={t('catalogue.options.loading')}
         isError={isError}
         errorMessage={
           error instanceof ApiError && (error.status === 401 || error.status === 403)
-            ? 'You do not have permission to view catalogue options.'
-            : 'Unable to load options right now. Please try again.'
+            ? t('catalogue.options.permissionDeniedView')
+            : t('catalogue.options.loadFailed')
         }
         onRetry={() => void refetch()}
-        emptyTitle="No options configured"
-        emptyMessage="Add fixed-price extras (e.g. Windows, Laundry) for this trade."
+        emptyTitle={t('catalogue.options.emptyTitle')}
+        emptyMessage={t('catalogue.options.emptyMessage')}
         emptyIcon={<ListPlus className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       />
 
@@ -464,10 +484,14 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {modalMode === 'create' ? 'Add Option' : `Edit ${editingOption?.name}`}
+                      {modalMode === 'create'
+                        ? t('catalogue.options.addOptionTitle')
+                        : t('catalogue.options.editOptionTitle', {
+                            name: editingOption?.name ?? '',
+                          })}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      Fixed-price extra per unit (steps of 100 F, duration 0–600 min)
+                      {t('catalogue.options.modalSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -477,7 +501,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                   onClick={closeModal}
                   disabled={isSubmitting}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-                  aria-label="Close modal"
+                  aria-label={t('catalogue.packages.closeModalAria')}
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
@@ -497,7 +521,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-name-en"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Name (EN) <span className="text-rose-500">*</span>
+                      {t('catalogue.options.fields.nameEn')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="opt-name-en"
@@ -508,7 +532,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                         setForm((prev) => ({ ...prev, name: e.target.value }));
                         if (modalError) setModalError(null);
                       }}
-                      placeholder="e.g. Windows"
+                      placeholder={t('catalogue.options.fields.nameEnPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -518,7 +542,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-name-fr"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Name (FR translation)
+                      {t('catalogue.options.fields.nameFr')}
                     </label>
                     <input
                       id="opt-name-fr"
@@ -526,7 +550,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       disabled={isSubmitting}
                       value={form.frName}
                       onChange={(e) => setForm((prev) => ({ ...prev, frName: e.target.value }))}
-                      placeholder="e.g. Vitres"
+                      placeholder={t('catalogue.options.fields.nameFrPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -536,7 +560,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-price"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Price (F) <span className="text-rose-500">*</span>
+                      {t('catalogue.options.fields.price')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="opt-price"
@@ -558,7 +582,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-duration"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Duration (min, 0–600)
+                      {t('catalogue.options.fields.duration')}
                     </label>
                     <input
                       id="opt-duration"
@@ -581,7 +605,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-unit-en"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Unit (EN) <span className="text-rose-500">*</span>
+                      {t('catalogue.options.fields.unitEn')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="opt-unit-en"
@@ -592,7 +616,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                         setForm((prev) => ({ ...prev, unit: e.target.value }));
                         if (modalError) setModalError(null);
                       }}
-                      placeholder="e.g. package"
+                      placeholder={t('catalogue.options.fields.unitEnPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -602,7 +626,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-unit-fr"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Unit (FR translation)
+                      {t('catalogue.options.fields.unitFr')}
                     </label>
                     <input
                       id="opt-unit-fr"
@@ -610,7 +634,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       disabled={isSubmitting}
                       value={form.frUnit}
                       onChange={(e) => setForm((prev) => ({ ...prev, frUnit: e.target.value }))}
-                      placeholder="e.g. forfait"
+                      placeholder={t('catalogue.options.fields.unitFrPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -620,7 +644,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-key"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Key (optional)
+                      {t('catalogue.options.fields.keyOptional')}
                     </label>
                     <input
                       id="opt-key"
@@ -628,7 +652,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       disabled={isSubmitting}
                       value={form.key}
                       onChange={(e) => setForm((prev) => ({ ...prev, key: e.target.value }))}
-                      placeholder="auto-generated"
+                      placeholder={t('catalogue.options.fields.keyPlaceholder')}
                       className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -638,7 +662,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                       htmlFor="opt-sort"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Sort order
+                      {t('catalogue.options.fields.sortOrder')}
                     </label>
                     <input
                       id="opt-sort"
@@ -661,7 +685,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                     onChange={(e) => setForm((prev) => ({ ...prev, is_active: e.target.checked }))}
                     className="h-4 w-4 rounded border-slate-300 text-[#38B449] focus:ring-[#38B449]"
                   />
-                  <span>Active (available as a booking option)</span>
+                  <span>{t('catalogue.options.fields.activeCheckbox')}</span>
                 </label>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
@@ -671,7 +695,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                     onClick={closeModal}
                     className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -683,7 +707,11 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
                     ) : (
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     )}
-                    <span>{modalMode === 'create' ? 'Create Option' : 'Save Option'}</span>
+                    <span>
+                      {modalMode === 'create'
+                        ? t('catalogue.options.createButton')
+                        : t('catalogue.options.saveButton')}
+                    </span>
                   </button>
                 </div>
               </form>

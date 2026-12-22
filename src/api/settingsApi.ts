@@ -1,4 +1,5 @@
 import { apiFetch } from './apiUtils';
+import type { AdminLanguage } from '../store/useLanguageStore';
 import type {
   AdminSetting,
   SettingHistoryEntry,
@@ -19,16 +20,22 @@ function normalizeSettingsList(response: SettingsListResponse | AdminSetting[]):
  * Service API methods for reading and updating dynamic admin settings (level rules & change log).
  */
 export const settingsApi = {
-  /** Fetches all configurable level rules with limits, defaults, and last change metadata. */
-  getSettings: async (): Promise<AdminSetting[]> => {
-    const res = await apiFetch<SettingsListResponse | AdminSetting[]>('/api/v1/admin/settings');
+  /** Fetches all configurable rules with limits, defaults, and last change metadata in the chosen language. */
+  getSettings: async (lang: AdminLanguage = 'fr'): Promise<AdminSetting[]> => {
+    const res = await apiFetch<SettingsListResponse | AdminSetting[]>(
+      `/api/v1/admin/settings?lang=${encodeURIComponent(lang)}`
+    );
     return normalizeSettingsList(res);
   },
 
   /** Atomically updates changed setting values and returns the full refreshed settings list. */
-  updateSettings: async (payload: SettingsUpdatePayload): Promise<AdminSetting[]> => {
+  updateSettings: async (
+    payload: SettingsUpdatePayload,
+    lang: AdminLanguage = 'fr'
+  ): Promise<AdminSetting[]> => {
     const res = await apiFetch<SettingsListResponse | AdminSetting[]>('/api/v1/admin/settings', {
       method: 'PUT',
+      headers: { 'Accept-Language': lang },
       body: JSON.stringify(payload),
     });
     return normalizeSettingsList(res);
@@ -38,11 +45,13 @@ export const settingsApi = {
   getSettingsHistory: async (
     page = 1,
     pageSize = 20,
-    key?: string
+    key?: string,
+    lang: AdminLanguage = 'fr'
   ): Promise<SettingsHistoryResponse> => {
     const params = new URLSearchParams({
       page: String(page),
       page_size: String(pageSize),
+      lang,
     });
     if (key && key.trim()) {
       params.append('key', key.trim());

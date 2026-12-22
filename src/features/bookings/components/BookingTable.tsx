@@ -5,6 +5,7 @@ import type { Booking } from '../bookings.types';
 import { BookingStatus } from './BookingStatus';
 import { BookingActions } from './BookingActions';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 
 interface BookingTableProps {
   bookings: Booking[];
@@ -32,12 +33,15 @@ export const BookingTable: React.FC<BookingTableProps> = ({
   onRetry,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
 
   const getCustomerName = (booking: Booking) => {
     return (
       booking.customer?.full_name ||
       booking.customer?.name ||
-      (booking.customer_id ? `Customer #${booking.customer_id.slice(0, 6)}` : 'Not specified')
+      (booking.customer_id
+        ? t('bookings.list.customerIdFallback', { id: booking.customer_id.slice(0, 6) })
+        : t('bookings.list.notSpecified'))
     );
   };
 
@@ -45,7 +49,9 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     return (
       booking.provider?.full_name ||
       booking.provider?.name ||
-      (booking.provider_id ? `Provider #${booking.provider_id.slice(0, 6)}` : 'Unassigned')
+      (booking.provider_id
+        ? t('bookings.list.providerIdFallback', { id: booking.provider_id.slice(0, 6) })
+        : t('bookings.list.unassigned'))
     );
   };
 
@@ -56,7 +62,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
       booking.service?.title ||
       booking.service_name ||
       booking.category_name ||
-      'Standard Service'
+      t('bookings.list.standardService')
     );
   };
 
@@ -71,7 +77,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
   const columns: ColumnDef<Booking>[] = [
     {
       key: 'booking_code',
-      header: 'Booking',
+      header: t('bookings.list.columns.booking'),
       render: (booking) => {
         const bookingCode =
           booking.booking_code || booking.reference_number || `#${booking.id.slice(0, 8)}`;
@@ -90,7 +96,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     },
     {
       key: 'customer',
-      header: 'Customer',
+      header: t('bookings.list.columns.customer'),
       render: (booking) => {
         const customerName = getCustomerName(booking);
         return (
@@ -109,7 +115,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     },
     {
       key: 'provider',
-      header: 'Provider',
+      header: t('bookings.list.columns.provider'),
       render: (booking) => {
         const providerName = getProviderName(booking);
         const isUnassigned = !booking.provider && !booking.provider_id;
@@ -135,7 +141,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     },
     {
       key: 'service',
-      header: 'Service',
+      header: t('bookings.list.columns.service'),
       render: (booking) => (
         <div>
           <div className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
@@ -151,7 +157,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     },
     {
       key: 'amount',
-      header: 'Price',
+      header: t('bookings.list.columns.price'),
       render: (booking) => {
         const amount = getAmountDisplay(booking);
         return amount ? (
@@ -165,7 +171,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('bookings.list.columns.status'),
       render: (booking) => <BookingStatus status={booking.status} size="sm" />,
     },
     {
@@ -187,19 +193,19 @@ export const BookingTable: React.FC<BookingTableProps> = ({
       keyExtractor={(b) => b.id}
       onRowClick={onViewDetails}
       isLoading={isLoading}
-      loadingMessage="Loading bookings..."
+      loadingMessage={t('bookings.list.loading')}
       isError={isError}
       errorMessage={errorMessage}
       onRetry={onRetry}
-      emptyTitle="No bookings found"
-      emptyMessage="There are no bookings matching the selected criteria."
+      emptyTitle={t('bookings.list.emptyTitle')}
+      emptyMessage={t('bookings.list.emptyMessage')}
       emptyIcon={<Calendar className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       pagination={{
         currentPage,
         pageSize,
         totalItems: totalBookings,
         onPageChange,
-        itemName: 'bookings',
+        itemName: t('bookings.list.itemName'),
       }}
     />
   );

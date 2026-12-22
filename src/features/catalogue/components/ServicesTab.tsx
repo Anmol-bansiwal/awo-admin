@@ -13,6 +13,7 @@ import {
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 import type {
   CatalogChangeEntity,
   CatalogService,
@@ -36,19 +37,19 @@ interface ServicesTabProps {
 }
 
 const SIZE_ORDER: PackageSize[] = ['short', 'standard', 'extended'];
-const SIZE_LABELS: Record<PackageSize, string> = {
-  short: 'Short',
-  standard: 'Standard',
-  extended: 'Extended',
+const SIZE_LABEL_KEYS: Record<PackageSize, TranslationKey> = {
+  short: 'catalogue.sizes.short',
+  standard: 'catalogue.sizes.standard',
+  extended: 'catalogue.sizes.extended',
 };
 
 const PRICE_TYPE_BADGE: Record<
   ServicePriceType,
-  { label: string; variant: 'success' | 'warning' | 'danger' }
+  { labelKey: TranslationKey; variant: 'success' | 'warning' | 'danger' }
 > = {
-  package: { label: 'Package', variant: 'success' },
-  quote: { label: 'On quote', variant: 'warning' },
-  express: { label: 'Express', variant: 'danger' },
+  package: { labelKey: 'catalogue.services.priceTypes.package', variant: 'success' },
+  quote: { labelKey: 'catalogue.services.priceTypes.quote', variant: 'warning' },
+  express: { labelKey: 'catalogue.services.priceTypes.express', variant: 'danger' },
 };
 
 interface ServiceFormState {
@@ -79,11 +80,14 @@ const INITIAL_FORM: ServiceFormState = {
   tierMax: { short: '1', standard: '3', extended: '5' },
 };
 
-function buildTiersFromForm(form: ServiceFormState): { tiers: ServiceTier[]; error: string | null } {
+function buildTiersFromForm(
+  form: ServiceFormState,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string
+): { tiers: ServiceTier[]; error: string | null } {
   if (form.price_type === 'quote') {
     const qty = Number(form.tierMax.short.trim() || '1');
     if (!Number.isInteger(qty) || qty < 1) {
-      return { tiers: [], error: 'On-quote services require a single Short tier with max quantity >= 1.' };
+      return { tiers: [], error: t('catalogue.services.validation.quoteShortOnly') };
     }
     return { tiers: [{ size: 'short', max_quantity: qty }], error: null };
   }
@@ -95,21 +99,26 @@ function buildTiersFromForm(form: ServiceFormState): { tiers: ServiceTier[]; err
     if (!Number.isInteger(qty) || qty < 1) {
       return {
         tiers: [],
-        error: `${SIZE_LABELS[size]} tier max quantity must be a whole number of at least 1.`,
+        error: t('catalogue.services.validation.tierMaxWhole', {
+          size: t(SIZE_LABEL_KEYS[size]),
+        }),
       };
     }
     tiers.push({ size, max_quantity: qty });
   }
 
   if (tiers.length === 0) {
-    return { tiers: [], error: 'Select at least one package tier.' };
+    return { tiers: [], error: t('catalogue.services.validation.selectOneTier') };
   }
 
   for (let i = 1; i < tiers.length; i++) {
     if (tiers[i].max_quantity <= tiers[i - 1].max_quantity) {
       return {
         tiers: [],
-        error: `${SIZE_LABELS[tiers[i].size]} max quantity must be strictly greater than ${SIZE_LABELS[tiers[i - 1].size]}.`,
+        error: t('catalogue.services.validation.tierStrictlyGreater', {
+          higher: t(SIZE_LABEL_KEYS[tiers[i].size]),
+          lower: t(SIZE_LABEL_KEYS[tiers[i - 1].size]),
+        }),
       };
     }
   }
@@ -132,6 +141,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
   onOpenHistory,
   onToast,
 }) => {
+  const { t } = useTranslation();
   const { data: services = [], isLoading, isError, error, refetch } = useCatalogServicesQuery(
     { categoryId, isActive: isActiveFilter },
     Boolean(categoryId)
@@ -228,10 +238,15 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
       });
       onToast(
         'success',
-        `"${svc.name}" ${svc.is_active ? 'hidden from clients' : 'activated'}.`
+        t(
+          svc.is_active
+            ? 'catalogue.services.hiddenToast'
+            : 'catalogue.services.activatedToast',
+          { name: svc.name }
+        )
       );
     } catch {
-      onToast('error', 'Unable to update service status right now.');
+      onToast('error', t('catalogue.services.statusUpdateFailed'));
     } finally {
       setTogglingId(null);
     }
@@ -244,11 +259,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
     const trimmedName = form.name.trim();
     const trimmedUnit = form.quantity_unit.trim();
     if (!trimmedName || !trimmedUnit) {
-      setModalError('English service name and quantity unit are required.');
+      setModalError(t('catalogue.services.validation.nameUnitRequired'));
       return;
     }
 
-    const { tiers, error: tierError } = buildTiersFromForm(form);
+    const { tiers, error: tierError } = buildTiersFromForm(form, t);
     if (tierError) {
       setModalError(tierError);
       return;
@@ -256,7 +271,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
 
     const sortNum = form.sort_order.trim() ? Number(form.sort_order.trim()) : undefined;
     if (sortNum !== undefined && (!Number.isInteger(sortNum) || sortNum < 0)) {
-      setModalError('Sort order must be a non-negative whole number.');
+      setModalError(t('catalogue.services.validation.sortOrderNonNegative'));
       return;
     }
 
@@ -348,31 +363,34 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           'error',
           err instanceof ApiError && err.message
             ? err.message
-            : 'Service or trade could not be found. List refreshed.'
+            : t('catalogue.services.notFoundRefresh')
         );
         void refetch();
       } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setModalError('You do not have permission to manage catalogue services.');
+        setModalError(t('catalogue.services.permissionDeniedManage'));
       } else if (err instanceof ApiError && err.status < 500 && err.message) {
         setModalError(err.message);
       } else {
-        setModalError('Unable to save service right now. Please try again.');
+        setModalError(t('catalogue.services.saveFailed'));
       }
       return;
     } finally {
       submittingRef.current = false;
     }
 
-    const actionVerb = modalMode === 'create' ? 'created' : 'updated';
+    const toastKey =
+      modalMode === 'create'
+        ? 'catalogue.services.createdToast'
+        : 'catalogue.services.updatedToast';
     setModalMode(null);
     setEditingService(null);
-    onToast('success', `Service "${trimmedName}" ${actionVerb}.`);
+    onToast('success', t(toastKey, { name: trimmedName }));
   };
 
   const columns: ColumnDef<CatalogService>[] = [
     {
       key: 'name',
-      header: 'Service (EN / FR)',
+      header: t('catalogue.services.columns.name'),
       render: (row) => (
         <div className="min-w-0 space-y-0.5">
           <span className="font-bold text-slate-900 dark:text-white text-xs block">
@@ -391,17 +409,22 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
     },
     {
       key: 'price_type',
-      header: 'Type',
+      header: t('catalogue.services.columns.type'),
       render: (row) => {
         const meta = PRICE_TYPE_BADGE[row.price_type] ?? PRICE_TYPE_BADGE.package;
         return (
-          <StatusBadge label={meta.label} variant={meta.variant} shape="pill" uppercase={false} />
+          <StatusBadge
+            label={t(meta.labelKey)}
+            variant={meta.variant}
+            shape="pill"
+            uppercase={false}
+          />
         );
       },
     },
     {
       key: 'quantity_unit',
-      header: 'Unit',
+      header: t('catalogue.services.columns.unit'),
       render: (row) => (
         <div className="text-xs">
           <span className="font-medium text-slate-700 dark:text-slate-200 block">
@@ -417,15 +440,15 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
     },
     {
       key: 'tiers',
-      header: 'Package Tiers',
+      header: t('catalogue.services.columns.tiers'),
       render: (row) => (
         <div className="flex flex-wrap gap-1.5">
-          {(row.tiers || []).map((t) => (
+          {(row.tiers || []).map((tItem) => (
             <span
-              key={t.size}
+              key={tItem.size}
               className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold tabular-nums border border-slate-200/70 dark:border-slate-700"
             >
-              {SIZE_LABELS[t.size] ?? t.size} ≤ {t.max_quantity}
+              {(SIZE_LABEL_KEYS[tItem.size] ? t(SIZE_LABEL_KEYS[tItem.size]) : tItem.size)} ≤ {tItem.max_quantity}
             </span>
           ))}
         </div>
@@ -433,7 +456,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
     },
     {
       key: 'is_active',
-      header: 'Active',
+      header: t('catalogue.services.columns.active'),
       render: (row) => (
         <button
           type="button"
@@ -444,7 +467,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           disabled={togglingId === row.id}
           role="switch"
           aria-checked={row.is_active}
-          aria-label={`Toggle ${row.name} active`}
+          aria-label={t('catalogue.services.toggleAria', { name: row.name })}
           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
             row.is_active ? 'bg-[#38B449]' : 'bg-slate-300 dark:bg-slate-600'
           }`}
@@ -459,7 +482,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('catalogue.services.columns.actions'),
       align: 'right',
       render: (row) => (
         <div
@@ -469,8 +492,8 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <button
             type="button"
             onClick={() => onOpenHistory('service', row.id)}
-            title="View service change history"
-            aria-label="View service history"
+            title={t('catalogue.services.viewHistoryTitle')}
+            aria-label={t('catalogue.services.viewHistoryAria')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <History className="w-4 h-4" />
@@ -481,7 +504,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
             <Pencil className="w-3 h-3" />
-            <span>Edit</span>
+            <span>{t('common.edit')}</span>
           </button>
         </div>
       ),
@@ -499,10 +522,17 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {categoryName ? `${categoryName}: services` : 'Services'}
+                {categoryName
+                  ? t('catalogue.services.heading', { trade: categoryName })
+                  : t('catalogue.services.defaultHeading')}
               </h3>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {services.length} {services.length === 1 ? 'service' : 'services'} in this trade
+                {t(
+                  services.length === 1
+                    ? 'catalogue.services.countSingle'
+                    : 'catalogue.services.countPlural',
+                  { count: services.length }
+                )}
               </span>
             </div>
             <button
@@ -511,21 +541,21 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Service</span>
+              <span>{t('catalogue.services.addService')}</span>
             </button>
           </div>
         }
         isLoading={isLoading}
-        loadingMessage="Loading catalogue services..."
+        loadingMessage={t('catalogue.services.loading')}
         isError={isError}
         errorMessage={
           error instanceof ApiError && (error.status === 401 || error.status === 403)
-            ? 'You do not have permission to view catalogue services.'
-            : 'Unable to load services right now. Please try again.'
+            ? t('catalogue.services.permissionDeniedView')
+            : t('catalogue.services.loadFailed')
         }
         onRetry={() => void refetch()}
-        emptyTitle="No services found"
-        emptyMessage="Add services to define what clients can order inside this trade."
+        emptyTitle={t('catalogue.services.emptyTitle')}
+        emptyMessage={t('catalogue.services.emptyMessage')}
         emptyIcon={<Wrench className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       />
 
@@ -557,10 +587,14 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {modalMode === 'create' ? 'Add Service' : `Edit ${editingService?.name}`}
+                      {modalMode === 'create'
+                        ? t('catalogue.services.addServiceTitle')
+                        : t('catalogue.services.editServiceTitle', {
+                            name: editingService?.name ?? '',
+                          })}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      Configure bilingual labels, pricing type, and package size tiers
+                      {t('catalogue.services.modalSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -570,7 +604,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                   onClick={closeModal}
                   disabled={isSubmitting}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-                  aria-label="Close modal"
+                  aria-label={t('catalogue.packages.closeModalAria')}
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
@@ -590,7 +624,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       htmlFor="svc-name-en"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Name (EN) <span className="text-rose-500">*</span>
+                      {t('catalogue.services.fields.nameEn')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="svc-name-en"
@@ -601,7 +635,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         setForm((prev) => ({ ...prev, name: e.target.value }));
                         if (modalError) setModalError(null);
                       }}
-                      placeholder="e.g. Small leak"
+                      placeholder={t('catalogue.services.fields.nameEnPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -611,7 +645,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       htmlFor="svc-name-fr"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Name (FR translation)
+                      {t('catalogue.services.fields.nameFr')}
                     </label>
                     <input
                       id="svc-name-fr"
@@ -619,7 +653,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       disabled={isSubmitting}
                       value={form.frName}
                       onChange={(e) => setForm((prev) => ({ ...prev, frName: e.target.value }))}
-                      placeholder="e.g. Petite fuite"
+                      placeholder={t('catalogue.services.fields.nameFrPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -629,7 +663,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       htmlFor="svc-unit-en"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Quantity unit (EN) <span className="text-rose-500">*</span>
+                      {t('catalogue.services.fields.unitEn')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="svc-unit-en"
@@ -640,7 +674,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         setForm((prev) => ({ ...prev, quantity_unit: e.target.value }));
                         if (modalError) setModalError(null);
                       }}
-                      placeholder="e.g. leak point"
+                      placeholder={t('catalogue.services.fields.unitEnPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -650,7 +684,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       htmlFor="svc-unit-fr"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Quantity unit (FR translation)
+                      {t('catalogue.services.fields.unitFr')}
                     </label>
                     <input
                       id="svc-unit-fr"
@@ -660,7 +694,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, frQuantityUnit: e.target.value }))
                       }
-                      placeholder="e.g. point de fuite"
+                      placeholder={t('catalogue.services.fields.unitFrPlaceholder')}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     />
                   </div>
@@ -670,7 +704,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       htmlFor="svc-price-type"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Pricing type
+                      {t('catalogue.services.fields.pricingType')}
                     </label>
                     <select
                       id="svc-price-type"
@@ -690,9 +724,9 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                       }}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                     >
-                      <option value="package">Package (by client quantity)</option>
-                      <option value="quote">On quote (Short diagnosis visit)</option>
-                      <option value="express">AWO Express</option>
+                      <option value="package">{t('catalogue.services.priceTypes.packageOption')}</option>
+                      <option value="quote">{t('catalogue.services.priceTypes.quoteOption')}</option>
+                      <option value="express">{t('catalogue.services.priceTypes.expressOption')}</option>
                     </select>
                   </div>
 
@@ -702,7 +736,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         htmlFor="svc-key"
                         className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                       >
-                        Key (optional)
+                        {t('catalogue.services.fields.keyOptional')}
                       </label>
                       <input
                         id="svc-key"
@@ -710,7 +744,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         disabled={isSubmitting}
                         value={form.key}
                         onChange={(e) => setForm((prev) => ({ ...prev, key: e.target.value }))}
-                        placeholder="auto-generated"
+                        placeholder={t('catalogue.services.fields.keyPlaceholder')}
                         className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                       />
                     </div>
@@ -719,7 +753,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                         htmlFor="svc-sort"
                         className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                       >
-                        Sort order
+                        {t('catalogue.services.fields.sortOrder')}
                       </label>
                       <input
                         id="svc-sort"
@@ -741,11 +775,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                 <div className="space-y-2 p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Package Tiers (Max quantity per size) <span className="text-rose-500">*</span>
+                      {t('catalogue.services.fields.packageTiersLabel')} <span className="text-rose-500">*</span>
                     </span>
                     {form.price_type === 'quote' && (
                       <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                        On-quote services use Short tier only
+                        {t('catalogue.services.fields.quoteTierHint')}
                       </span>
                     )}
                   </div>
@@ -754,6 +788,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     {SIZE_ORDER.map((size) => {
                       const disabledForQuote = form.price_type === 'quote' && size !== 'short';
                       const isEnabled = form.enabledTiers[size] && !disabledForQuote;
+                      const sizeLabel = t(SIZE_LABEL_KEYS[size]);
 
                       return (
                         <div
@@ -781,10 +816,10 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                               }}
                               className="h-4 w-4 rounded border-slate-300 text-[#38B449] focus:ring-[#38B449]"
                             />
-                            <span>{SIZE_LABELS[size]}</span>
+                            <span>{sizeLabel}</span>
                           </label>
                           <input
-                            aria-label={`${SIZE_LABELS[size]} max quantity`}
+                            aria-label={t('catalogue.services.fields.maxQtyAria', { size: sizeLabel })}
                             type="number"
                             min={1}
                             step={1}
@@ -797,7 +832,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                               }));
                               if (modalError) setModalError(null);
                             }}
-                            placeholder="Max units"
+                            placeholder={t('catalogue.services.fields.maxUnitsPlaceholder')}
                             className="w-full px-2.5 py-1.5 text-sm tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:opacity-50"
                           />
                         </div>
@@ -811,7 +846,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     htmlFor="svc-desc"
                     className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    Description (optional)
+                    {t('catalogue.services.fields.descriptionOptional')}
                   </label>
                   <textarea
                     id="svc-desc"
@@ -819,7 +854,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     disabled={isSubmitting}
                     value={form.description}
                     onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                    placeholder="Short client-facing note if needed"
+                    placeholder={t('catalogue.services.fields.descriptionPlaceholder')}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449]"
                   />
                 </div>
@@ -832,7 +867,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     onChange={(e) => setForm((prev) => ({ ...prev, is_active: e.target.checked }))}
                     className="h-4 w-4 rounded border-slate-300 text-[#38B449] focus:ring-[#38B449]"
                   />
-                  <span>Active (visible to clients)</span>
+                  <span>{t('catalogue.services.fields.activeCheckbox')}</span>
                 </label>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
@@ -842,7 +877,7 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     onClick={closeModal}
                     className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -854,7 +889,11 @@ export const ServicesTab: React.FC<ServicesTabProps> = ({
                     ) : (
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     )}
-                    <span>{modalMode === 'create' ? 'Create Service' : 'Save Service'}</span>
+                    <span>
+                      {modalMode === 'create'
+                        ? t('catalogue.services.createButton')
+                        : t('catalogue.services.saveButton')}
+                    </span>
                   </button>
                 </div>
               </form>

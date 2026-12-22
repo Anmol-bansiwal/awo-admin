@@ -6,6 +6,7 @@ import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import type { FinanceResource } from '../finance.api';
 import { useFinanceListQuery } from '../hooks/useFinance';
 import { humanize } from '../utils/financeFormatters';
+import { useTranslation } from '../../../i18n';
 import { FinanceActionModal, type FinanceAction } from './FinanceActionModal';
 import { FinanceHeader } from './FinanceHeader';
 
@@ -16,6 +17,34 @@ const BUTTON_CLASS = {
   danger: 'bg-[#BA1A1A] hover:bg-[#a01616]',
   warning: 'bg-amber-600 hover:bg-amber-700',
 };
+
+const STATUS_KEYS = {
+  created: true,
+  pending: true,
+  held: true,
+  released: true,
+  refund_pending: true,
+  refunded: true,
+  expired: true,
+  cancelled: true,
+  scheduled: true,
+  blocked: true,
+  processing: true,
+  paid: true,
+  failed: true,
+  approved: true,
+  rejected: true,
+  replaced: true,
+  open: true,
+  settled: true,
+  waived: true,
+  awaiting_approval: true,
+  completed: true,
+  to_decide: true,
+  waiting: true,
+  resolved: true,
+  succeeded: true,
+} as const;
 
 interface FinanceListPageProps<T> {
   title: string;
@@ -52,6 +81,7 @@ export function FinanceListPage<T>({
   actions,
   children,
 }: FinanceListPageProps<T>) {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState(defaultStatus);
   const [search, setSearch] = useState('');
@@ -94,7 +124,7 @@ export function FinanceListPage<T>({
           )}
           {statuses && (
             <select
-              aria-label="Status"
+              aria-label={t('finance.common.statusAria')}
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
@@ -102,10 +132,12 @@ export function FinanceListPage<T>({
               }}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all"
             >
-              <option value="">All statuses</option>
+              <option value="">{t('finance.common.allStatuses')}</option>
               {statuses.map((value) => (
                 <option key={value} value={value}>
-                  {humanize(value)}
+                  {value in STATUS_KEYS
+                    ? t(`finance.statuses.${value as keyof typeof STATUS_KEYS}`)
+                    : humanize(value)}
                 </option>
               ))}
             </select>
@@ -119,12 +151,12 @@ export function FinanceListPage<T>({
         keyExtractor={rowKey}
         onRowClick={setSelected}
         isLoading={isLoading}
-        loadingMessage={`Loading ${itemName}...`}
+        loadingMessage={t('finance.common.loadingItems', { items: itemName })}
         isError={isError}
         errorMessage={error?.message}
         onRetry={() => refetch()}
-        emptyTitle={`No ${itemName} found`}
-        emptyMessage="Nothing matches these filters."
+        emptyTitle={t('finance.common.emptyTitle', { items: itemName })}
+        emptyMessage={t('finance.common.emptyMessage')}
         pagination={{
           currentPage: page,
           pageSize: PAGE_SIZE,

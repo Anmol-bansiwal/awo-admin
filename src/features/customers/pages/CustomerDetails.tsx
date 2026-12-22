@@ -11,9 +11,11 @@ import { CustomerDetailsView } from '../components/CustomerDetailsView';
 import { CustomerConfirmModal } from '../components/CustomerConfirmModal';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import { useTranslation } from '../../../i18n';
 
 /** Route page (`/customers/:id`) displaying a single customer's profile and status confirmation modal. */
 export const CustomerDetails: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -49,19 +51,22 @@ export const CustomerDetails: React.FC = () => {
     if (!selectedCustomer) return;
 
     try {
-      const displayName = selectedCustomer.full_name || selectedCustomer.phone || 'Customer';
+      const displayName =
+        selectedCustomer.full_name ||
+        selectedCustomer.phone ||
+        t('customers.details.customerFallback');
       if (modalAction === 'suspend') {
         await suspendMutation.mutateAsync(selectedCustomer.id);
-        showToast('success', `Customer "${displayName}" has been suspended.`);
+        showToast('success', t('customers.list.suspendedToast', { name: displayName }));
       } else {
         await reactivateMutation.mutateAsync(selectedCustomer.id);
-        showToast('success', `Customer "${displayName}" has been reactivated.`);
+        showToast('success', t('customers.list.reactivatedToast', { name: displayName }));
       }
       setIsModalOpen(false);
       setSelectedCustomer(null);
     } catch (err: unknown) {
       console.error('Failed action:', err);
-      showToast('error', 'Failed to update customer status. Please try again.');
+      showToast('error', t('customers.list.statusUpdateError'));
     }
   };
 
@@ -70,7 +75,7 @@ export const CustomerDetails: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-20 flex flex-col items-center justify-center">
-        <AwoLoader size="sm" message="Loading customer details..." />
+        <AwoLoader size="sm" message={t('customers.details.loading')} />
       </div>
     );
   }
@@ -81,10 +86,10 @@ export const CustomerDetails: React.FC = () => {
         <AlertCircle className="w-10 h-10 text-rose-500" />
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            {isError ? 'Unable to Load Customer' : 'Customer Not Found'}
+            {isError ? t('customers.details.unableToLoad') : t('customers.details.notFound')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            The requested customer profile could not be retrieved right now.
+            {t('customers.details.fetchError')}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -95,7 +100,7 @@ export const CustomerDetails: React.FC = () => {
               className="inline-flex items-center space-x-2 px-4 py-2 bg-[#38B449] hover:opacity-95 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
+              <span>{t('common.retry')}</span>
             </button>
           )}
           <button
@@ -104,7 +109,7 @@ export const CustomerDetails: React.FC = () => {
             className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Customer List</span>
+            <span>{t('customers.details.backToList')}</span>
           </button>
         </div>
       </div>

@@ -17,6 +17,7 @@ import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 import type {
   CatalogChangeEntity,
   CatalogPackage,
@@ -28,6 +29,7 @@ import {
   useCreateCatalogPackageMutation,
   useUpdateCatalogPackageMutation,
 } from '../hooks/useCatalogue';
+import { useAdminSettingsQuery } from '../../settings/hooks/useSettings';
 
 interface PackagesTabProps {
   categoryId: string;
@@ -39,13 +41,11 @@ interface PackagesTabProps {
 
 const SIZE_ORDER: PackageSize[] = ['short', 'standard', 'extended'];
 
-const SIZE_LABELS: Record<PackageSize, string> = {
-  short: 'Short',
-  standard: 'Standard',
-  extended: 'Extended',
+const SIZE_LABEL_KEYS: Record<PackageSize, TranslationKey> = {
+  short: 'catalogue.sizes.short',
+  standard: 'catalogue.sizes.standard',
+  extended: 'catalogue.sizes.extended',
 };
-
-const FLOOR_TOOLTIP = 'The lowest price allowed for this package. No range can go below it.';
 
 interface PackageFormState {
   size: PackageSize;
@@ -75,53 +75,61 @@ const DEFAULT_CREATE_FORM: PackageFormState = {
   is_active: true,
 };
 
-function formatPrice(amount: number): string {
-  return `${amount.toLocaleString('en-US')} F`;
+function formatPrice(amount: number, lang: string): string {
+  return `${amount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} F`;
 }
 
-function validateNumericInputs(form: PackageFormState): string | null {
+function validateNumericInputs(
+  form: PackageFormState,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string
+): string | null {
   const fields: [string, string][] = [
-    ['Duration', form.duration_minutes],
-    ['Floor price', form.floor_price],
-    ['Verified min', form.verified_min],
-    ['Verified recommended', form.recommended_verified],
-    ['Verified max', form.verified_max],
-    ['Confirmed recommended', form.recommended_confirmed],
-    ['Confirmed max', form.confirmed_max],
-    ['Expert recommended', form.recommended_expert],
-    ['Expert max', form.expert_max],
+    [t('catalogue.packages.validation.durationLabel'), form.duration_minutes],
+    [t('catalogue.packages.validation.floorPriceLabel'), form.floor_price],
+    [t('catalogue.packages.validation.verifiedMinLabel'), form.verified_min],
+    [t('catalogue.packages.validation.verifiedRecLabel'), form.recommended_verified],
+    [t('catalogue.packages.validation.verifiedMaxLabel'), form.verified_max],
+    [t('catalogue.packages.validation.confirmedRecLabel'), form.recommended_confirmed],
+    [t('catalogue.packages.validation.confirmedMaxLabel'), form.confirmed_max],
+    [t('catalogue.packages.validation.expertRecLabel'), form.recommended_expert],
+    [t('catalogue.packages.validation.expertMaxLabel'), form.expert_max],
   ];
 
   for (const [label, raw] of fields) {
     const trimmed = raw.trim();
-    if (!trimmed) return `${label} is required.`;
+    if (!trimmed) return t('catalogue.packages.validation.required', { label });
     const num = Number(trimmed);
-    if (!Number.isFinite(num)) return `${label} must be a valid number.`;
+    if (!Number.isFinite(num)) return t('catalogue.packages.validation.invalidNumber', { label });
   }
   return null;
 }
 
-const FloorInfoBadge: React.FC = () => (
-  <span className="relative inline-flex items-center group/info align-middle">
-    <button
-      type="button"
-      tabIndex={0}
-      aria-label={FLOOR_TOOLTIP}
-      title={FLOOR_TOOLTIP}
-      className="inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:text-[#38B449] cursor-help"
-    >
-      <Info className="w-3.5 h-3.5" />
-    </button>
-    <span
-      role="tooltip"
-      className="pointer-events-none opacity-0 group-hover/info:opacity-100 group-focus-within/info:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-56 px-2.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium leading-snug shadow-lg border border-slate-700 z-30 text-center"
-    >
-      {FLOOR_TOOLTIP}
+const FloorInfoBadge: React.FC = () => {
+  const { t } = useTranslation();
+  const tooltip = t('catalogue.packages.floorTooltip');
+  return (
+    <span className="relative inline-flex items-center group/info align-middle">
+      <button
+        type="button"
+        tabIndex={0}
+        aria-label={tooltip}
+        title={tooltip}
+        className="inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus:text-[#38B449] cursor-help"
+      >
+        <Info className="w-3.5 h-3.5" />
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none opacity-0 group-hover/info:opacity-100 group-focus-within/info:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-56 px-2.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium leading-snug shadow-lg border border-slate-700 z-30 text-center"
+      >
+        {tooltip}
+      </span>
     </span>
-  </span>
-);
+  );
+};
 
 const PriceBandBar: React.FC<{ pkg: CatalogPackage }> = ({ pkg }) => {
+  const { t, lang } = useTranslation();
   const minBound = pkg.floor_price;
   const maxBound = Math.max(pkg.expert_max, minBound + 100);
   const totalSpan = Math.max(1, maxBound - minBound);
@@ -133,67 +141,95 @@ const PriceBandBar: React.FC<{ pkg: CatalogPackage }> = ({ pkg }) => {
   const confirmedWidth = Math.max(0, pct(pkg.confirmed_max) - pct(pkg.verified_max));
   const expertWidth = Math.max(0, pct(pkg.expert_max) - pct(pkg.confirmed_max));
 
+  const verifiedLabel = t('providers.levels.verified');
+  const confirmedLabel = t('providers.levels.confirmed');
+  const expertLabel = t('providers.levels.expert');
+
   return (
     <div className="mb-3 pt-1 space-y-1.5">
       <div className="relative h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-visible flex">
         {floorGapWidth > 0 && (
           <div
             style={{ width: `${floorGapWidth}%` }}
-            title={`Floor buffer: ${formatPrice(pkg.floor_price)} – ${formatPrice(pkg.verified_min)}`}
+            title={t('catalogue.packages.floorBufferTooltip', {
+              min: formatPrice(pkg.floor_price, lang),
+              max: formatPrice(pkg.verified_min, lang),
+            })}
             className="h-full bg-slate-200/80 dark:bg-slate-700/70 rounded-l-full"
           />
         )}
         <div
           style={{ width: `${verifiedWidth}%` }}
-          title={`Verified: ${formatPrice(pkg.verified_min)} – ${formatPrice(pkg.verified_max)}`}
+          title={t('catalogue.packages.levelRangeTooltip', {
+            level: verifiedLabel,
+            min: formatPrice(pkg.verified_min, lang),
+            max: formatPrice(pkg.verified_max, lang),
+          })}
           className={`h-full bg-sky-400/90 dark:bg-sky-500/85 ${
             floorGapWidth === 0 ? 'rounded-l-full' : ''
           }`}
         />
         <div
           style={{ width: `${confirmedWidth}%` }}
-          title={`Confirmed: ${formatPrice(pkg.verified_max)} – ${formatPrice(pkg.confirmed_max)}`}
+          title={t('catalogue.packages.levelRangeTooltip', {
+            level: confirmedLabel,
+            min: formatPrice(pkg.verified_max, lang),
+            max: formatPrice(pkg.confirmed_max, lang),
+          })}
           className="h-full bg-indigo-400/90 dark:bg-indigo-500/85"
         />
         <div
           style={{ width: `${expertWidth}%` }}
-          title={`Expert: ${formatPrice(pkg.confirmed_max)} – ${formatPrice(pkg.expert_max)}`}
+          title={t('catalogue.packages.levelRangeTooltip', {
+            level: expertLabel,
+            min: formatPrice(pkg.confirmed_max, lang),
+            max: formatPrice(pkg.expert_max, lang),
+          })}
           className="h-full bg-purple-400/90 dark:bg-purple-500/85 rounded-r-full"
         />
 
         {/* Recommended Price Markers */}
         <span
           style={{ left: `${pct(pkg.recommended_verified)}%` }}
-          title={`Verified recommended: ${formatPrice(pkg.recommended_verified)}`}
+          title={t('catalogue.packages.recommendedTooltip', {
+            level: verifiedLabel,
+            price: formatPrice(pkg.recommended_verified, lang),
+          })}
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-sky-600 shadow-xs"
         />
         <span
           style={{ left: `${pct(pkg.recommended_confirmed)}%` }}
-          title={`Confirmed recommended: ${formatPrice(pkg.recommended_confirmed)}`}
+          title={t('catalogue.packages.recommendedTooltip', {
+            level: confirmedLabel,
+            price: formatPrice(pkg.recommended_confirmed, lang),
+          })}
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-indigo-600 shadow-xs"
         />
         <span
           style={{ left: `${pct(pkg.recommended_expert)}%` }}
-          title={`Expert recommended: ${formatPrice(pkg.recommended_expert)}`}
+          title={t('catalogue.packages.recommendedTooltip', {
+            level: expertLabel,
+            price: formatPrice(pkg.recommended_expert, lang),
+          })}
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white dark:bg-slate-900 border-2 border-purple-600 shadow-xs"
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
-        <span>Floor {formatPrice(pkg.floor_price)}</span>
+        <span>{t('catalogue.packages.floorLabel', { price: formatPrice(pkg.floor_price, lang) })}</span>
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-sky-500" /> Verified
+            <span className="w-2 h-2 rounded-full bg-sky-500" /> {verifiedLabel}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-indigo-500" /> Confirmed
+            <span className="w-2 h-2 rounded-full bg-indigo-500" /> {confirmedLabel}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-purple-500" /> Expert
+            <span className="w-2 h-2 rounded-full bg-purple-500" /> {expertLabel}
           </span>
-          <span className="hidden sm:inline">• Dots = Recommended</span>
+          <span className="hidden sm:inline">{t('catalogue.packages.dotsRecommended')}</span>
         </div>
-        <span>Max {formatPrice(pkg.expert_max)}</span>
+        <span>{t('catalogue.packages.maxLabel', { price: formatPrice(pkg.expert_max, lang) })}</span>
       </div>
     </div>
   );
@@ -210,6 +246,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
   onOpenHistory,
   onToast,
 }) => {
+  const { t, lang } = useTranslation();
   const { data: packages = [], isLoading, isError, error, refetch } = useCatalogPackagesQuery(
     { categoryId, isActive: isActiveFilter },
     Boolean(categoryId)
@@ -219,6 +256,9 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
     { categoryId },
     Boolean(categoryId)
   );
+  const { data: adminSettings = [] } = useAdminSettingsQuery();
+  const minPackagePrice =
+    adminSettings.find((s) => s.key === 'pricing.min_package_price')?.value ?? 5000;
 
   const createMutation = useCreateCatalogPackageMutation();
   const updateMutation = useUpdateCatalogPackageMutation();
@@ -261,7 +301,11 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
   const openCreateModal = () => {
     const firstMissing = missingSizes[0] ?? 'short';
     setEditingPkg(null);
-    setForm({ ...DEFAULT_CREATE_FORM, size: firstMissing });
+    setForm({
+      ...DEFAULT_CREATE_FORM,
+      size: firstMissing,
+      floor_price: String(minPackagePrice),
+    });
     setModalError(null);
     setModalMode('create');
   };
@@ -303,13 +347,15 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
       });
       onToast(
         'success',
-        `${SIZE_LABELS[pkg.size]} package ${nextActive ? 'activated' : 'deactivated'}.`
+        t(nextActive ? 'catalogue.packages.activatedToast' : 'catalogue.packages.deactivatedToast', {
+          size: t(SIZE_LABEL_KEYS[pkg.size]),
+        })
       );
     } catch (err) {
       if (err instanceof ApiError && err.status < 500 && err.message) {
         onToast('error', err.message);
       } else {
-        onToast('error', 'Unable to update package status right now.');
+        onToast('error', t('catalogue.packages.statusUpdateFailed'));
       }
     } finally {
       setTogglingId(null);
@@ -386,16 +432,16 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
           'error',
           err instanceof ApiError && err.message
             ? err.message
-            : 'Package or trade could not be found. Refreshing list.'
+            : t('catalogue.packages.notFoundRefresh')
         );
         void refetch();
       } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setModalError('You do not have permission to modify catalogue packages.');
+        setModalError(t('catalogue.packages.permissionDeniedModify'));
       } else if (err instanceof ApiError && err.status < 500 && err.message) {
         // Show the API validation/rule message directly (e.g. invalid_package_prices naming the rule)
         setModalError(err.message);
       } else {
-        setModalError('Unable to save package right now. Please try again.');
+        setModalError(t('catalogue.packages.saveFailed'));
       }
       return;
     } finally {
@@ -403,17 +449,20 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
       setPendingModalSubmit(false);
     }
 
-    const actionVerb = modalMode === 'create' ? 'created' : 'updated';
+    const toastKey =
+      modalMode === 'create'
+        ? 'catalogue.packages.createdToast'
+        : 'catalogue.packages.updatedToast';
     setModalMode(null);
     setEditingPkg(null);
-    onToast('success', `${SIZE_LABELS[form.size]} package ${actionVerb}.`);
+    onToast('success', t(toastKey, { size: t(SIZE_LABEL_KEYS[form.size]) }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalMode || submittingRef.current) return;
 
-    const numericCheck = validateNumericInputs(form);
+    const numericCheck = validateNumericInputs(form, t);
     if (numericCheck) {
       setModalError(numericCheck);
       return;
@@ -430,7 +479,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
   if (isLoading) {
     return (
       <div className="py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-center">
-        <AwoLoader size="sm" message="Loading packages and price ranges..." />
+        <AwoLoader size="sm" message={t('catalogue.packages.loading')} />
       </div>
     );
   }
@@ -439,11 +488,13 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
     return (
       <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center space-y-3">
         <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Unable to Load Packages</h3>
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          {t('catalogue.packages.unableToLoad')}
+        </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {error instanceof ApiError && (error.status === 401 || error.status === 403)
-            ? 'You do not have permission to view catalogue packages.'
-            : 'Could not retrieve packages right now. Please try again.'}
+            ? t('catalogue.packages.permissionDeniedView')
+            : t('catalogue.packages.loadFailed')}
         </p>
         <button
           type="button"
@@ -451,7 +502,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-gradient text-white text-xs font-bold rounded-xl cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Retry</span>
+          <span>{t('common.retry')}</span>
         </button>
       </div>
     );
@@ -463,10 +514,12 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            {categoryName ? `${categoryName}: packages` : 'Packages'}
+            {categoryName
+              ? t('catalogue.packages.heading', { trade: categoryName })
+              : t('catalogue.packages.defaultHeading')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            All prices are in CFA francs (F) in steps of 100 F. Level price bands connect without gaps.
+            {t('catalogue.packages.subtitle')}
           </p>
         </div>
         {missingSizes.length > 0 && (
@@ -476,7 +529,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Package</span>
+            <span>{t('catalogue.packages.addPackage')}</span>
           </button>
         )}
       </div>
@@ -485,17 +538,21 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
         <div className="py-12 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2.5">
           <Layers className="w-8 h-8 text-slate-400 mx-auto" />
           <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-            No packages found for {categoryName || 'this trade'}
+            {t('catalogue.packages.emptyTitle', {
+              trade: categoryName || t('catalogue.packages.thisTrade'),
+            })}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isActiveFilter !== undefined
-              ? 'Try switching the status filter or create a new package size.'
-              : 'Configure Short, Standard, or Extended pricing packages for this trade.'}
+              ? t('catalogue.packages.emptyFilterHint')
+              : t('catalogue.packages.emptyDefaultHint')}
           </p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {sortedPackages.map((pkg) => (
+          {sortedPackages.map((pkg) => {
+            const sizeLabel = t(SIZE_LABEL_KEYS[pkg.size]);
+            return (
             <motion.div
               key={pkg.id}
               initial={{ opacity: 0, y: 8 }}
@@ -512,10 +569,10 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {SIZE_LABELS[pkg.size]}
+                      {sizeLabel}
                     </h4>
                     <StatusBadge
-                      label={pkg.is_active ? 'Active' : 'Inactive'}
+                      label={pkg.is_active ? t('common.active') : t('common.inactive')}
                       variant={pkg.is_active ? 'success' : 'neutral'}
                       dot
                       shape="pill"
@@ -525,11 +582,15 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                   <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     <span className="inline-flex items-center gap-1 font-medium">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {pkg.duration_minutes} min
+                      {t('catalogue.packages.minutesUnit', { min: pkg.duration_minutes })}
                     </span>
                     <span>•</span>
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <span>Floor: {formatPrice(pkg.floor_price)}</span>
+                      <span>
+                        {t('catalogue.packages.floorColon', {
+                          price: formatPrice(pkg.floor_price, lang),
+                        })}
+                      </span>
                       <FloorInfoBadge />
                     </span>
                   </div>
@@ -542,7 +603,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                     disabled={togglingId === pkg.id}
                     role="switch"
                     aria-checked={pkg.is_active}
-                    aria-label={`Toggle ${SIZE_LABELS[pkg.size]} package active`}
+                    aria-label={t('catalogue.packages.toggleAria', { size: sizeLabel })}
                     className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
                       pkg.is_active ? 'bg-[#38B449]' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
@@ -556,8 +617,8 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenHistory('package', pkg.id)}
-                    title="View package change history"
-                    aria-label="View package history"
+                    title={t('catalogue.packages.viewHistoryTitle')}
+                    aria-label={t('catalogue.packages.viewHistoryAria')}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer"
                   >
                     <History className="w-4 h-4" />
@@ -568,7 +629,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                   >
                     <Pencil className="w-3 h-3" />
-                    <span>Edit</span>
+                    <span>{t('common.edit')}</span>
                   </button>
                 </div>
               </div>
@@ -580,53 +641,53 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        <th className="py-2 pr-4 w-36">Level</th>
-                        <th className="py-2 px-4 text-right">Min</th>
-                        <th className="py-2 px-4 text-right">Recommended</th>
-                        <th className="py-2 pl-4 text-right">Max</th>
+                        <th className="py-2 pr-4 w-36">{t('catalogue.packages.levelColumn')}</th>
+                        <th className="py-2 px-4 text-right">{t('catalogue.packages.minColumn')}</th>
+                        <th className="py-2 px-4 text-right">{t('catalogue.packages.recommendedColumn')}</th>
+                        <th className="py-2 pl-4 text-right">{t('catalogue.packages.maxColumn')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
                       <tr>
                         <td className="py-2.5 pr-4 font-semibold text-sky-700 dark:text-sky-300">
-                          Verified
+                          {t('providers.levels.verified')}
                         </td>
                         <td className="py-2.5 px-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.verified_min)}
+                          {formatPrice(pkg.verified_min, lang)}
                         </td>
                         <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
-                          {formatPrice(pkg.recommended_verified)}
+                          {formatPrice(pkg.recommended_verified, lang)}
                         </td>
                         <td className="py-2.5 pl-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.verified_max)}
+                          {formatPrice(pkg.verified_max, lang)}
                         </td>
                       </tr>
                       <tr>
                         <td className="py-2.5 pr-4 font-semibold text-indigo-700 dark:text-indigo-300">
-                          Confirmed
+                          {t('providers.levels.confirmed')}
                         </td>
                         <td className="py-2.5 px-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.verified_max)}
+                          {formatPrice(pkg.verified_max, lang)}
                         </td>
                         <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
-                          {formatPrice(pkg.recommended_confirmed)}
+                          {formatPrice(pkg.recommended_confirmed, lang)}
                         </td>
                         <td className="py-2.5 pl-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.confirmed_max)}
+                          {formatPrice(pkg.confirmed_max, lang)}
                         </td>
                       </tr>
                       <tr>
                         <td className="py-2.5 pr-4 font-semibold text-purple-700 dark:text-purple-300">
-                          Expert
+                          {t('providers.levels.expert')}
                         </td>
                         <td className="py-2.5 px-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.confirmed_max)}
+                          {formatPrice(pkg.confirmed_max, lang)}
                         </td>
                         <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
-                          {formatPrice(pkg.recommended_expert)}
+                          {formatPrice(pkg.recommended_expert, lang)}
                         </td>
                         <td className="py-2.5 pl-4 text-right text-slate-600 dark:text-slate-300">
-                          {formatPrice(pkg.expert_max)}
+                          {formatPrice(pkg.expert_max, lang)}
                         </td>
                       </tr>
                     </tbody>
@@ -634,7 +695,8 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                 </div>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -642,17 +704,22 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
       <ConfirmModal
         isOpen={Boolean(deactivateTarget)}
         title={
-          deactivateTarget ? `Deactivate ${SIZE_LABELS[deactivateTarget.size]} package?` : ''
+          deactivateTarget
+            ? t('catalogue.packages.deactivateTitle', {
+                size: t(SIZE_LABEL_KEYS[deactivateTarget.size]),
+              })
+            : ''
         }
         description={
           deactivateTarget
-            ? `Clients won't be able to book ${SIZE_LABELS[deactivateTarget.size]} for ${
-                categoryName || 'this trade'
-              }. Services that use it can only be booked in their other sizes. Continue?`
+            ? t('catalogue.packages.deactivateDesc', {
+                size: t(SIZE_LABEL_KEYS[deactivateTarget.size]),
+                trade: categoryName || t('catalogue.packages.thisTrade'),
+              })
             : ''
         }
-        confirmText="Deactivate"
-        cancelText="Keep Active"
+        confirmText={t('catalogue.packages.deactivateConfirm')}
+        cancelText={t('catalogue.packages.keepActive')}
         variant="warning"
         isLoading={Boolean(togglingId)}
         onClose={() => {
@@ -669,12 +736,15 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
       <ConfirmModal
         isOpen={pendingModalSubmit}
         zIndex="z-70"
-        title={`Deactivate ${SIZE_LABELS[form.size]} package?`}
-        description={`Clients won't be able to book ${SIZE_LABELS[form.size]} for ${
-          categoryName || 'this trade'
-        }. Services that use it can only be booked in their other sizes. Continue?`}
-        confirmText="Save & Deactivate"
-        cancelText="Back"
+        title={t('catalogue.packages.deactivateTitle', {
+          size: t(SIZE_LABEL_KEYS[form.size]),
+        })}
+        description={t('catalogue.packages.deactivateDesc', {
+          size: t(SIZE_LABEL_KEYS[form.size]),
+          trade: categoryName || t('catalogue.packages.thisTrade'),
+        })}
+        confirmText={t('catalogue.packages.saveAndDeactivate')}
+        cancelText={t('common.back')}
         variant="warning"
         isLoading={isSubmitting}
         onClose={() => {
@@ -714,13 +784,18 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                       {modalMode === 'create'
-                        ? `Add Package${categoryName ? ` (${categoryName})` : ''}`
-                        : `Edit ${SIZE_LABELS[form.size]} Package${
-                            categoryName ? ` · ${categoryName}` : ''
-                          }`}
+                        ? t('catalogue.packages.addPackageTitle', {
+                            tradeSuffix: categoryName ? ` (${categoryName})` : '',
+                          })
+                        : t('catalogue.packages.editPackageTitle', {
+                            size: t(SIZE_LABEL_KEYS[form.size]),
+                            tradeSuffix: categoryName ? ` · ${categoryName}` : '',
+                          })}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      Whole CFA francs (F) in steps of 100 · Floor minimum 5,000 F
+                      {t('catalogue.packages.modalSubtitle', {
+                        minPrice: formatPrice(minPackagePrice, lang),
+                      })}
                     </p>
                   </div>
                 </div>
@@ -730,7 +805,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                   onClick={closeModal}
                   disabled={isSubmitting}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-                  aria-label="Close modal"
+                  aria-label={t('catalogue.packages.closeModalAria')}
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
@@ -750,7 +825,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       htmlFor="pkg-size"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Size
+                      {t('catalogue.packages.sizeField')}
                     </label>
                     {modalMode === 'create' ? (
                       <select
@@ -764,13 +839,13 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       >
                         {missingSizes.map((s) => (
                           <option key={s} value={s}>
-                            {SIZE_LABELS[s]}
+                            {t(SIZE_LABEL_KEYS[s])}
                           </option>
                         ))}
                       </select>
                     ) : (
                       <div className="px-3 py-2 text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
-                        {SIZE_LABELS[form.size]}
+                        {t(SIZE_LABEL_KEYS[form.size])}
                       </div>
                     )}
                   </div>
@@ -780,7 +855,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       htmlFor="pkg-duration"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Duration (min) <span className="text-rose-500">*</span>
+                      {t('catalogue.packages.durationField')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       id="pkg-duration"
@@ -804,14 +879,14 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                         htmlFor="pkg-floor"
                         className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                       >
-                        Floor price (F) <span className="text-rose-500">*</span>
+                        {t('catalogue.packages.floorField')} <span className="text-rose-500">*</span>
                       </label>
                       <FloorInfoBadge />
                     </div>
                     <input
                       id="pkg-floor"
                       type="number"
-                      min={5000}
+                      min={minPackagePrice}
                       step={100}
                       disabled={isSubmitting}
                       value={form.floor_price}
@@ -827,17 +902,19 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                 {/* 3-level Price Grid */}
                 <div className="space-y-3">
                   <div className="grid grid-cols-4 gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">
-                    <span>Level</span>
-                    <span>Min (F)</span>
-                    <span>Recommended (F)</span>
-                    <span>Max (F)</span>
+                    <span>{t('catalogue.packages.levelColumn')}</span>
+                    <span>{t('catalogue.packages.minFHeader')}</span>
+                    <span>{t('catalogue.packages.recommendedFHeader')}</span>
+                    <span>{t('catalogue.packages.maxFHeader')}</span>
                   </div>
 
                   {/* Verified */}
                   <div className="grid grid-cols-4 gap-3 items-center p-3 rounded-xl bg-sky-50/40 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/40">
-                    <span className="text-xs font-bold text-sky-700 dark:text-sky-300">Verified</span>
+                    <span className="text-xs font-bold text-sky-700 dark:text-sky-300">
+                      {t('providers.levels.verified')}
+                    </span>
                     <input
-                      aria-label="Verified min price"
+                      aria-label={t('catalogue.packages.validation.verifiedMinPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -849,7 +926,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums"
                     />
                     <input
-                      aria-label="Verified recommended price"
+                      aria-label={t('catalogue.packages.validation.verifiedRecPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -861,7 +938,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums"
                     />
                     <input
-                      aria-label="Verified max price"
+                      aria-label={t('catalogue.packages.validation.verifiedMaxPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -876,15 +953,17 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
 
                   {/* Confirmed */}
                   <div className="grid grid-cols-4 gap-3 items-center p-3 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-800/40">
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300">Confirmed</span>
+                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                      {t('providers.levels.confirmed')}
+                    </span>
                     <div
                       className="px-2.5 py-1.5 text-sm rounded-lg border border-slate-200/70 dark:border-slate-700/60 bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 tabular-nums"
-                      title="Matches Verified max"
+                      title={t('catalogue.packages.matchesVerifiedMax')}
                     >
                       {form.verified_max || '—'}
                     </div>
                     <input
-                      aria-label="Confirmed recommended price"
+                      aria-label={t('catalogue.packages.validation.confirmedRecPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -896,7 +975,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums"
                     />
                     <input
-                      aria-label="Confirmed max price"
+                      aria-label={t('catalogue.packages.validation.confirmedMaxPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -911,15 +990,17 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
 
                   {/* Expert */}
                   <div className="grid grid-cols-4 gap-3 items-center p-3 rounded-xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200/70 dark:border-purple-800/40">
-                    <span className="text-xs font-bold text-purple-700 dark:text-purple-300">Expert</span>
+                    <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
+                      {t('providers.levels.expert')}
+                    </span>
                     <div
                       className="px-2.5 py-1.5 text-sm rounded-lg border border-slate-200/70 dark:border-slate-700/60 bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 tabular-nums"
-                      title="Matches Confirmed max"
+                      title={t('catalogue.packages.matchesConfirmedMax')}
                     >
                       {form.confirmed_max || '—'}
                     </div>
                     <input
-                      aria-label="Expert recommended price"
+                      aria-label={t('catalogue.packages.validation.expertRecPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -931,7 +1012,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                       className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums"
                     />
                     <input
-                      aria-label="Expert max price"
+                      aria-label={t('catalogue.packages.validation.expertMaxPriceAria')}
                       type="number"
                       step={100}
                       disabled={isSubmitting}
@@ -953,7 +1034,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                     onChange={(e) => setForm((prev) => ({ ...prev, is_active: e.target.checked }))}
                     className="h-4 w-4 rounded border-slate-300 text-[#38B449] focus:ring-[#38B449]"
                   />
-                  <span>Active (visible to clients and Talents for new bookings)</span>
+                  <span>{t('catalogue.packages.activeCheckbox')}</span>
                 </label>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
@@ -963,7 +1044,7 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                     onClick={closeModal}
                     className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -975,7 +1056,11 @@ export const PackagesTab: React.FC<PackagesTabProps> = ({
                     ) : (
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     )}
-                    <span>{modalMode === 'create' ? 'Create Package' : 'Save Package'}</span>
+                    <span>
+                      {modalMode === 'create'
+                        ? t('catalogue.packages.createButton')
+                        : t('catalogue.packages.saveButton')}
+                    </span>
                   </button>
                 </div>
               </form>

@@ -20,6 +20,7 @@ import { CatalogHistoryTab } from '../components/CatalogHistoryTab';
 import { OptionsTab } from '../components/OptionsTab';
 import { PackagesTab } from '../components/PackagesTab';
 import { ServicesTab } from '../components/ServicesTab';
+import { useTranslation } from '../../../i18n';
 
 type CatalogueTabKey = 'packages' | 'services' | 'options' | 'history';
 type ActiveStatusFilter = 'all' | 'active' | 'inactive';
@@ -31,6 +32,7 @@ type ActiveStatusFilter = 'all' | 'active' | 'inactive';
 export const Catalogue: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
 
   const {
     data: categories = [],
@@ -92,37 +94,27 @@ export const Catalogue: React.FC = () => {
       <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
 
       {/* Top Trade Picker & Tabs Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#38B449] shrink-0" />
-              <span>Service Catalogue &amp; Pricing</span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Manage trade package price bands (Verified, Confirmed, Expert), services, options, and edit history.
-            </p>
-          </div>
-
           {/* Trade Selector */}
           <div className="flex flex-wrap items-center gap-2.5">
             {activeTab !== 'history' && (
               <>
                 <div className="relative min-w-[220px] sm:min-w-[260px]">
                   <select
-                    aria-label="Select trade"
+                    aria-label={t('catalogue.selectTradeAria')}
                     disabled={isCategoriesLoading || categories.length === 0}
                     value={effectiveCategoryId}
                     onChange={(e) => handleCategoryChange(e.target.value)}
                     className="w-full appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl py-2.5 pl-3.5 pr-9 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449] cursor-pointer disabled:opacity-60"
                   >
                     {categories.length === 0 ? (
-                      <option value="">No trades available</option>
+                      <option value="">{t('catalogue.noTrades')}</option>
                     ) : (
                       categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
                           {cat.name}
-                          {!cat.is_active ? ' (Inactive)' : ''}
+                          {!cat.is_active ? ` (${t('catalogue.inactiveTag')})` : ''}
                         </option>
                       ))
                     )}
@@ -132,7 +124,7 @@ export const Catalogue: React.FC = () => {
 
                 {selectedCategory && (
                   <StatusBadge
-                    label={selectedCategory.is_active ? 'Trade Active' : 'Trade Off'}
+                    label={selectedCategory.is_active ? t('catalogue.tradeActive') : t('catalogue.tradeOff')}
                     variant={selectedCategory.is_active ? 'success' : 'neutral'}
                     dot
                     shape="pill"
@@ -147,7 +139,7 @@ export const Catalogue: React.FC = () => {
               onClick={() => navigate('/service-categories')}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
             >
-              <span>Manage Trades</span>
+              <span>{t('catalogue.manageTrades')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -160,22 +152,22 @@ export const Catalogue: React.FC = () => {
               [
                 {
                   key: 'packages',
-                  label: 'Packages & Prices',
+                  label: t('catalogue.tabs.packages'),
                   icon: <Layers className="w-3.5 h-3.5" />,
                 },
                 {
                   key: 'services',
-                  label: 'Services',
+                  label: t('catalogue.tabs.services'),
                   icon: <Wrench className="w-3.5 h-3.5" />,
                 },
                 {
                   key: 'options',
-                  label: 'Options',
+                  label: t('catalogue.tabs.options'),
                   icon: <ListPlus className="w-3.5 h-3.5" />,
                 },
                 {
                   key: 'history',
-                  label: 'History',
+                  label: t('catalogue.tabs.history'),
                   icon: <History className="w-3.5 h-3.5" />,
                 },
               ] as { key: CatalogueTabKey; label: string; icon: React.ReactNode }[]
@@ -200,9 +192,9 @@ export const Catalogue: React.FC = () => {
             <div className="inline-flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 rounded-xl self-start sm:self-auto">
               {(
                 [
-                  { key: 'all', label: 'All' },
-                  { key: 'active', label: 'Active' },
-                  { key: 'inactive', label: 'Inactive' },
+                  { key: 'all', label: t('common.all') },
+                  { key: 'active', label: t('common.active') },
+                  { key: 'inactive', label: t('common.inactive') },
                 ] as { key: ActiveStatusFilter; label: string }[]
               ).map((f) => (
                 <button
@@ -233,16 +225,16 @@ export const Catalogue: React.FC = () => {
         />
       ) : isCategoriesLoading ? (
         <div className="py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-center">
-          <AwoLoader size="sm" message="Loading trades..." />
+          <AwoLoader size="sm" message={t('catalogue.loadingTrades')} />
         </div>
       ) : isCategoriesError ? (
         <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center space-y-3">
           <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Unable to Load Trades
+            {t('catalogue.unableToLoadTrades')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Could not load service categories right now.
+            {t('catalogue.loadTradesFailed')}
           </p>
           <button
             type="button"
@@ -250,15 +242,15 @@ export const Catalogue: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-gradient text-white text-xs font-bold rounded-xl cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Retry</span>
+            <span>{t('common.retry')}</span>
           </button>
         </div>
       ) : !effectiveCategoryId ? (
         <div className="p-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
           <BookOpen className="w-8 h-8 text-slate-400 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">No Trades Found</h3>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('catalogue.noTradesFound')}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Create or activate a trade in Service Categories first to configure its catalogue.
+            {t('catalogue.noTradesHint')}
           </p>
         </div>
       ) : activeTab === 'packages' ? (

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Provider } from '../providers.types';
 import { ConfirmModal } from '../../../components/ConfirmModal';
+import { useTranslation } from '../../../i18n';
 
 interface ProviderConfirmModalProps {
   isOpen: boolean;
@@ -20,26 +21,36 @@ export const ProviderConfirmModal: React.FC<ProviderConfirmModalProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   if (!provider) return null;
 
   const isSuspend = actionType === 'suspend';
-  const displayName = provider.full_name || provider.phone || 'this provider';
+  const displayName = provider.full_name || provider.phone || t('providers.confirm.thisProvider');
   const contactPart = provider.email ? ` (${provider.email})` : '';
 
   return (
     <ConfirmModal
       isOpen={isOpen}
-      title={isSuspend ? 'Suspend Provider Account?' : 'Reactivate Provider Account?'}
+      title={
+        isSuspend
+          ? t('providers.confirm.suspendTitle')
+          : t('providers.confirm.reactivateTitle')
+      }
       variant={isSuspend ? 'danger' : 'success'}
-      confirmText={isSuspend ? 'Suspend Provider' : 'Reactivate Provider'}
+      confirmText={
+        isSuspend
+          ? t('providers.confirm.suspendConfirm')
+          : t('providers.confirm.reactivateConfirm')
+      }
       isLoading={isLoading}
       onClose={onClose}
       onConfirm={onConfirm}
-      description={
+      description={t(
         isSuspend
-          ? `Are you sure you want to suspend ${displayName}'s account${contactPart}? They will be unable to accept job requests or access services until reactivated.`
-          : `Are you sure you want to reactivate ${displayName}'s account${contactPart}? Full provider account access will be restored.`
-      }
+          ? 'providers.confirm.suspendDesc'
+          : 'providers.confirm.reactivateDesc',
+        { name: displayName, contact: contactPart }
+      )}
     />
   );
 };

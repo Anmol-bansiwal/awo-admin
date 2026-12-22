@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, AlertCircle, Inbox } from 'lucide-react';
+import { useTranslation } from '../i18n';
 
 export interface ColumnDef<T> {
   key: string;
@@ -50,12 +51,12 @@ export function DataTable<T>({
   keyExtractor,
   onRowClick,
   isLoading = false,
-  loadingMessage = 'Loading data...',
+  loadingMessage,
   isError = false,
   errorMessage,
   onRetry,
-  emptyTitle = 'No data found',
-  emptyMessage = 'There are no records available to display.',
+  emptyTitle,
+  emptyMessage,
   emptyIcon,
   emptyAction,
   pagination,
@@ -65,11 +66,15 @@ export function DataTable<T>({
   tableClassName = '',
   maxHeight,
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
+  const effectiveLoadingMessage = loadingMessage ?? t('common.loading');
+  const effectiveEmptyTitle = emptyTitle ?? t('common.noResults');
+  const effectiveEmptyMessage = emptyMessage ?? t('common.noRecordsFound');
   const totalItems = pagination?.totalItems ?? data.length;
   const currentPage = pagination?.currentPage ?? 1;
   const pageSize = pagination?.pageSize ?? (data.length || 20);
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const itemName = pagination?.itemName || 'records';
+  const itemName = pagination?.itemName || t('common.records');
 
   return (
     <div
@@ -91,7 +96,7 @@ export function DataTable<T>({
       >
         {/* Loading Skeleton Rows */}
         {isLoading && (
-          <div aria-busy="true" aria-label={loadingMessage}>
+          <div aria-busy="true" aria-label={effectiveLoadingMessage}>
             <table className={`w-full text-left border-collapse min-w-full ${tableClassName}`}>
               <thead className="bg-slate-50/95 dark:bg-slate-800/95 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
@@ -136,7 +141,7 @@ export function DataTable<T>({
               </tbody>
             </table>
             <div className="px-4 py-2.5 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/60">
-              {loadingMessage}
+              {effectiveLoadingMessage}
             </div>
           </div>
         )}
@@ -147,9 +152,9 @@ export function DataTable<T>({
             <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-100 dark:border-rose-800/40">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Unable to load data</h3>
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">{t('common.unableToLoad')}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-              {errorMessage || 'An error occurred while fetching records from the server.'}
+              {errorMessage || t('common.unexpectedError')}
             </p>
             {onRetry && (
               <button
@@ -157,7 +162,7 @@ export function DataTable<T>({
                 onClick={onRetry}
                 className="px-4 py-2 bg-brand-gradient hover:opacity-95 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer shadow-xs"
               >
-                Try Again
+                {t('common.retry')}
               </button>
             )}
           </div>
@@ -170,9 +175,9 @@ export function DataTable<T>({
               {emptyIcon || <Inbox className="w-7 h-7" />}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">{emptyTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">{effectiveEmptyTitle}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
-                {emptyMessage}
+                {effectiveEmptyMessage}
               </p>
             </div>
             {emptyAction && <div className="pt-2">{emptyAction}</div>}
@@ -245,29 +250,16 @@ export function DataTable<T>({
         <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div>
             {totalItems <= pageSize && currentPage === 1 ? (
-              <>
-                Showing all{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {totalItems}
-                </span>{' '}
-                {itemName}
-              </>
+              <span>{t('common.showingAll', { count: totalItems, itemName })}</span>
             ) : (
-              <>
-                Showing{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}
-                </span>
-                {Math.min(totalItems, (currentPage - 1) * pageSize + 1) !== Math.min(totalItems, currentPage * pageSize) && (
-                  <>
-                    {' '}to{' '}
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {Math.min(totalItems, currentPage * pageSize)}
-                    </span>
-                  </>
-                )}{' '}
-                of <span className="font-bold text-slate-800 dark:text-slate-200">{totalItems}</span> {itemName}
-              </>
+              <span>
+                {t('common.showingRange', {
+                  start: Math.min(totalItems, (currentPage - 1) * pageSize + 1),
+                  end: Math.min(totalItems, currentPage * pageSize),
+                  total: totalItems,
+                  itemName,
+                })}
+              </span>
             )}
           </div>
 
@@ -282,7 +274,7 @@ export function DataTable<T>({
             </button>
 
             <span className="px-3 py-1 font-semibold text-slate-700 dark:text-slate-300">
-              Page {currentPage} of {totalPages}
+              {t('common.pageOf', { page: currentPage, totalPages })}
             </span>
 
             <button

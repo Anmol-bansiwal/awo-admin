@@ -13,6 +13,7 @@ import {
   getEffectiveProviderLevel,
   type Provider,
 } from '../providers.types';
+import { useTranslation } from '../../../i18n';
 
 export interface ProviderTableProps {
   providers: Provider[];
@@ -56,8 +57,8 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
   levelFilter = '',
   onLevelFilterChange,
   headerRightExtra,
-  searchPlaceholder = 'Search providers...',
-  emptyMessage = 'No providers found.',
+  searchPlaceholder,
+  emptyMessage,
   onUserClick,
   onOpenSuspendModal,
   onOpenReactivateModal,
@@ -66,12 +67,13 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
   onOpenClassificationModal,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
   const handleItemClick = onViewDetails || onUserClick;
 
   const columns: ColumnDef<Provider>[] = [
     {
       key: 'user',
-      header: 'User',
+      header: t('providers.list.columns.user'),
       render: (item) => {
         const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
           item.full_name || 'User'
@@ -84,7 +86,7 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = fallbackAvatar;
               }}
-              alt={item.full_name || 'User'}
+              alt={item.full_name || t('providers.list.columns.user')}
               className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-2 group-hover:ring-[#38B449]/40 dark:group-hover:ring-emerald-500/40 transition-all"
             />
             <div className="flex flex-col min-w-0">
@@ -101,26 +103,26 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('providers.list.columns.phone'),
       className: 'font-mono text-slate-600 dark:text-slate-400',
       render: (item) => item.phone || '—',
     },
    
     {
       key: 'account_status',
-      header: 'Account Status',
+      header: t('providers.list.columns.accountStatus'),
       render: (item) => <ProviderStatusBadge status={item.status} />,
     },
     {
       key: 'kyc_status',
-      header: 'KYC Status',
+      header: t('providers.list.columns.kycStatus'),
       render: (item) => (
         <ProviderKycStatusBadge kycStatus={item.kyc_status ?? item.provider?.kyc_status} />
       ),
     },
     {
       key: 'level',
-      header: 'Level',
+      header: t('providers.list.columns.level'),
       render: (item) => <ProviderLevelBadge level={getEffectiveProviderLevel(item)} />,
     },
     {
@@ -149,7 +151,7 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
           <SearchBar
             value={searchQuery}
             onChange={onSearchChange}
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder || t('providers.list.searchPlaceholder')}
           />
         </div>
 
@@ -158,15 +160,15 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
           <div className="relative w-full sm:w-44">
             <Layers className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <select
-              aria-label="Filter providers by Talent level"
+              aria-label={t('providers.list.filterByLevelAria')}
               value={levelFilter}
               onChange={(e) => onLevelFilterChange(e.target.value)}
               className="w-full appearance-none bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl py-2.5 pl-9 pr-8 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:focus:ring-emerald-500/30 focus:border-emerald-500 transition-all cursor-pointer"
             >
-              <option value="">All Levels</option>
+              <option value="">{t('providers.list.allLevels')}</option>
               {PROVIDER_LEVEL_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`providers.levels.${opt.value}`)}
                 </option>
               ))}
             </select>
@@ -187,13 +189,13 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
       onRowClick={handleItemClick}
       headerControl={headerControl}
       isLoading={isLoading}
-      loadingMessage="Loading providers directory..."
+      loadingMessage={t('providers.list.loading')}
       isError={isError}
       errorMessage={errorMessage}
       onRetry={onRetry}
-      emptyTitle={emptyMessage}
+      emptyTitle={emptyMessage || t('providers.list.emptyMessage')}
       emptyMessage={
-        searchQuery ? 'Try adjusting your search criteria.' : 'No providers available in this category.'
+        searchQuery ? t('providers.list.emptyAdjustSearch') : t('providers.list.emptyCategory')
       }
       emptyIcon={<Users className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       pagination={{
@@ -201,7 +203,7 @@ export const ProviderTable: React.FC<ProviderTableProps> = ({
         pageSize,
         totalItems: totalProviders,
         onPageChange,
-        itemName: 'providers',
+        itemName: t('providers.list.itemName'),
       }}
     />
   );

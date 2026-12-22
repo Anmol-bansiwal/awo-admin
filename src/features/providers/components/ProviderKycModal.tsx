@@ -35,6 +35,7 @@ import { ProviderKycStatusBadge } from './ProviderStatus';
 import { ClassificationFields } from './ClassificationFields';
 import { formatDateTime } from '../../../utils/formatters';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
+import { useTranslation } from '../../../i18n';
 
 interface ProviderKycModalProps {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useTranslation();
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [startingLevel, setStartingLevel] = useState<ProviderLevel>('verified');
@@ -168,7 +170,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
   // Actions
   const handleApprove = async () => {
     if (!isYearsValid) {
-      setErrorMessage('Years in trade must be a whole number from 0 to 60.');
+      setErrorMessage(t('providers.kyc.errors.yearsWholeRange'));
       return;
     }
 
@@ -181,38 +183,38 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
         ...(parsedYears !== undefined ? { years_in_trade: parsedYears } : {}),
       });
       onClose();
-      onSuccess?.(`KYC for provider "${provider.full_name || provider.phone}" has been approved.`);
+      onSuccess?.(
+        t('providers.kyc.toasts.approved', { name: provider.full_name || provider.phone })
+      );
     } catch (err: unknown) {
       console.error('Failed to approve KYC:', err);
       const code = getApiErrorCode(err);
       if (code === 'kyc_already_approved') {
-        setErrorMessage(
-          'This Talent’s KYC is already approved. Use "Change level" or "Edit trade & years" on their profile instead.'
-        );
+        setErrorMessage(t('providers.kyc.errors.alreadyApproved'));
         refetchKyc();
         return;
       }
       if (code === 'kyc_not_verified') {
-        setErrorMessage('Didit identity verification has not passed yet for this Talent.');
+        setErrorMessage(t('providers.kyc.errors.notVerified'));
         return;
       }
       if (code === 'category_not_found') {
-        setErrorMessage('Selected trade category does not exist or is inactive. Choose another.');
+        setErrorMessage(t('providers.kyc.errors.categoryNotFound'));
         return;
       }
       if (code === 'validation_error') {
-        setErrorMessage('Please select a valid level, active trade, and whole years (0–60).');
+        setErrorMessage(t('providers.kyc.errors.validation'));
         return;
       }
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setErrorMessage('You do not have permission to approve KYC.');
+        setErrorMessage(t('providers.kyc.errors.permissionDenied'));
         return;
       }
       if (err instanceof ApiError && err.status === 404) {
-        setErrorMessage('This Talent could not be found.');
+        setErrorMessage(t('providers.kyc.errors.notFound'));
         return;
       }
-      setErrorMessage('Failed to approve KYC. Please check if identity verification has passed.');
+      setErrorMessage(t('providers.kyc.errors.approveFailed'));
     }
   };
 
@@ -228,10 +230,12 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       });
       setIsRejectOpen(false);
       onClose();
-      onSuccess?.(`KYC for provider "${provider.full_name || provider.phone}" has been rejected.`);
+      onSuccess?.(
+        t('providers.kyc.toasts.rejected', { name: provider.full_name || provider.phone })
+      );
     } catch (err: unknown) {
       console.error('Failed to reject KYC:', err);
-      setErrorMessage('Failed to reject KYC. Please verify the rejection reason and try again.');
+      setErrorMessage(t('providers.kyc.errors.rejectFailed'));
     }
   };
 
@@ -239,11 +243,13 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
     setErrorMessage(null);
     try {
       await resubmitMutation.mutateAsync(provider.id);
-      onSuccess?.(`Requested provider "${provider.full_name || provider.phone}" to redo failed verification steps.`);
+      onSuccess?.(
+        t('providers.kyc.toasts.resubmitted', { name: provider.full_name || provider.phone })
+      );
       refetchKyc();
     } catch (err: unknown) {
       console.error('Failed to request KYC resubmission:', err);
-      setErrorMessage('Failed to request KYC resubmission. Please try again.');
+      setErrorMessage(t('providers.kyc.errors.resubmitFailed'));
     }
   };
 
@@ -253,12 +259,12 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
       await resetAttemptsMutation.mutateAsync(provider.id);
       setIsResetConfirmOpen(false);
       onSuccess?.(
-        `KYC verification attempts have been reset back to ${maxAttempts} for "${providerDisplayName}".`
+        t('providers.kyc.toasts.reset', { max: maxAttempts, name: providerDisplayName })
       );
       refetchKyc();
     } catch (err: unknown) {
       console.error('Failed to reset KYC attempts:', err);
-      setErrorMessage('Failed to reset KYC attempts. Please try again.');
+      setErrorMessage(t('providers.kyc.errors.resetFailed'));
     }
   };
 
@@ -282,15 +288,15 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                  {resolvedProvider.full_name || 'Provider'}
+                  {resolvedProvider.full_name || t('providers.details.providerFallback')}
                 </h2>
                 <ProviderKycStatusBadge kycStatus={currentKycStatus} />
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-200/70 dark:bg-slate-800 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  Attempts: {attemptsUsed}/{maxAttempts}
+                  {t('providers.kyc.attemptsBadge', { used: attemptsUsed, max: maxAttempts })}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
-                {resolvedProvider.phone} • {resolvedProvider.email || 'No email provided'}
+                {resolvedProvider.phone} • {resolvedProvider.email || t('providers.kyc.noEmail')}
               </p>
             </div>
           </div>
@@ -301,7 +307,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
               disabled={isKycFetching}
               onClick={() => refetchKyc()}
               className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              title="Refresh KYC session and image links"
+              title={t('providers.kyc.refreshTitle')}
             >
               <RefreshCw className={`w-4 h-4 ${isKycFetching ? 'animate-spin text-[#38B449]' : ''}`} />
             </button>
@@ -310,7 +316,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
               disabled={isPendingAction}
               onClick={onClose}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-40"
-              title="Close modal"
+              title={t('providers.kyc.closeTitle')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -339,11 +345,11 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
           {isKycLoading ? (
             <div className="py-16 flex flex-col items-center justify-center space-y-3">
               <Loader2 className="w-7 h-7 animate-spin text-[#38B449]" />
-              <p className="text-xs font-medium text-slate-500">Loading Didit KYC verification data...</p>
+              <p className="text-xs font-medium text-slate-500">{t('providers.kyc.loading')}</p>
             </div>
           ) : isKycError && !kycData ? (
             <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs space-y-2">
-              <p className="font-semibold">Unable to retrieve live KYC verification record.</p>
+              <p className="font-semibold">{t('providers.kyc.loadError')}</p>
             </div>
           ) : (
             <>
@@ -364,7 +370,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-bold capitalize text-sm">
-                        Decision: {decision.action}
+                        {t('providers.kyc.decisionLabel', { action: decision.action })}
                       </span>
                       {decision.at && (
                         <span className="text-[11px] opacity-80">
@@ -374,17 +380,18 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     {decision.by?.name && (
                       <p className="text-[11px] opacity-90">
-                        Decided by: <strong>{decision.by.name}</strong>
+                        {t('providers.kyc.decidedBy')}
+                        <strong>{decision.by.name}</strong>
                       </p>
                     )}
                     {decision.rejection && (
                       <div className="mt-1 pt-1 border-t border-rose-200/60 dark:border-rose-800/60 text-[11px] space-y-0.5">
                         <p>
-                          <strong>Reason:</strong> {decision.rejection.message} ({decision.rejection.code})
+                          <strong>{t('providers.kyc.reasonLabel')}</strong> {decision.rejection.message} ({decision.rejection.code})
                         </p>
                         {decision.rejection.note && (
                           <p className="italic">
-                            <strong>Admin note:</strong> {decision.rejection.note}
+                            <strong>{t('providers.kyc.adminNoteLabel')}</strong> {decision.rejection.note}
                           </p>
                         )}
                       </div>
@@ -399,11 +406,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <Info className="w-5 h-5 text-slate-400 shrink-0" />
                   <div>
                     <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      Didit Verification Not Started
+                      {t('providers.kyc.notStartedTitle')}
                     </p>
-                    <p className="text-[11px]">
-                      The provider has not yet initiated their Didit identity verification session.
-                    </p>
+                    <p className="text-[11px]">{t('providers.kyc.notStartedDesc')}</p>
                   </div>
                 </div>
               )}
@@ -413,7 +418,11 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4 text-amber-500" />
-                    <span>Verification Warnings ({latestSession.warnings.length})</span>
+                    <span>
+                      {t('providers.kyc.warningsTitle', {
+                        count: latestSession.warnings.length,
+                      })}
+                    </span>
                   </h3>
                   <div className="space-y-2">
                     {latestSession.warnings.map((warn, i) => {
@@ -462,7 +471,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between">
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Face Match Score
+                        {t('providers.kyc.faceMatchScore')}
                       </span>
                       <span className="text-lg font-extrabold text-slate-900 dark:text-white">
                         {latestSession.scores.face_match != null ? `${latestSession.scores.face_match}/100` : '—'}
@@ -476,7 +485,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between">
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Liveness Score
+                        {t('providers.kyc.livenessScore')}
                       </span>
                       <span className="text-lg font-extrabold text-slate-900 dark:text-white">
                         {latestSession.scores.liveness != null ? `${latestSession.scores.liveness}/100` : '—'}
@@ -495,10 +504,10 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                     <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <FileText className="w-4 h-4 text-[#38B449]" />
-                      <span>ID Document Information</span>
+                      <span>{t('providers.kyc.idDocInfo')}</span>
                     </h3>
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {latestSession.id_document.document_type || 'Identity Card'}
+                      {latestSession.id_document.document_type || t('providers.kyc.identityCardFallback')}
                     </span>
                   </div>
 
@@ -507,9 +516,11 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold">⚠️ ID name differs from profile</p>
+                        <p className="font-bold">⚠️ {t('providers.kyc.nameMismatchTitle')}</p>
                         <p className="text-[11px] mt-0.5">
-                          Profile name: <strong>{resolvedProvider.full_name || '—'}</strong> | ID Document name:{' '}
+                          {t('providers.kyc.profileNameLabel')}{' '}
+                          <strong>{resolvedProvider.full_name || '—'}</strong> |{' '}
+                          {t('providers.kyc.idDocNameLabel')}{' '}
                           <strong>{latestSession.id_document.full_name || '—'}</strong>
                         </p>
                       </div>
@@ -519,7 +530,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Full Name on ID
+                        {t('providers.kyc.fullNameOnId')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {latestSession.id_document.full_name || '—'}
@@ -527,7 +538,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Date of Birth
+                        {t('providers.kyc.dateOfBirth')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {latestSession.id_document.date_of_birth || '—'}
@@ -535,7 +546,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Document Number
+                        {t('providers.kyc.documentNumber')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white font-mono">
                         {latestSession.id_document.document_number || '—'}
@@ -543,7 +554,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Nationality
+                        {t('providers.kyc.nationality')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {latestSession.id_document.nationality || '—'}
@@ -551,7 +562,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Issuing Country
+                        {t('providers.kyc.issuingCountry')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {latestSession.id_document.issuing_country || '—'}
@@ -559,7 +570,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">
-                        Expiration Date
+                        {t('providers.kyc.expirationDate')}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {latestSession.id_document.expiration_date || '—'}
@@ -575,23 +586,26 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   <div className="flex items-center space-x-2">
                     <Globe className="w-4 h-4 text-slate-400" />
                     <span>
-                      Country: <strong>{latestSession.ip.country || 'Unknown'}</strong> (Platform: {latestSession.ip.platform || 'Unknown'})
+                      {t('providers.kyc.countryPlatform', {
+                        country: latestSession.ip.country || t('providers.kyc.unknown'),
+                        platform: latestSession.ip.platform || t('providers.kyc.unknown'),
+                      })}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     {latestSession.ip.is_vpn_or_tor && (
                       <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 font-bold text-[10px]">
-                        VPN / Tor Detected
+                        {t('providers.kyc.vpnTorDetected')}
                       </span>
                     )}
                     {latestSession.ip.is_data_center && (
                       <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 font-bold text-[10px]">
-                        Data Center IP
+                        {t('providers.kyc.dataCenterIp')}
                       </span>
                     )}
                     {!latestSession.ip.is_vpn_or_tor && !latestSession.ip.is_data_center && (
                       <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold text-[10px]">
-                        Clean Residential Connection
+                        {t('providers.kyc.cleanConnection')}
                       </span>
                     )}
                   </div>
@@ -603,23 +617,25 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                     <Camera className="w-4 h-4 text-[#38B449]" />
-                    <span>Verification Images</span>
+                    <span>{t('providers.kyc.imagesTitle')}</span>
                   </h3>
                   <span className="text-[11px] text-slate-400">
-                    Links are temporary signed URLs
+                    {t('providers.kyc.signedUrlsHint')}
                   </span>
                 </div>
 
                 {latestSession?.images_available === false && (
                   <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs">
-                    Images temporarily unavailable from verification provider.
+                    {t('providers.kyc.imagesUnavailable')}
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {/* ID Front */}
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">ID Front</span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {t('providers.kyc.idFront')}
+                    </span>
                     {latestSession?.images?.id_front ? (
                       <div
                         onClick={() => setPreviewImageUrl(latestSession.images!.id_front!)}
@@ -627,7 +643,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       >
                         <img
                           src={latestSession.images.id_front}
-                          alt="ID Front"
+                          alt={t('providers.kyc.idFront')}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
@@ -636,14 +652,16 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       </div>
                     ) : (
                       <div className="h-28 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 text-[11px]">
-                        No ID front
+                        {t('providers.kyc.noIdFront')}
                       </div>
                     )}
                   </div>
 
                   {/* ID Back */}
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">ID Back</span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {t('providers.kyc.idBack')}
+                    </span>
                     {latestSession?.images?.id_back ? (
                       <div
                         onClick={() => setPreviewImageUrl(latestSession.images!.id_back!)}
@@ -651,7 +669,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       >
                         <img
                           src={latestSession.images.id_back}
-                          alt="ID Back"
+                          alt={t('providers.kyc.idBack')}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
@@ -660,14 +678,16 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       </div>
                     ) : (
                       <div className="h-28 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 text-[11px]">
-                        No ID back
+                        {t('providers.kyc.noIdBack')}
                       </div>
                     )}
                   </div>
 
                   {/* ID Portrait */}
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">ID Portrait</span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {t('providers.kyc.idPortrait')}
+                    </span>
                     {latestSession?.images?.id_portrait ? (
                       <div
                         onClick={() => setPreviewImageUrl(latestSession.images!.id_portrait!)}
@@ -675,7 +695,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       >
                         <img
                           src={latestSession.images.id_portrait}
-                          alt="ID Portrait"
+                          alt={t('providers.kyc.idPortrait')}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
@@ -684,14 +704,16 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       </div>
                     ) : (
                       <div className="h-28 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 text-[11px]">
-                        No portrait
+                        {t('providers.kyc.noPortrait')}
                       </div>
                     )}
                   </div>
 
                   {/* Selfie */}
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Live Selfie</span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {t('providers.kyc.liveSelfie')}
+                    </span>
                     {latestSession?.images?.selfie ? (
                       <div
                         onClick={() => setPreviewImageUrl(latestSession.images!.selfie!)}
@@ -699,7 +721,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       >
                         <img
                           src={latestSession.images.selfie}
-                          alt="Selfie"
+                          alt={t('providers.kyc.liveSelfie')}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
@@ -708,7 +730,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       </div>
                     ) : (
                       <div className="h-28 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 text-[11px]">
-                        No selfie
+                        {t('providers.kyc.noSelfie')}
                       </div>
                     )}
                   </div>
@@ -721,11 +743,11 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                       <div className="flex items-center space-x-2">
                         <MapPin className="w-4 h-4 text-[#38B449]" />
                         <span className="font-bold text-slate-900 dark:text-white text-xs">
-                          Proof of Address Document
+                          {t('providers.kyc.proofOfAddress')}
                         </span>
                       </div>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-[#38B449] border border-[#38B449]/20">
-                        Admin Review Required
+                        {t('providers.kyc.adminReviewRequired')}
                       </span>
                     </div>
 
@@ -740,12 +762,12 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                           className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>View Proof of Address</span>
+                          <span>{t('providers.kyc.viewProofOfAddress')}</span>
                         </button>
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-400 italic">
-                        No proof of address uploaded yet.
+                        {t('providers.kyc.noProofOfAddress')}
                       </p>
                     )}
                   </div>
@@ -757,10 +779,10 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Starting Talent Level
+                      {t('providers.kyc.startingLevelTitle')}
                     </h4>
                     <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-                      Assigned on KYC approval
+                      {t('providers.kyc.assignedOnApproval')}
                     </span>
                   </div>
 
@@ -799,21 +821,21 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-xs font-bold text-slate-900 dark:text-white">
-                                {opt.label}
+                                {t(`providers.levels.${opt.value}`)}
                               </span>
                               {opt.value === 'verified' && (
                                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                  Default
+                                  {t('providers.kyc.defaultBadge')}
                                 </span>
                               )}
                               {showExperienceHint && (
                                 <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/40 px-2 py-0.5 rounded-md">
-                                  Only on documents checked by AWO
+                                  {t('providers.kyc.docsCheckedHint')}
                                 </span>
                               )}
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                              {opt.description}
+                              {t(`providers.levelDescriptions.${opt.value}`)}
                             </p>
                           </div>
                         </label>
@@ -852,13 +874,13 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
             {currentKycStatus === 'approved' && (
               <span className="text-emerald-600 flex items-center gap-1">
                 <CheckCircle2 className="w-4 h-4" />
-                KYC is approved and active.
+                {t('providers.kyc.approvedStatusLine')}
               </span>
             )}
             {(currentKycStatus === 'pending' || currentKycStatus === 'in_progress') && (
               <span className="text-slate-500 flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                Waiting for the provider to complete verification.
+                {t('providers.kyc.waitingStatusLine')}
               </span>
             )}
           </div>
@@ -873,7 +895,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Reset Attempts</span>
+                <span>{t('providers.kyc.resetAttempts')}</span>
               </button>
             )}
 
@@ -887,7 +909,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   className="px-3.5 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Attempts</span>
+                  <span>{t('providers.kyc.resetAttempts')}</span>
                 </button>
 
                 {attemptsUsed < maxAttempts && (
@@ -902,7 +924,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                     ) : (
                       <RefreshCw className="w-4 h-4" />
                     )}
-                    <span>Ask to Redo</span>
+                    <span>{t('providers.kyc.askToRedo')}</span>
                   </button>
                 )}
 
@@ -913,7 +935,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
                 >
                   <Ban className="w-4 h-4" />
-                  <span>Reject</span>
+                  <span>{t('providers.kyc.reject')}</span>
                 </button>
               </>
             )}
@@ -928,7 +950,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   className="px-4 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs rounded-xl border border-rose-200 dark:border-rose-800 transition-colors flex items-center space-x-1.5 cursor-pointer"
                 >
                   <Ban className="w-4 h-4 text-rose-600" />
-                  <span>Reject</span>
+                  <span>{t('providers.kyc.reject')}</span>
                 </button>
 
                 <button
@@ -942,7 +964,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   ) : (
                     <RefreshCw className="w-4 h-4" />
                   )}
-                  <span>Ask to Redo</span>
+                  <span>{t('providers.kyc.askToRedo')}</span>
                 </button>
 
                 <button
@@ -956,7 +978,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  <span>Approve KYC</span>
+                  <span>{t('providers.kyc.approveKyc')}</span>
                 </button>
               </>
             )}
@@ -971,7 +993,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   className="px-4 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs rounded-xl border border-rose-200 dark:border-rose-800 transition-colors flex items-center space-x-1.5 cursor-pointer"
                 >
                   <Ban className="w-4 h-4 text-rose-600" />
-                  <span>Reject</span>
+                  <span>{t('providers.kyc.reject')}</span>
                 </button>
 
                 <button
@@ -985,7 +1007,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  <span>Approve KYC</span>
+                  <span>{t('providers.kyc.approveKyc')}</span>
                 </button>
               </>
             )}
@@ -1000,7 +1022,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Ban className="w-4 h-4 text-rose-600" />
-                <span>Reject KYC Verification</span>
+                <span>{t('providers.kyc.rejectDialogTitle')}</span>
               </h3>
               <button
                 type="button"
@@ -1014,7 +1036,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
             <div className="space-y-3.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Rejection Reason <span className="text-rose-500">*</span>
+                  {t('providers.kyc.rejectionReasonLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={rejectReasonCode}
@@ -1023,7 +1045,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 >
                   {KYC_REJECTION_REASONS.map((r) => (
                     <option key={r.code} value={r.code}>
-                      {r.label}
+                      {t(`providers.kyc.reasons.${r.code}.label`)}
                     </option>
                   ))}
                 </select>
@@ -1032,25 +1054,27 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
               {/* Message preview */}
               <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
-                  Message the provider sees
+                  {t('providers.kyc.messageProviderSees')}
                 </span>
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  "{selectedReasonObj.userMessage}"
+                  "{t(`providers.kyc.reasons.${selectedReasonObj.code}.userMessage`)}"
                 </p>
               </div>
 
               {/* Admin Note */}
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Admin Internal Note{' '}
-                  <span className="font-normal text-slate-400">(Optional, admin only)</span>
+                  {t('providers.kyc.internalNoteLabel')}{' '}
+                  <span className="font-normal text-slate-400">
+                    {t('providers.kyc.internalNoteOptional')}
+                  </span>
                 </label>
                 <textarea
                   value={rejectNote}
                   maxLength={500}
                   rows={3}
                   onChange={(e) => setRejectNote(e.target.value)}
-                  placeholder="Internal rationale for audit log (providers will never see this note)..."
+                  placeholder={t('providers.kyc.internalNotePlaceholder')}
                   className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs"
                 />
                 <span className="text-[10px] text-slate-400 text-right block mt-0.5">
@@ -1065,7 +1089,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 onClick={() => setIsRejectOpen(false)}
                 className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-semibold text-xs transition-colors cursor-pointer"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -1074,7 +1098,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {rejectMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Confirm Rejection</span>
+                <span>{t('providers.kyc.confirmRejection')}</span>
               </button>
             </div>
           </div>
@@ -1090,9 +1114,9 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 <RotateCcw className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold">Reset KYC Attempts?</h3>
+                <h3 className="text-sm font-bold">{t('providers.kyc.resetDialogTitle')}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  This will grant the provider 3 fresh attempts and set their KYC status back to pending.
+                  {t('providers.kyc.resetDialogDesc')}
                 </p>
               </div>
             </div>
@@ -1103,7 +1127,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 onClick={() => setIsResetConfirmOpen(false)}
                 className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-semibold text-xs transition-colors cursor-pointer"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -1112,7 +1136,7 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {resetAttemptsMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Confirm Reset</span>
+                <span>{t('providers.kyc.confirmReset')}</span>
               </button>
             </div>
           </div>
@@ -1128,14 +1152,14 @@ export const ProviderKycModal: React.FC<ProviderKycModalProps> = ({
                 type="button"
                 onClick={() => setPreviewImageUrl(null)}
                 className="text-white hover:text-slate-300 p-2 rounded-full bg-slate-800/80 hover:bg-slate-700 transition-colors cursor-pointer"
-                title="Close preview"
+                title={t('providers.kyc.closePreview')}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <img
               src={previewImageUrl}
-              alt="Verification Document Preview"
+              alt={t('providers.kyc.docPreviewAlt')}
               className="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-slate-700 bg-slate-900"
             />
           </div>

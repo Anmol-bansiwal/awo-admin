@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import { useTranslation } from '../../../i18n';
 import {
   useNotificationSettingsQuery,
   useUpdateNotificationSettingsMutation,
@@ -20,23 +21,23 @@ import type {
 
 // UI currently exposes only the In-App delivery channel; Email/SMS/Push remain preserved in API payloads
 const CHANNELS = [
-  { key: 'in_app', label: 'In-App', icon: AppWindow },
+  { key: 'in_app', labelKey: 'notificationsContent.settings.channels.inApp', icon: AppWindow },
 ] as const;
 
-const AUDIENCE_OPTIONS: { value: NotificationAudience; label: string; activeClasses: string }[] = [
+const AUDIENCE_OPTIONS: { value: NotificationAudience; labelKey: 'notificationsContent.settings.audiences.both' | 'notificationsContent.settings.audiences.customers' | 'notificationsContent.settings.audiences.providers'; activeClasses: string }[] = [
   {
     value: 'both',
-    label: 'Both',
+    labelKey: 'notificationsContent.settings.audiences.both',
     activeClasses: 'bg-[#38B449] text-white font-bold shadow-xs',
   },
   {
     value: 'customers',
-    label: 'Customers',
+    labelKey: 'notificationsContent.settings.audiences.customers',
     activeClasses: 'bg-indigo-600 text-white font-bold shadow-xs',
   },
   {
     value: 'providers',
-    label: 'Providers',
+    labelKey: 'notificationsContent.settings.audiences.providers',
     activeClasses: 'bg-purple-600 text-white font-bold shadow-xs',
   },
 ];
@@ -47,6 +48,7 @@ const AUDIENCE_OPTIONS: { value: NotificationAudience; label: string; activeClas
  * adjust target audiences and In-App toggles with dirty-state tracking.
  */
 export const NotificationSettings: React.FC = () => {
+  const { t } = useTranslation();
   const { data, isLoading, isError, error, refetch } = useNotificationSettingsQuery();
   const updateMutation = useUpdateNotificationSettingsMutation();
 
@@ -153,11 +155,11 @@ export const NotificationSettings: React.FC = () => {
 
       await updateMutation.mutateAsync({ groups: payloadGroups });
       setIsDirty(false);
-      showToast('success', 'Notification preferences saved successfully.');
+      showToast('success', t('notificationsContent.settings.toasts.saved'));
     } catch (err) {
       showToast(
         'error',
-        err instanceof Error ? err.message : 'Failed to save notification settings.'
+        err instanceof Error ? err.message : t('notificationsContent.settings.toasts.saveFailed')
       );
     }
   };
@@ -195,7 +197,7 @@ export const NotificationSettings: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center">
-        <AwoLoader size="lg" message="Loading notification settings..." />
+        <AwoLoader size="lg" message={t('notificationsContent.settings.loading')} />
       </div>
     );
   }
@@ -208,10 +210,10 @@ export const NotificationSettings: React.FC = () => {
         </div>
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Failed to Load Notification Settings
+            {t('notificationsContent.settings.loadFailedTitle')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
-            {error instanceof Error ? error.message : 'An unexpected error occurred.'}
+            {error instanceof Error ? error.message : t('notificationsContent.settings.unexpectedError')}
           </p>
         </div>
         <button
@@ -219,7 +221,7 @@ export const NotificationSettings: React.FC = () => {
           onClick={() => refetch()}
           className="px-4 py-2 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs"
         >
-          Try Again
+          {t('common.retry')}
         </button>
       </div>
     );
@@ -234,10 +236,10 @@ export const NotificationSettings: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Notification Settings
+            {t('notificationsContent.settings.title')}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure audience recipients and in-app delivery channels across platform event triggers.
+            {t('notificationsContent.settings.subtitle')}
           </p>
         </div>
 
@@ -250,7 +252,7 @@ export const NotificationSettings: React.FC = () => {
               className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Discard</span>
+              <span>{t('common.discard')}</span>
             </button>
           )}
 
@@ -264,7 +266,7 @@ export const NotificationSettings: React.FC = () => {
               }`}
           >
             <Save className="w-4 h-4" />
-            <span>{updateMutation.isPending ? 'Saving...' : 'Save Changes'}</span>
+            <span>{updateMutation.isPending ? t('common.saving') : t('common.saveChanges')}</span>
           </button>
         </div>
       </div>
@@ -292,12 +294,12 @@ export const NotificationSettings: React.FC = () => {
               <div className="hidden lg:flex items-center space-x-6 text-[11px] font-semibold text-slate-500 dark:text-slate-400 pr-4">
                 <div className="flex items-center space-x-1.5 w-52 justify-center">
                   <Users className="w-3.5 h-3.5" />
-                  <span>Target Recipient</span>
+                  <span>{t('notificationsContent.settings.targetRecipient')}</span>
                 </div>
-                {CHANNELS.map(({ key, label, icon: Icon }) => (
+                {CHANNELS.map(({ key, labelKey, icon: Icon }) => (
                   <div key={key} className="flex items-center space-x-1.5 w-16 justify-center">
                     <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
+                    <span>{t(labelKey)}</span>
                   </div>
                 ))}
               </div>
@@ -325,12 +327,13 @@ export const NotificationSettings: React.FC = () => {
                     {/* Target Recipient Selector */}
                     <div className="flex items-center justify-between sm:justify-start gap-2">
                       <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider lg:hidden">
-                        Audience:
+                        {t('notificationsContent.settings.audiencePrefix')}
                       </span>
                       <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700/60 gap-0.5">
                         {AUDIENCE_OPTIONS.map((opt) => {
                           const currentAudience = item.audience || 'both';
                           const isSelected = currentAudience === opt.value;
+                          const optLabel = t(opt.labelKey);
                           return (
                             <button
                               key={opt.value}
@@ -341,9 +344,9 @@ export const NotificationSettings: React.FC = () => {
                                   ? opt.activeClasses
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                               }`}
-                              title={`Deliver notification to ${opt.label}`}
+                              title={t('notificationsContent.settings.deliverTooltip', { label: optLabel })}
                             >
-                              {opt.label}
+                              {optLabel}
                             </button>
                           );
                         })}
@@ -352,22 +355,23 @@ export const NotificationSettings: React.FC = () => {
 
                     {/* Channel Switch Toggles */}
                     <div className="flex items-center space-x-6 justify-end">
-                      {CHANNELS.map(({ key, label, icon: Icon }) => {
+                      {CHANNELS.map(({ key, labelKey, icon: Icon }) => {
                         const isChecked = item[key];
+                        const channelLabel = t(labelKey);
                         return (
                           <div
                             key={key}
                             className="flex flex-col lg:flex-row items-center gap-1.5 w-16 justify-center"
                           >
                             <span className="text-[10px] text-slate-400 lg:hidden flex items-center gap-1">
-                              <Icon className="w-3 h-3" /> {label}
+                              <Icon className="w-3 h-3" /> {channelLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleToggle(group.id, item.id, key)}
                               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isChecked ? 'bg-[#38B449]' : 'bg-slate-200 dark:bg-slate-700'
                                 }`}
-                              title={`Toggle ${label} notifications`}
+                              title={t('notificationsContent.settings.toggleTooltip', { label: channelLabel })}
                             >
                               <span
                                 className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isChecked ? 'translate-x-4' : 'translate-x-0'

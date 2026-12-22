@@ -3,10 +3,12 @@ import { useDisputesQuery } from '../hooks/useDisputes';
 import { DisputeTable } from '../components/CaseTable';
 import { CaseDetailsDrawer } from '../components/CaseDetailsDrawer';
 import { CasePageHeader, CaseFilterToolbar } from '../components/CaseToolbar';
+import { useTranslation } from '../../../i18n';
 import type { ProviderDispute } from '../complaints.types';
 
 /** Provider disputes queue page (`/disputes`) with search and status filtering. */
 export const Disputes: React.FC = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,8 +27,8 @@ export const Disputes: React.FC = () => {
   return (
     <div className="space-y-6">
       <CasePageHeader
-        title="Provider Disputes"
-        subtitle="Review service claims, payout hold objections, and contract disagreements submitted by service providers."
+        title={t('complaints.disputes.title')}
+        subtitle={t('complaints.disputes.subtitle')}
         isFetching={isFetching}
         onRefresh={() => refetch()}
       />
@@ -36,8 +38,8 @@ export const Disputes: React.FC = () => {
         onSearchChange={(q) => { setSearchQuery(q); setPage(1); }}
         statusFilter={statusFilter}
         onStatusChange={(s) => { setStatusFilter(s); setPage(1); }}
-        searchPlaceholder="Search by dispute ID, provider, customer, booking..."
-        statusLabel="All Dispute Statuses"
+        searchPlaceholder={t('complaints.disputes.searchPlaceholder')}
+        statusLabel={t('complaints.disputes.statusLabel')}
       />
 
       <DisputeTable
@@ -54,8 +56,8 @@ export const Disputes: React.FC = () => {
         isOpen={Boolean(selectedDispute)}
         onClose={() => setSelectedDispute(null)}
         caseItem={selectedDispute}
-        title="Dispute Details"
-        subtitle="Provider contract claim & statement audit"
+        title={t('complaints.disputes.drawerTitle')}
+        subtitle={t('complaints.disputes.drawerSubtitle')}
       />
     </div>
   );

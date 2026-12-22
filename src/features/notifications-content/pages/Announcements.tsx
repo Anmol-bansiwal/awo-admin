@@ -11,6 +11,7 @@ import { ConfirmModal } from '../../../components/ConfirmModal';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { SearchBar } from '../../../components/SearchBar';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import { AnnouncementModal } from '../components/AnnouncementModal';
 import {
   useAnnouncementsQuery,
@@ -28,6 +29,7 @@ import type {
 
 /** Announcements management page (`/announcements`) supporting create, edit, delete, and audience/status filters. */
 export const Announcements: React.FC = () => {
+  const { t } = useTranslation();
   // Query & Mutation state
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize] = useState<number>(10);
@@ -89,17 +91,17 @@ export const Announcements: React.FC = () => {
     try {
       if (formMode === 'create') {
         await createMutation.mutateAsync(payload as CreateAnnouncementPayload);
-        showToast('success', 'Announcement published successfully.');
+        showToast('success', t('notificationsContent.announcements.toasts.published'));
       } else if (selectedAnnouncement) {
         await updateMutation.mutateAsync({
           id: selectedAnnouncement.id,
           payload: payload as UpdateAnnouncementPayload,
         });
-        showToast('success', 'Announcement updated successfully.');
+        showToast('success', t('notificationsContent.announcements.toasts.updated'));
       }
       setIsFormModalOpen(false);
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to save announcement.');
+      showToast('error', err instanceof Error ? err.message : t('notificationsContent.announcements.toasts.saveFailed'));
     }
   };
 
@@ -107,11 +109,11 @@ export const Announcements: React.FC = () => {
     if (!announcementToDelete) return;
     try {
       await deleteMutation.mutateAsync(announcementToDelete.id);
-      showToast('success', 'Announcement deleted successfully.');
+      showToast('success', t('notificationsContent.announcements.toasts.deleted'));
       setIsDeleteModalOpen(false);
       setAnnouncementToDelete(null);
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to delete announcement.');
+      showToast('error', err instanceof Error ? err.message : t('notificationsContent.announcements.toasts.deleteFailed'));
     }
   };
 
@@ -119,11 +121,11 @@ export const Announcements: React.FC = () => {
   const getAudienceBadge = (audience: AnnouncementAudience) => {
     switch (audience) {
       case 'ALL':
-        return { label: 'All Users', variant: 'teal' as StatusBadgeVariant };
+        return { label: t('notificationsContent.announcements.audienceBadges.ALL'), variant: 'teal' as StatusBadgeVariant };
       case 'CUSTOMERS':
-        return { label: 'Customers', variant: 'indigo' as StatusBadgeVariant };
+        return { label: t('notificationsContent.announcements.audienceBadges.CUSTOMERS'), variant: 'indigo' as StatusBadgeVariant };
       case 'PROVIDERS':
-        return { label: 'Providers', variant: 'purple' as StatusBadgeVariant };
+        return { label: t('notificationsContent.announcements.audienceBadges.PROVIDERS'), variant: 'purple' as StatusBadgeVariant };
       default:
         return { label: audience, variant: 'neutral' as StatusBadgeVariant };
     }
@@ -132,11 +134,11 @@ export const Announcements: React.FC = () => {
   const getStatusBadge = (status: AnnouncementStatus) => {
     switch (status) {
       case 'PUBLISHED':
-        return { label: 'Published', variant: 'success' as StatusBadgeVariant, dot: true };
+        return { label: t('notificationsContent.announcements.statusBadges.PUBLISHED'), variant: 'success' as StatusBadgeVariant, dot: true };
       case 'DRAFT':
-        return { label: 'Draft', variant: 'warning' as StatusBadgeVariant, dot: true };
+        return { label: t('notificationsContent.announcements.statusBadges.DRAFT'), variant: 'warning' as StatusBadgeVariant, dot: true };
       case 'ARCHIVED':
-        return { label: 'Archived', variant: 'neutral' as StatusBadgeVariant, dot: false };
+        return { label: t('notificationsContent.announcements.statusBadges.ARCHIVED'), variant: 'neutral' as StatusBadgeVariant, dot: false };
       default:
         return { label: status, variant: 'neutral' as StatusBadgeVariant, dot: false };
     }
@@ -147,7 +149,7 @@ export const Announcements: React.FC = () => {
     () => [
       {
         key: 'title',
-        header: 'Announcement Details',
+        header: t('notificationsContent.announcements.columns.details'),
         align: 'left',
         render: (item) => (
           <div className="space-y-1 max-w-md py-1">
@@ -164,7 +166,7 @@ export const Announcements: React.FC = () => {
       },
       {
         key: 'target_audience',
-        header: 'Target Audience',
+        header: t('notificationsContent.announcements.columns.audience'),
         align: 'center',
         render: (item) => {
           const badge = getAudienceBadge(item.target_audience);
@@ -180,7 +182,7 @@ export const Announcements: React.FC = () => {
       },
       {
         key: 'status',
-        header: 'Status',
+        header: t('notificationsContent.announcements.columns.status'),
         align: 'center',
         render: (item) => {
           const badge = getStatusBadge(item.status);
@@ -197,7 +199,7 @@ export const Announcements: React.FC = () => {
       },
       {
         key: 'created_at',
-        header: 'Created Date',
+        header: t('notificationsContent.announcements.columns.createdDate'),
         align: 'left',
         render: (item) => (
           <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
@@ -218,7 +220,7 @@ export const Announcements: React.FC = () => {
                 handleOpenEdit(item);
               }}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Edit announcement"
+              title={t('notificationsContent.announcements.tooltips.edit')}
             >
               <Edit2 className="w-3.5 h-3.5" />
             </button>
@@ -229,7 +231,7 @@ export const Announcements: React.FC = () => {
                 handleOpenDelete(item);
               }}
               className="p-1.5 rounded-lg text-rose-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-              title="Delete announcement"
+              title={t('notificationsContent.announcements.tooltips.delete')}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -237,7 +239,7 @@ export const Announcements: React.FC = () => {
         ),
       },
     ],
-    []
+    [t]
   );
 
   return (
@@ -245,24 +247,15 @@ export const Announcements: React.FC = () => {
       {/* Toast Alert */}
       <ToastAlert toast={toast} onClose={() => setToast(null)} />
 
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Announcements
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Publish system advisories, policy updates, and promotions to customers and providers.
-          </p>
-        </div>
-
+      {/* Primary Action */}
+      <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={handleOpenCreate}
           className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>New Announcement</span>
+          <span>{t('notificationsContent.announcements.newButton')}</span>
         </button>
       </div>
 
@@ -272,12 +265,12 @@ export const Announcements: React.FC = () => {
         columns={columns}
         keyExtractor={(item) => item.id}
         isLoading={isLoading}
-        loadingMessage="Loading announcements..."
+        loadingMessage={t('notificationsContent.announcements.loading')}
         isError={isError}
         errorMessage={error instanceof Error ? error.message : undefined}
         onRetry={refetch}
-        emptyTitle="No Announcements Found"
-        emptyMessage="There are currently no platform announcements matching your filters."
+        emptyTitle={t('notificationsContent.announcements.emptyTitle')}
+        emptyMessage={t('notificationsContent.announcements.emptyMessage')}
         emptyAction={
           <button
             type="button"
@@ -285,7 +278,7 @@ export const Announcements: React.FC = () => {
             className="inline-flex items-center space-x-2 px-3.5 py-2 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Create First Announcement</span>
+            <span>{t('notificationsContent.announcements.createFirst')}</span>
           </button>
         }
         pagination={{
@@ -293,7 +286,7 @@ export const Announcements: React.FC = () => {
           pageSize,
           totalItems,
           onPageChange: (p) => setCurrentPage(p),
-          itemName: 'announcements',
+          itemName: t('notificationsContent.announcements.itemName'),
         }}
         headerControl={
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -305,7 +298,7 @@ export const Announcements: React.FC = () => {
                   setSearchQuery(val);
                   setCurrentPage(1);
                 }}
-                placeholder="Search announcements by title or content..."
+                placeholder={t('notificationsContent.announcements.searchPlaceholder')}
                 size="sm"
               />
             </div>
@@ -320,10 +313,10 @@ export const Announcements: React.FC = () => {
                 }}
                 className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all cursor-pointer"
               >
-                <option value="all">All Statuses</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-                <option value="ARCHIVED">Archived</option>
+                <option value="all">{t('notificationsContent.announcements.allStatuses')}</option>
+                <option value="PUBLISHED">{t('notificationsContent.announcements.statusBadges.PUBLISHED')}</option>
+                <option value="DRAFT">{t('notificationsContent.announcements.statusBadges.DRAFT')}</option>
+                <option value="ARCHIVED">{t('notificationsContent.announcements.statusBadges.ARCHIVED')}</option>
               </select>
 
               <select
@@ -334,10 +327,10 @@ export const Announcements: React.FC = () => {
                 }}
                 className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all cursor-pointer"
               >
-                <option value="all">All Audiences</option>
-                <option value="ALL">Public (All Users)</option>
-                <option value="CUSTOMERS">Customers Only</option>
-                <option value="PROVIDERS">Providers Only</option>
+                <option value="all">{t('notificationsContent.announcements.allAudiences')}</option>
+                <option value="ALL">{t('notificationsContent.announcements.audienceOptions.ALL')}</option>
+                <option value="CUSTOMERS">{t('notificationsContent.announcements.audienceOptions.CUSTOMERS')}</option>
+                <option value="PROVIDERS">{t('notificationsContent.announcements.audienceOptions.PROVIDERS')}</option>
               </select>
 
               {(searchQuery || statusFilter !== 'all' || audienceFilter !== 'all') && (
@@ -350,7 +343,7 @@ export const Announcements: React.FC = () => {
                     setCurrentPage(1);
                   }}
                   className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                  title="Reset Filters"
+                  title={t('notificationsContent.announcements.resetFilters')}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -373,21 +366,21 @@ export const Announcements: React.FC = () => {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
-        title="Delete Announcement"
+        title={t('notificationsContent.announcements.confirmDelete.title')}
         description={
           announcementToDelete ? (
             <span>
-              Are you sure you want to delete announcement{' '}
+              {t('notificationsContent.announcements.confirmDelete.descPrefix')}
               <strong className="text-slate-900 dark:text-white">
                 "{announcementToDelete.title}"
               </strong>
-              ? This action cannot be undone.
+              {t('notificationsContent.announcements.confirmDelete.descSuffix')}
             </span>
           ) : (
             ''
           )
         }
-        confirmText="Delete Announcement"
+        confirmText={t('notificationsContent.announcements.confirmDelete.confirmText')}
         variant="danger"
         isLoading={deleteMutation.isPending}
         onClose={() => setIsDeleteModalOpen(false)}

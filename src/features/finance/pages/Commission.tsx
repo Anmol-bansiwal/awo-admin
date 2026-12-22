@@ -3,12 +3,14 @@ import { Save } from 'lucide-react';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import { FinanceHeader } from '../components/FinanceHeader';
 import { financeApi } from '../finance.api';
 import { useCommissionSettingsQuery, useFinanceMutation } from '../hooks/useFinance';
 
 /** Commission configuration page (`/commission`) allowing admins to view and update fee rates. */
 export const Commission: React.FC = () => {
+  const { t } = useTranslation();
   const { data: settings, isLoading, error } = useCommissionSettingsQuery();
   const mutation = useFinanceMutation();
   /** Only what was typed. The rest shows the saved value. */
@@ -24,7 +26,7 @@ export const Commission: React.FC = () => {
     mutation.mutate(() => financeApi.updateSettings(changes), {
       onSuccess: () => {
         setEdits({});
-        setToast({ type: 'success', text: 'Saved. It applies to bookings accepted from now on.' });
+        setToast({ type: 'success', text: t('finance.commission.savedSuccess') });
       },
       onError: (err) => setToast({ type: 'error', text: err.message }),
     });
@@ -33,11 +35,11 @@ export const Commission: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl w-full min-w-0">
       <FinanceHeader
-        title="Commission"
-        description="What AWO keeps on a job, by provider level. A payment already created keeps its rates."
+        title={t('finance.commission.title')}
+        description={t('finance.commission.description')}
       />
       <ToastAlert toast={toast} onClose={() => setToast(null)} />
-      {isLoading && <AwoLoader size="md" message="Loading commission settings..." />}
+      {isLoading && <AwoLoader size="md" message={t('finance.commission.loading')} />}
       {error && <ToastAlert toast={{ type: 'error', text: error.message }} />}
 
       {settings && (
@@ -57,7 +59,10 @@ export const Commission: React.FC = () => {
                   </span>
                   {setting.updated_by && (
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                      Changed by {setting.updated_by.full_name}, {formatDateTime(setting.updated_at)}
+                      {t('finance.commission.changedBy', {
+                        name: setting.updated_by.full_name,
+                        date: formatDateTime(setting.updated_at),
+                      })}
                     </span>
                   )}
                 </span>
@@ -81,7 +86,7 @@ export const Commission: React.FC = () => {
               className="px-6 py-2.5 bg-brand-gradient hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4" />
-              <span>{mutation.isPending ? 'Saving...' : 'Save changes'}</span>
+              <span>{mutation.isPending ? t('common.saving') : t('common.saveChanges')}</span>
             </button>
           </div>
         </form>

@@ -33,6 +33,7 @@ import {
 } from './ProviderStatus';
 import { WorkmanshipCasesSection } from './WorkmanshipCasesSection';
 import { formatDateTime as formatDate } from '../../../utils/formatters';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 
 interface ProviderDetailsViewProps {
   provider: Provider;
@@ -44,32 +45,37 @@ interface ProviderDetailsViewProps {
   hideBackButton?: boolean;
 }
 
-const LEVEL_REASON_DISPLAY: Record<string, { label: string; dotClass: string }> = {
+const LEVEL_REASON_DISPLAY: Record<string, { labelKey: TranslationKey; dotClass: string }> = {
   kyc_approval: {
-    label: 'Starting level set at approval',
+    labelKey: 'providers.details.reasons.kyc_approval',
     dotClass: 'bg-sky-500 ring-sky-500/20',
   },
   promotion: {
-    label: 'Promoted',
+    labelKey: 'providers.details.reasons.promotion',
     dotClass: 'bg-[#38B449] ring-[#38B449]/20',
   },
   demotion: {
-    label: 'Demoted',
+    labelKey: 'providers.details.reasons.demotion',
     dotClass: 'bg-rose-500 ring-rose-500/20',
   },
   backfill: {
-    label: 'Set automatically (approved before levels existed)',
+    labelKey: 'providers.details.reasons.backfill',
     dotClass: 'bg-slate-400 ring-slate-400/20',
   },
 };
 
-function getLevelReasonMeta(reason: LevelHistoryEntry['reason']) {
-  return (
-    LEVEL_REASON_DISPLAY[reason] || {
-      label: reason || 'Updated',
-      dotClass: 'bg-indigo-500 ring-indigo-500/20',
-    }
-  );
+function getLevelReasonMeta(
+  reason: LevelHistoryEntry['reason'],
+  t: (key: TranslationKey) => string
+) {
+  const known = LEVEL_REASON_DISPLAY[reason];
+  if (known) {
+    return { label: t(known.labelKey), dotClass: known.dotClass };
+  }
+  return {
+    label: reason || t('providers.details.reasons.updated'),
+    dotClass: 'bg-indigo-500 ring-indigo-500/20',
+  };
 }
 
 /**
@@ -85,6 +91,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
   onOpenClassificationModal,
   hideBackButton = false,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const normalizedStatus = (provider.status || '').toString().toUpperCase();
   const isApproved = normalizedStatus === 'ACTIVE';
@@ -107,7 +114,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
     }
 
     if (str.includes('10_plus') || str.includes('10plus')) {
-      return '10+ years';
+      return t('providers.details.yearsTenPlus');
     }
 
     str = str.replace(/_/g, '-');
@@ -116,7 +123,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
       return str;
     }
 
-    return `${str} years`;
+    return t('providers.details.yearsValue', { value: str });
   };
 
   const profile = provider.provider;
@@ -132,7 +139,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
           className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-4 h-4 mr-2 transform group-hover:-translate-x-1 transition-transform" />
-          Back to Provider List
+          {t('providers.details.backToList')}
         </button>
       )}
 
@@ -144,13 +151,13 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src = fallbackAvatar;
             }}
-            alt={`${provider.full_name || 'Provider'} profile`}
+            alt={`${provider.full_name || t('providers.details.providerFallback')}`}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-emerald-500/20 shadow-md shrink-0"
           />
           <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                {provider.full_name || 'Provider'}
+                {provider.full_name || t('providers.details.providerFallback')}
               </h1>
               <ProviderStatusBadge status={provider.status} />
               <ProviderKycStatusBadge kycStatus={profile?.kyc_status ?? provider.kyc_status} />
@@ -172,7 +179,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               className="w-full sm:min-w-[155px] px-4 py-2.5 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold text-xs rounded-xl border border-indigo-200 dark:border-indigo-800/40 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <span>Change level</span>
+              <span>{t('providers.actions.changeLevel')}</span>
             </button>
           )}
 
@@ -183,7 +190,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               className="w-full sm:min-w-[155px] px-4 py-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <Pencil className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span>Edit trade &amp; years</span>
+              <span>{t('providers.actions.editClassification')}</span>
             </button>
           )}
 
@@ -194,7 +201,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               className="w-full sm:min-w-[155px] px-4 py-2.5 bg-[#EAF7EC] dark:bg-emerald-950/40 hover:bg-[#d8f3dc] dark:hover:bg-emerald-900/50 text-[#38B449] dark:text-emerald-400 font-semibold text-xs rounded-xl border border-[#38B449]/30 dark:border-emerald-800/40 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <FileCheck className="w-4 h-4 text-[#38B449] dark:text-emerald-400 shrink-0" />
-              <span>Check KYC</span>
+              <span>{t('providers.details.checkKyc')}</span>
             </button>
           )}
 
@@ -205,7 +212,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               className="w-full sm:min-w-[155px] px-4 py-2.5 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 font-semibold text-xs rounded-xl border border-rose-200 dark:border-rose-800/50 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <Ban className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>Suspend Provider</span>
+              <span>{t('providers.actions.suspend')}</span>
             </button>
           ) : isSuspended ? (
             <button
@@ -214,7 +221,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               className="w-full sm:min-w-[155px] px-4 py-2.5 bg-[#EAF7EC] dark:bg-emerald-950/40 hover:bg-[#d8f3dc] dark:hover:bg-emerald-900/50 text-[#38B449] dark:text-emerald-400 font-semibold text-xs rounded-xl border border-[#38B449]/20 dark:border-emerald-800/40 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <CheckCircle2 className="w-4 h-4 text-[#38B449] dark:text-emerald-400 shrink-0" />
-              <span>Reactivate Provider</span>
+              <span>{t('providers.actions.reactivate')}</span>
             </button>
           ) : null}
         </div>
@@ -225,7 +232,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         {/* Contact Information */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Contact Information
+            {t('providers.details.contactInfo')}
           </h3>
 
           <div className="space-y-4 text-xs">
@@ -234,7 +241,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
                 <Mail className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Email Address</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.emailAddress')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white break-all">{provider.email || '—'}</p>
               </div>
             </div>
@@ -244,7 +253,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
                 <Phone className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Phone Number</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.phoneNumber')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white font-mono break-all">{provider.phone || '—'}</p>
               </div>
             </div>
@@ -254,7 +265,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         {/* Account Information */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Account Information
+            {t('providers.details.accountInfo')}
           </h3>
 
           <div className="space-y-4 text-xs">
@@ -263,7 +274,9 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
                 <Calendar className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Created At</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.createdAt')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white">{formatDate(provider.created_at)}</p>
               </div>
             </div>
@@ -273,9 +286,11 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
                 <Award className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Certification Status</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.certificationStatus')}
+                </p>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 mt-0.5">
-                  {profile?.certification_status || 'Uncertified'}
+                  {profile?.certification_status || t('providers.details.uncertified')}
                 </span>
               </div>
             </div>
@@ -288,13 +303,13 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
             <Briefcase className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <span>Trade &amp; Experience Classification</span>
+            <span>{t('providers.details.classificationTitle')}</span>
           </h3>
 
           {!provider.classification?.approved_category && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>Not reclassified yet</span>
+              <span>{t('providers.details.notReclassified')}</span>
             </span>
           )}
         </div>
@@ -302,7 +317,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
             <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-              Approved Trade
+              {t('providers.details.approvedTrade')}
             </p>
             {provider.classification?.approved_category ? (
               <p className="font-semibold text-slate-900 dark:text-white mt-1">
@@ -310,25 +325,29 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               </p>
             ) : (
               <p className="text-amber-700 dark:text-amber-400 font-medium mt-1">
-                Not reclassified yet — matched on all declared trades
+                {t('providers.details.notReclassifiedHint')}
               </p>
             )}
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
             <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-              Years in Trade
+              {t('providers.details.yearsInTrade')}
             </p>
             {provider.classification?.years_in_trade !== null &&
             provider.classification?.years_in_trade !== undefined ? (
               <div className="mt-1 flex flex-wrap items-baseline gap-2">
                 <span className="font-semibold text-slate-900 dark:text-white">
                   {provider.classification.years_in_trade}{' '}
-                  {provider.classification.years_in_trade === 1 ? 'year' : 'years'}
+                  {provider.classification.years_in_trade === 1
+                    ? t('providers.details.yearSingle')
+                    : t('providers.details.yearPlural')}
                 </span>
                 {provider.classification.years_confirmed_at && (
                   <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    (confirmed {formatDate(provider.classification.years_confirmed_at)})
+                    {t('providers.details.confirmedOn', {
+                      date: formatDate(provider.classification.years_confirmed_at),
+                    })}
                   </span>
                 )}
               </div>
@@ -343,31 +362,39 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-5 transition-colors">
         <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
           <Briefcase className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-          <span>Professional Profile</span>
+          <span>{t('providers.details.professionalProfile')}</span>
         </h3>
 
         {!profile ? (
-          <p className="text-xs text-slate-400 dark:text-slate-500 italic">Provider information unavailable.</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 italic">
+            {t('providers.details.profileUnavailable')}
+          </p>
         ) : (
           <div className="space-y-4 text-xs">
             {/* Bio */}
             <div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium mb-1">Bio / Overview</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium mb-1">
+                {t('providers.details.bioOverview')}
+              </p>
               <p className="text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                {profile.bio || 'No provider bio available.'}
+                {profile.bio || t('providers.details.noBio')}
               </p>
             </div>
 
             {/* Experience & Regular Clients Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Years of Experience</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.yearsExperience')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
                   {formatYearsExperience(profile.years_experience)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Regular Clients</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('providers.details.regularClients')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
                   {profile.regular_clients || '—'}
                 </p>
@@ -376,9 +403,13 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
 
             {/* Skills */}
             <div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium mb-1.5">Skills & Specialties</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium mb-1.5">
+                {t('providers.details.skillsSpecialties')}
+              </p>
               {skills.length === 0 ? (
-                <p className="text-slate-400 dark:text-slate-500 italic">No skills listed.</p>
+                <p className="text-slate-400 dark:text-slate-500 italic">
+                  {t('providers.details.noSkills')}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {skills.map((skill, index) => (
@@ -400,12 +431,12 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
         <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
           <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-          <span>Service Areas</span>
+          <span>{t('providers.details.serviceAreas')}</span>
         </h3>
 
         {serviceAreas.length === 0 ? (
           <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-            No service areas available.
+            {t('providers.details.noServiceAreas')}
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -416,7 +447,7 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 dark:text-white capitalize">
-                    📍 {area.label || area.type || 'Service Area'}
+                    📍 {area.label || area.type || t('providers.details.serviceAreaFallback')}
                   </span>
                   {area.type && (
                     <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 tracking-wider">
@@ -438,20 +469,20 @@ export const ProviderDetailsView: React.FC<ProviderDetailsViewProps> = ({
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
             <History className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <span>Level history</span>
+            <span>{t('providers.details.levelHistoryTitle')}</span>
           </h3>
           {effectiveLevel && <ProviderLevelBadge level={effectiveLevel} />}
         </div>
 
         {levelHistory.length === 0 ? (
           <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-            No level history recorded yet.
+            {t('providers.details.noLevelHistory')}
           </p>
         ) : (
           <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200 dark:before:bg-slate-800">
             {levelHistory.map((entry, idx) => {
-              const reasonMeta = getLevelReasonMeta(entry.reason);
-              const adminDisplay = entry.admin?.full_name || 'System';
+              const reasonMeta = getLevelReasonMeta(entry.reason, t);
+              const adminDisplay = entry.admin?.full_name || t('common.system');
 
               return (
                 <motion.div

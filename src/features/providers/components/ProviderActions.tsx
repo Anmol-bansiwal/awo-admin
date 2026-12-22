@@ -3,6 +3,7 @@ import { Eye, CheckCircle2, Ban, FileCheck, TrendingUp, Briefcase } from 'lucide
 import { useNavigate } from 'react-router-dom';
 import { isProviderKycApproved, type Provider } from '../providers.types';
 import { ActionMenu } from '../../../components/ActionMenu';
+import { useTranslation } from '../../../i18n';
 
 interface ProviderActionsProps {
   provider: Provider;
@@ -24,6 +25,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
   onOpenClassificationModal,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const normalizedStatus = (provider.status || '').toString().toUpperCase();
   const isApproved = normalizedStatus === 'ACTIVE';
@@ -32,12 +34,12 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
 
   return (
     <ActionMenu
-      title="More Provider Actions"
+      title={t('providers.actions.menuTitle')}
       items={[
         [
           {
             key: 'view_details',
-            label: 'View Provider Details',
+            label: t('providers.actions.viewDetails'),
             icon: <Eye className="w-3.5 h-3.5 text-slate-400" />,
             onClick: () => {
               if (onViewDetails) {
@@ -51,7 +53,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
             ? [
                 {
                   key: 'check_kyc',
-                  label: 'Verify KYC Documents',
+                  label: t('providers.actions.verifyKyc'),
                   icon: <FileCheck className="w-3.5 h-3.5 text-[#38B449]" />,
                   onClick: () => onOpenKycModal(provider),
                 },
@@ -61,7 +63,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
             ? [
                 {
                   key: 'change_level',
-                  label: 'Change Level',
+                  label: t('providers.actions.changeLevel'),
                   icon: <TrendingUp className="w-3.5 h-3.5 text-indigo-500" />,
                   onClick: () => onOpenChangeLevelModal(provider),
                 },
@@ -71,7 +73,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
             ? [
                 {
                   key: 'edit_classification',
-                  label: 'Edit Trade & Years',
+                  label: t('providers.actions.editClassification'),
                   icon: <Briefcase className="w-3.5 h-3.5 text-slate-500" />,
                   onClick: () => onOpenClassificationModal(provider),
                 },
@@ -83,7 +85,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
             ? [
                 {
                   key: 'suspend',
-                  label: 'Suspend Provider',
+                  label: t('providers.actions.suspend'),
                   icon: <Ban className="w-3.5 h-3.5 text-rose-500" />,
                   variant: 'danger' as const,
                   onClick: () => onOpenSuspendModal(provider),
@@ -93,7 +95,7 @@ export const ProviderActions: React.FC<ProviderActionsProps> = ({
               ? [
                   {
                     key: 'reactivate',
-                    label: 'Reactivate Provider',
+                    label: t('providers.actions.reactivate'),
                     icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#38B449]" />,
                     variant: 'success' as const,
                     onClick: () => onOpenReactivateModal(provider),

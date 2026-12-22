@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Customer } from '../customers.types';
 import { CustomerStatusBadge } from './CustomerStatus';
 import { formatDateTime as formatDate } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 
 interface CustomerDetailsViewProps {
   customer: Customer;
@@ -22,6 +23,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
   onOpenReactivateModal,
   hideBackButton = false,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isApproved = (customer.status || '').toString().toUpperCase() === 'ACTIVE';
 
@@ -40,7 +42,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
           className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-4 h-4 mr-2 transform group-hover:-translate-x-1 transition-transform" />
-          Back to Customer List
+          {t('customers.details.backToList')}
         </button>
       )}
 
@@ -52,13 +54,13 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src = fallbackAvatar;
             }}
-            alt={`${customer.full_name || 'Customer'} profile`}
+            alt={`${customer.full_name || t('customers.details.customerFallback')}`}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-2 ring-emerald-500/20 shadow-md shrink-0"
           />
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                {customer.full_name || 'Customer'}
+                {customer.full_name || t('customers.details.customerFallback')}
               </h1>
               <CustomerStatusBadge status={customer.status} />
             </div>
@@ -81,7 +83,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               className="w-full sm:w-auto px-4 py-2.5 bg-[#BA1A1A40] hover:bg-[#BA1A1A]/30 text-[#BA1A1A] dark:text-rose-300 font-semibold text-xs rounded-xl border border-[#BA1A1A]/30 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs"
             >
               <Ban className="w-4 h-4 text-[#BA1A1A]" />
-              <span>Suspend Account</span>
+              <span>{t('customers.actions.suspend')}</span>
             </button>
           ) : (
             <button
@@ -90,7 +92,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               className="w-full sm:w-auto px-4 py-2.5 bg-[#38B449]/10 dark:bg-[#38B449]/20 hover:bg-[#38B449]/20 text-[#38B449] dark:text-[#55DB54] font-semibold text-xs rounded-xl border border-[#38B449]/30 transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-2xs"
             >
               <CheckCircle2 className="w-4 h-4 text-[#38B449] dark:text-[#55DB54]" />
-              <span>Reactivate Account</span>
+              <span>{t('customers.actions.reactivate')}</span>
             </button>
           )}
         </div>
@@ -101,7 +103,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
         {/* Contact Information */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Contact Information
+            {t('customers.details.contactInfo')}
           </h3>
 
           <div className="space-y-4 text-xs">
@@ -110,7 +112,9 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
                 <Mail className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Email Address</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('customers.details.emailAddress')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white break-all">{customer.email || '—'}</p>
               </div>
             </div>
@@ -120,7 +124,9 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
                 <Phone className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Phone Number</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('customers.details.phoneNumber')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white font-mono break-all">{customer.phone || '—'}</p>
               </div>
             </div>
@@ -130,7 +136,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
         {/* Account Details */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
           <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Account Information
+            {t('customers.details.accountInfo')}
           </h3>
 
           <div className="space-y-4 text-xs">
@@ -139,7 +145,9 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
                 <Calendar className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Created At</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  {t('customers.details.createdAt')}
+                </p>
                 <p className="font-semibold text-slate-900 dark:text-white">{formatDate(customer.created_at)}</p>
               </div>
             </div>
@@ -151,12 +159,12 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4 transition-colors">
         <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center space-x-2">
           <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-          <span>Service Locations</span>
+          <span>{t('customers.details.serviceLocations')}</span>
         </h3>
 
         {serviceLocations.length === 0 ? (
           <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-            No service locations available.
+            {t('customers.details.noLocations')}
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -167,7 +175,7 @@ export const CustomerDetailsView: React.FC<CustomerDetailsViewProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 dark:text-white capitalize">
-                    📍 {loc.label || loc.type || 'Location'}
+                    📍 {loc.label || loc.type || t('customers.details.locationFallback')}
                   </span>
                   {(loc.type || loc.kind) && (
                     <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 tracking-wider">

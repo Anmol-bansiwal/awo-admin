@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, History, Clock, User, Search } from 'lucide-react';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { useTranslation } from '../../../i18n';
 
 interface AuditLogEntry {
   id: string;
@@ -90,6 +91,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
   filterDocument,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
 
   React.useEffect(() => {
@@ -138,10 +140,12 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {filterDocument ? `${filterDocument} Revision History` : 'Platform Policies Audit Log'}
+                {filterDocument
+                  ? t('notificationsContent.auditLog.titleFiltered', { doc: filterDocument })
+                  : t('notificationsContent.auditLog.titleDefault')}
               </h3>
               <p className="text-xs text-slate-400">
-                Complete traceability of document changes, publishing events, and authors
+                {t('notificationsContent.auditLog.subtitle')}
               </p>
             </div>
           </div>
@@ -163,7 +167,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search revisions by author, keyword, or version..."
+              placeholder={t('notificationsContent.auditLog.searchPlaceholder')}
               className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all"
             />
           </div>
@@ -173,7 +177,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           {filteredLogs.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
-              No audit logs found matching your search.
+              {t('notificationsContent.auditLog.empty')}
             </div>
           ) : (
             filteredLogs.map((log) => (
@@ -195,7 +199,9 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                     }`}
                   >
-                    {log.status}
+                    {log.status === 'PUBLISHED'
+                      ? t('notificationsContent.auditLog.status.PUBLISHED')
+                      : t('notificationsContent.auditLog.status.ARCHIVED')}
                   </span>
                 </div>
 
@@ -210,7 +216,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                   </div>
                   <div className="flex items-center space-x-1">
                     <User className="w-3 h-3" />
-                    <span>by {log.author}</span>
+                    <span>{t('notificationsContent.auditLog.byAuthor', { author: log.author })}</span>
                   </div>
                 </div>
               </div>
@@ -225,7 +231,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
-            Close
+            {t('common.close')}
           </button>
         </div>
       </div>

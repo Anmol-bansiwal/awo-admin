@@ -1,6 +1,7 @@
 import React from 'react';
 import { DetailsDrawer } from '../../../components/DetailsDrawer';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import { DetailNote, DetailRows } from '../components/FinanceDetails';
 import { FinanceListPage } from '../components/FinanceListPage';
 import { FinanceStatus } from '../components/FinanceStatus';
@@ -10,73 +11,80 @@ import { humanize } from '../utils/financeFormatters';
 import { requireText } from '../utils/validation';
 import { dateColumn, personColumn, statusColumn, textColumn } from '../utils/columns';
 
-export const PayoutAccounts: React.FC = () => (
-  <FinanceListPage<PayoutAccount>
-    title="Payout Accounts"
-    description="Mobile Money accounts of the providers. A provider is only paid on an approved account."
-    resource="payout-accounts"
-    itemName="payout accounts"
-    rowKey={(a) => a.id}
-    statuses={['pending', 'approved', 'rejected', 'replaced']}
-    defaultStatus="pending"
-    columns={[
-      personColumn<PayoutAccount>('Provider', (a) => a.provider),
-      textColumn<PayoutAccount>('Account holder', (a) => a.holder_name),
-      textColumn<PayoutAccount>('Operator', (a) => humanize(a.operator)),
-      textColumn<PayoutAccount>('Number', (a) => a.phone),
-      statusColumn<PayoutAccount>(),
-      dateColumn<PayoutAccount>('Sent', (a) => a.created_at),
-    ]}
-    drawerTitle="Payout account"
-    renderDetails={(a) => (
-      <>
-        <DetailsDrawer.Hero
-          label={humanize(a.operator)}
-          value={a.phone}
-          badge={<FinanceStatus status={a.status} size="md" />}
-        />
-        {a.status === 'pending' && (
-          <DetailNote
-            title="Compare the two names"
-            text="The account must belong to the provider."
-            variant="warning"
+export const PayoutAccounts: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <FinanceListPage<PayoutAccount>
+      title={t('finance.payoutAccounts.title')}
+      description={t('finance.payoutAccounts.description')}
+      resource="payout-accounts"
+      itemName={t('finance.payoutAccounts.itemName')}
+      rowKey={(a) => a.id}
+      statuses={['pending', 'approved', 'rejected', 'replaced']}
+      defaultStatus="pending"
+      columns={[
+        personColumn<PayoutAccount>(t('finance.columns.provider'), (a) => a.provider),
+        textColumn<PayoutAccount>(t('finance.columns.accountHolder'), (a) => a.holder_name),
+        textColumn<PayoutAccount>(t('finance.columns.operator'), (a) => humanize(a.operator)),
+        textColumn<PayoutAccount>(t('finance.columns.number'), (a) => a.phone),
+        statusColumn<PayoutAccount>(t('finance.columns.status')),
+        dateColumn<PayoutAccount>(t('finance.columns.sent'), (a) => a.created_at),
+      ]}
+      drawerTitle={t('finance.payoutAccounts.drawerTitle')}
+      renderDetails={(a) => (
+        <>
+          <DetailsDrawer.Hero
+            label={humanize(a.operator)}
+            value={a.phone}
+            badge={<FinanceStatus status={a.status} size="md" />}
           />
-        )}
-        <DetailRows
-          title="Owner"
-          rows={[
-            ['Provider', a.provider.full_name],
-            ['Account holder', a.holder_name],
-            ['Provider phone', a.provider.phone],
-            ['Sent', formatDateTime(a.created_at)],
-            ['Decided by', a.decided_by && a.decided_by.full_name],
-            ['Decided', a.decided_at && formatDateTime(a.decided_at)],
-          ]}
-        />
-        <DetailNote title="Rejection reason" text={a.rejection_reason} variant="danger" />
-      </>
-    )}
-    actions={(a) =>
-      a.status === 'pending'
-        ? [
-            {
-              label: 'Reject',
-              variant: 'danger',
-              description: 'The provider receives this reason as you write it.',
-              fields: [{ name: 'reason', label: 'Reason', type: 'textarea', maxLength: 500 }],
-              validate: ({ reason }) => requireText(reason),
-              run: ({ reason }) => financeApi.rejectPayoutAccount(a.id, reason.trim()),
-              success: 'Account rejected.',
-            },
-            {
-              label: 'Approve',
-              variant: 'success',
-              description: `All payouts of ${a.provider.full_name} will go to ${a.phone}, held by ${a.holder_name}. Failed payouts are sent again at once.`,
-              run: () => financeApi.approvePayoutAccount(a.id),
-              success: 'Account approved.',
-            },
-          ]
-        : []
-    }
-  />
-);
+          {a.status === 'pending' && (
+            <DetailNote
+              title={t('finance.payoutAccounts.compareTitle')}
+              text={t('finance.payoutAccounts.compareText')}
+              variant="warning"
+            />
+          )}
+          <DetailRows
+            title={t('finance.payoutAccounts.ownerTitle')}
+            rows={[
+              [t('finance.columns.provider'), a.provider.full_name],
+              [t('finance.columns.accountHolder'), a.holder_name],
+              [t('finance.payoutAccounts.providerPhone'), a.provider.phone],
+              [t('finance.columns.sent'), formatDateTime(a.created_at)],
+              [t('finance.payoutAccounts.decidedBy'), a.decided_by && a.decided_by.full_name],
+              [t('finance.payoutAccounts.decided'), a.decided_at && formatDateTime(a.decided_at)],
+            ]}
+          />
+          <DetailNote title={t('finance.payoutAccounts.rejectionReason')} text={a.rejection_reason} variant="danger" />
+        </>
+      )}
+      actions={(a) =>
+        a.status === 'pending'
+          ? [
+              {
+                label: t('finance.payoutAccounts.reject'),
+                variant: 'danger',
+                description: t('finance.payoutAccounts.rejectDesc'),
+                fields: [{ name: 'reason', label: t('common.reason'), type: 'textarea', maxLength: 500 }],
+                validate: ({ reason }) => requireText(reason, t('finance.common.minChars')),
+                run: ({ reason }) => financeApi.rejectPayoutAccount(a.id, reason.trim()),
+                success: t('finance.payoutAccounts.rejectSuccess'),
+              },
+              {
+                label: t('finance.payoutAccounts.approve'),
+                variant: 'success',
+                description: t('finance.payoutAccounts.approveDesc', {
+                  name: a.provider.full_name,
+                  phone: a.phone,
+                  holder: a.holder_name,
+                }),
+                run: () => financeApi.approvePayoutAccount(a.id),
+                success: t('finance.payoutAccounts.approveSuccess'),
+              },
+            ]
+          : []
+      }
+    />
+  );
+};

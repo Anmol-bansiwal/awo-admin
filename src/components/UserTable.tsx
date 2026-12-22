@@ -2,6 +2,7 @@ import { Users } from 'lucide-react';
 import type { UserListItem, UserTableProps } from './UserTable.types';
 import { SearchBar } from './SearchBar';
 import { DataTable, type ColumnDef } from './DataTable';
+import { useTranslation } from '../i18n';
 
 /**
  * Generic user directory table built on `DataTable` for displaying customer/provider summaries.
@@ -18,7 +19,7 @@ export function UserTable<T extends UserListItem>({
   onRetry,
   searchQuery,
   onSearchChange,
-  searchPlaceholder = 'Search users...',
+  searchPlaceholder,
   renderActions,
   renderStatus,
 
@@ -26,10 +27,12 @@ export function UserTable<T extends UserListItem>({
   onUserClick,
   onRowClick,
 }: UserTableProps<T>) {
+  const { t } = useTranslation();
+  const effectiveSearchPlaceholder = searchPlaceholder ?? t('users.searchPlaceholder');
   const columns: ColumnDef<T>[] = [
     {
       key: 'user',
-      header: 'User',
+      header: t('users.columns.user'),
       render: (item) => {
         const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
           item.full_name || 'User'
@@ -76,13 +79,13 @@ export function UserTable<T extends UserListItem>({
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('users.columns.phone'),
       className: 'font-mono text-slate-600 dark:text-slate-400',
       render: (item) => item.phone || '—',
     },
     {
       key: 'role',
-      header: 'Role',
+      header: t('users.columns.role'),
       render: (item) => (
         <span className="capitalize font-medium text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 text-[11px]">
           {item.role || 'user'}
@@ -91,7 +94,7 @@ export function UserTable<T extends UserListItem>({
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('users.columns.status'),
       render: (item) =>
         renderStatus ? (
           renderStatus(item)
@@ -119,7 +122,7 @@ export function UserTable<T extends UserListItem>({
         <SearchBar
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder={searchPlaceholder}
+          placeholder={effectiveSearchPlaceholder}
         />
       </div>
     </div>
@@ -133,13 +136,13 @@ export function UserTable<T extends UserListItem>({
       onRowClick={onRowClick || onUserClick}
       headerControl={headerControl}
       isLoading={isLoading}
-      loadingMessage="Loading directory..."
+      loadingMessage={t('common.loading')}
       isError={isError}
       errorMessage={errorMessage}
       onRetry={onRetry}
-      emptyTitle={emptyMessage || 'No records found.'}
+      emptyTitle={emptyMessage || t('common.noRecordsFound')}
       emptyMessage={
-        searchQuery ? 'Try adjusting your search criteria.' : 'No items available in this category.'
+        searchQuery ? t('common.adjustSearchHint') : t('common.noItemsInCategory')
       }
       emptyIcon={<Users className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       pagination={{
@@ -147,7 +150,7 @@ export function UserTable<T extends UserListItem>({
         pageSize,
         totalItems,
         onPageChange,
-        itemName: 'records',
+        itemName: t('common.records'),
       }}
     />
   );

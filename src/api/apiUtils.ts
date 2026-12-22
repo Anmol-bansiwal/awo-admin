@@ -1,13 +1,15 @@
 import { API_CONFIG } from '../config/api';
+import { getStoredAdminLanguage } from '../store/useLanguageStore';
 
 const TOKEN_KEY = 'awo_admin_token';
 
 /**
- * Returns common HTTP headers, automatically attaching Bearer token and ngrok bypass headers.
+ * Returns common HTTP headers, automatically attaching Bearer token, `Accept-Language`, and ngrok bypass headers.
  */
 const getHeaders = (skipAuth = false): Record<string, string> => {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Accept-Language': getStoredAdminLanguage(),
     'ngrok-skip-browser-warning': 'true',
   };
   const token = localStorage.getItem(TOKEN_KEY);

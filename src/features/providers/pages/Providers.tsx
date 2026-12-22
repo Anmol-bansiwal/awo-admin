@@ -17,6 +17,7 @@ import { ProviderKycModal } from '../components/ProviderKycModal';
 import { ChangeLevelModal } from '../components/ChangeLevelModal';
 import { ClassificationModal } from '../components/ClassificationModal';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import { useTranslation } from '../../../i18n';
 
 const PAGE_SIZE = 20;
 
@@ -27,6 +28,7 @@ const PAGE_SIZE = 20;
  * - Opens provider details slide-over drawer.
  */
 export const Providers: React.FC = () => {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
@@ -153,16 +155,26 @@ export const Providers: React.FC = () => {
     try {
       if (modalAction === 'suspend') {
         await suspendMutation.mutateAsync(selectedProvider.id);
-        showToast('success', `Provider "${selectedProvider.full_name || selectedProvider.phone}" has been suspended.`);
+        showToast(
+          'success',
+          t('providers.list.suspendedToast', {
+            name: selectedProvider.full_name || selectedProvider.phone,
+          })
+        );
       } else {
         await reactivateMutation.mutateAsync(selectedProvider.id);
-        showToast('success', `Provider "${selectedProvider.full_name || selectedProvider.phone}" has been reactivated.`);
+        showToast(
+          'success',
+          t('providers.list.reactivatedToast', {
+            name: selectedProvider.full_name || selectedProvider.phone,
+          })
+        );
       }
       setIsModalOpen(false);
       setSelectedProvider(null);
     } catch (err: unknown) {
       console.error('Failed to update provider status:', err);
-      showToast('error', 'Failed to update provider status. Please try again.');
+      showToast('error', t('providers.list.statusUpdateError'));
     }
   };
 
@@ -184,7 +196,7 @@ export const Providers: React.FC = () => {
         onPageChange={setPage}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Unable to load providers right now. Please try again."
+        errorMessage={t('providers.list.loadError')}
         onRetry={() => void refetch()}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
@@ -196,7 +208,7 @@ export const Providers: React.FC = () => {
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-800/50 bg-[#EAF7EC] dark:bg-emerald-950/40 text-[#2E963C] dark:text-emerald-300 hover:bg-[#d8f3dc] dark:hover:bg-emerald-900/50 transition-all shadow-2xs"
           >
             <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-            <span>Level Proposals</span>
+            <span>{t('providers.list.levelProposalsButton')}</span>
             {levelProposals.length > 0 && (
               <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#38B449] text-white tabular-nums">
                 {levelProposals.length}
@@ -204,8 +216,8 @@ export const Providers: React.FC = () => {
             )}
           </Link>
         }
-        searchPlaceholder="Search providers..."
-        emptyMessage="No providers found."
+        searchPlaceholder={t('providers.list.searchPlaceholder')}
+        emptyMessage={t('providers.list.emptyMessage')}
         onViewDetails={handleViewDetails}
         onOpenSuspendModal={handleOpenSuspendModal}
         onOpenReactivateModal={handleOpenReactivateModal}

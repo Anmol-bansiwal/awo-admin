@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Booking, ServiceProgressStep } from '../bookings.types';
 import { BookingStatus } from './BookingStatus';
+import { useTranslation } from '../../../i18n';
 
 interface BookingDetailsViewProps {
   booking: Booking;
@@ -26,6 +27,7 @@ interface BookingDetailsViewProps {
  * customer, provider, service details, and optional provider activity logs.
  */
 export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking }) => {
+  const { t, lang } = useTranslation();
   const bookingCode =
     booking.booking_code ||
     booking.reference_number ||
@@ -36,7 +38,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
     try {
       const date = new Date(dateStr);
       if (isNaN(date.getTime())) return dateStr;
-      return date.toLocaleString('en-US', {
+      return date.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -55,7 +57,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
       booking.service?.title ||
       booking.service_name ||
       booking.category_name ||
-      'Standard Service'
+      t('bookings.list.standardService')
     );
   };
 
@@ -63,7 +65,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
     if (typeof booking.service === 'object' && booking.service?.category) {
       return booking.service.category;
     }
-    return booking.category_name || 'General';
+    return booking.category_name || t('bookings.details.generalCategory');
   };
 
   const getServiceDescription = () => {
@@ -93,16 +95,18 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
   const progressSteps: ServiceProgressStep[] = [
     {
       key: 'REQUESTED',
-      label: 'Booking Created',
-      description: 'Customer submitted booking request',
+      label: t('bookings.details.steps.requested.label'),
+      description: t('bookings.details.steps.requested.desc'),
       timestamp: booking.created_at,
       isCompleted: normalizedStatus !== 'PENDING',
       isCurrent: normalizedStatus === 'PENDING',
     },
     {
       key: 'ASSIGNED',
-      label: 'Provider Request',
-      description: booking.provider ? 'Customer selected a provider' : 'Waiting for provider selection',
+      label: t('bookings.details.steps.assigned.label'),
+      description: booking.provider
+        ? t('bookings.details.steps.assigned.descWithProvider')
+        : t('bookings.details.steps.assigned.descWaiting'),
       timestamp: null,
       isCompleted: ['ACCEPTED', 'EN_ROUTE', 'IN_PROGRESS', 'INPROGRESS', 'COMPLETED'].includes(
         normalizedStatus
@@ -111,24 +115,24 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
     },
     {
       key: 'ACCEPTED',
-      label: 'Offer Accepted',
-      description: 'Provider accepted the job offer',
+      label: t('bookings.details.steps.accepted.label'),
+      description: t('bookings.details.steps.accepted.desc'),
       timestamp: null,
       isCompleted: ['EN_ROUTE', 'IN_PROGRESS', 'INPROGRESS', 'COMPLETED'].includes(normalizedStatus),
       isCurrent: normalizedStatus === 'ACCEPTED',
     },
     {
       key: 'IN_PROGRESS',
-      label: 'Service Started',
-      description: 'Provider arrived & entered start code',
+      label: t('bookings.details.steps.in_progress.label'),
+      description: t('bookings.details.steps.in_progress.desc'),
       timestamp: null,
       isCompleted: normalizedStatus === 'COMPLETED',
       isCurrent: isInProgressStatus || normalizedStatus === 'EN_ROUTE',
     },
     {
       key: 'COMPLETED',
-      label: 'Service Completed',
-      description: 'Provider entered completion code',
+      label: t('bookings.details.steps.completed.label'),
+      description: t('bookings.details.steps.completed.desc'),
       timestamp: booking.completed_at,
       isCompleted: normalizedStatus === 'COMPLETED',
       isCurrent: false,
@@ -150,19 +154,21 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Booking {bookingCode}
+                {t('bookings.details.bookingHeading', { code: bookingCode })}
               </h1>
               <BookingStatus status={booking.status} size="md" />
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                Created: {formatDateTime(booking.created_at)}
+                {t('bookings.details.createdLabel', { date: formatDateTime(booking.created_at) })}
               </span>
               {booking.scheduled_at && (
                 <span className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                  Scheduled: {formatDateTime(booking.scheduled_at)}
+                  {t('bookings.details.scheduledLabel', {
+                    date: formatDateTime(booking.scheduled_at),
+                  })}
                 </span>
               )}
             </div>
@@ -170,7 +176,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
           <div className="flex items-center gap-3">
             <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl px-4 py-2.5 text-right">
-              <span className="block text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">Total Price</span>
+              <span className="block text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">
+                {t('bookings.details.totalPrice')}
+              </span>
               <span className="text-lg font-extrabold text-slate-900 dark:text-white">{getAmountDisplay()}</span>
             </div>
           </div>
@@ -181,11 +189,11 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-              <span>Booking Progress Lifecycle</span>
+              <span>{t('bookings.details.progressTitle')}</span>
             </h3>
             {isCancelled && (
               <span className="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 rounded-full border border-rose-200 dark:border-rose-800/50">
-                Booking Cancelled / Terminated
+                {t('bookings.details.cancelledBadge')}
               </span>
             )}
           </div>
@@ -255,7 +263,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <User className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Customer Information</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {t('bookings.details.customerInfo')}
+            </h3>
           </div>
 
           <div className="flex items-start gap-4">
@@ -263,7 +273,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
               {booking.customer?.avatar_url ? (
                 <img
                   src={booking.customer.avatar_url}
-                  alt={booking.customer?.full_name || 'Customer'}
+                  alt={booking.customer?.full_name || t('bookings.list.columns.customer')}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -273,7 +283,11 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
             <div className="space-y-1.5 flex-1 min-w-0">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                {booking.customer?.full_name || booking.customer?.name || (booking.customer_id ? `Customer #${booking.customer_id.slice(0, 8)}` : 'Not Specified')}
+                {booking.customer?.full_name ||
+                  booking.customer?.name ||
+                  (booking.customer_id
+                    ? t('bookings.list.customerIdFallback', { id: booking.customer_id.slice(0, 8) })
+                    : t('bookings.list.notSpecified'))}
               </h4>
 
               {booking.customer?.email && (
@@ -306,7 +320,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <UserCheck className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Provider Information</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {t('bookings.details.providerInfo')}
+            </h3>
           </div>
 
           {booking.provider || booking.provider_id ? (
@@ -315,7 +331,7 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
                 {booking.provider?.avatar_url ? (
                   <img
                     src={booking.provider.avatar_url}
-                    alt={booking.provider?.full_name || 'Provider'}
+                    alt={booking.provider?.full_name || t('bookings.list.columns.provider')}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -325,7 +341,11 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
               <div className="space-y-1.5 flex-1 min-w-0">
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                  {booking.provider?.full_name || booking.provider?.name || `Provider #${booking.provider_id?.slice(0, 8)}`}
+                  {booking.provider?.full_name ||
+                    booking.provider?.name ||
+                    t('bookings.list.providerIdFallback', {
+                      id: booking.provider_id?.slice(0, 8) ?? '',
+                    })}
                 </h4>
 
                 {booking.provider?.category && (
@@ -354,9 +374,11 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
               <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center text-amber-600 dark:text-amber-400">
                 <UserCheck className="w-5 h-5" />
               </div>
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">No Provider Assigned Yet</span>
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('bookings.details.noProviderAssigned')}
+              </span>
               <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs">
-                This booking is waiting for provider assignment / acceptance.
+                {t('bookings.details.noProviderAssignedDesc')}
               </p>
             </div>
           )}
@@ -366,34 +388,46 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <Layers className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Service Details</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {t('bookings.details.serviceDetails')}
+            </h3>
           </div>
 
           <div className="space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Service Name</span>
+              <span className="text-slate-500 dark:text-slate-400 font-medium">
+                {t('bookings.details.serviceName')}
+              </span>
               <span className="font-bold text-slate-800 dark:text-slate-200">{getServiceName()}</span>
             </div>
 
             <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Category</span>
+              <span className="text-slate-500 dark:text-slate-400 font-medium">
+                {t('bookings.details.category')}
+              </span>
               <span className="font-semibold text-slate-700 dark:text-slate-300">{getServiceCategory()}</span>
             </div>
 
             {booking.scheduled_at && (
               <div className="flex justify-between py-1 border-b border-slate-50 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Scheduled Date</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">
+                  {t('bookings.details.scheduledDate')}
+                </span>
                 <span className="font-semibold text-slate-700 dark:text-slate-300">{formatDateTime(booking.scheduled_at)}</span>
               </div>
             )}
 
             {(escrowStatus || booking.payment_status) && (
               <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-50 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Escrow &amp; Payment</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">
+                  {t('bookings.details.escrowPayment')}
+                </span>
                 <div className="flex items-center gap-1.5">
                   {escrowStatus && (
                     <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40 text-[11px] font-semibold capitalize">
-                      Escrow: {escrowStatus.replace(/_/g, ' ')}
+                      {t('bookings.details.escrowPrefix', {
+                        status: escrowStatus.replace(/_/g, ' '),
+                      })}
                     </span>
                   )}
                   {booking.payment_status && (
@@ -407,7 +441,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
             {getServiceDescription() && (
               <div className="pt-2">
-                <span className="block text-slate-500 dark:text-slate-400 font-medium mb-1">Notes / Instructions:</span>
+                <span className="block text-slate-500 dark:text-slate-400 font-medium mb-1">
+                  {t('bookings.details.notesLabel')}
+                </span>
                 <p className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-slate-700 dark:text-slate-300 font-normal leading-relaxed text-[11px] border border-slate-100 dark:border-slate-800">
                   {getServiceDescription()}
                 </p>
@@ -427,7 +463,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
         >
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <FileText className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Provider Activity Log</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {t('bookings.details.activityLogTitle')}
+            </h3>
           </div>
 
           <div className="space-y-3">
@@ -446,7 +484,9 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
                     <p className="text-slate-600 dark:text-slate-400 mt-0.5">{activity.description}</p>
                   )}
                   {activity.note && (
-                    <p className="text-slate-500 dark:text-slate-400 italic mt-0.5 text-[11px]">Note: {activity.note}</p>
+                    <p className="text-slate-500 dark:text-slate-400 italic mt-0.5 text-[11px]">
+                      {t('bookings.details.activityNotePrefix', { note: activity.note })}
+                    </p>
                   )}
                 </div>
               </div>

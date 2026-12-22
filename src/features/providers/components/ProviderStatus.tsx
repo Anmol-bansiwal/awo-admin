@@ -2,27 +2,28 @@ import React from 'react';
 import { Award, Crown, ShieldCheck } from 'lucide-react';
 import type { ProviderLevel, ProviderStatus as ProviderStatusType } from '../providers.types';
 import { StatusBadge, type StatusBadgeVariant } from '../../../components/StatusBadge';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 
 const LEVEL_BADGE_CONFIG: Record<
   ProviderLevel,
   {
-    label: string;
+    labelKey: TranslationKey;
     variant: StatusBadgeVariant;
     Icon: React.ComponentType<{ className?: string }>;
   }
 > = {
   verified: {
-    label: 'Verified',
+    labelKey: 'providers.levels.verified',
     variant: 'sky',
     Icon: ShieldCheck,
   },
   confirmed: {
-    label: 'Confirmed',
+    labelKey: 'providers.levels.confirmed',
     variant: 'indigo',
     Icon: Award,
   },
   expert: {
-    label: 'Expert',
+    labelKey: 'providers.levels.expert',
     variant: 'purple',
     Icon: Crown,
   },
@@ -35,9 +36,11 @@ interface ProviderStatusProps {
 
 /** Renders the provider's account status badge (`ACTIVE`, `PENDING`, or `SUSPENDED`). */
 export const ProviderStatusBadge: React.FC<ProviderStatusProps> = ({ status, className = '' }) => {
+  const { t } = useTranslation();
   const upper = (status || '').toString().toUpperCase();
   const isApproved = upper === 'ACTIVE';
   const isPending = upper === 'PENDING';
+  const isSuspended = upper === 'SUSPENDED';
 
   const variant: StatusBadgeVariant = isApproved
     ? 'success'
@@ -45,9 +48,17 @@ export const ProviderStatusBadge: React.FC<ProviderStatusProps> = ({ status, cla
       ? 'warning'
       : 'danger';
 
+  const label = isApproved
+    ? t('providers.status.active')
+    : isPending
+      ? t('providers.status.pending')
+      : isSuspended
+        ? t('providers.status.suspended')
+        : status;
+
   return (
     <StatusBadge
-      label={status}
+      label={label}
       variant={variant}
       className={className}
     />
@@ -59,6 +70,7 @@ export const ProviderKycStatusBadge: React.FC<{
   kycStatus?: string | null;
   className?: string;
 }> = ({ kycStatus, className = '' }) => {
+  const { t } = useTranslation();
   if (!kycStatus) {
     return (
       <span className={`inline-flex items-center text-xs text-slate-400 dark:text-slate-500 font-medium ${className}`}>
@@ -70,27 +82,27 @@ export const ProviderKycStatusBadge: React.FC<{
   const normalized = kycStatus.trim().toLowerCase();
 
   let variant: StatusBadgeVariant = 'neutral';
-  let label = `KYC ${kycStatus}`;
+  let label = t('providers.kycStatus.prefix', { status: kycStatus });
 
   // Requirement: Show a "Needs review" badge when kyc_status is in_review or pending_admin_approval
   if (normalized === 'in_review' || normalized === 'pending_admin_approval') {
     variant = 'warning';
-    label = 'Needs review';
+    label = t('providers.kycStatus.needsReview');
   } else if (normalized === 'approved' || normalized === 'verified') {
     variant = 'success';
-    label = 'KYC Approved';
+    label = t('providers.kycStatus.approved');
   } else if (normalized === 'rejected') {
     variant = 'danger';
-    label = 'KYC Rejected';
+    label = t('providers.kycStatus.rejected');
   } else if (normalized === 'declined') {
     variant = 'danger';
-    label = 'KYC Declined';
+    label = t('providers.kycStatus.declined');
   } else if (normalized === 'in_progress') {
     variant = 'neutral';
-    label = 'In Progress';
+    label = t('providers.kycStatus.inProgress');
   } else if (normalized === 'pending') {
     variant = 'neutral';
-    label = 'Pending';
+    label = t('providers.kycStatus.pending');
   }
 
   return (
@@ -114,6 +126,7 @@ export const ProviderLevelBadge: React.FC<{
   size?: 'sm' | 'md';
   className?: string;
 }> = ({ level, size = 'sm', className = '' }) => {
+  const { t } = useTranslation();
   if (!level || !LEVEL_BADGE_CONFIG[level]) {
     return (
       <span
@@ -124,12 +137,12 @@ export const ProviderLevelBadge: React.FC<{
     );
   }
 
-  const { label, variant, Icon } = LEVEL_BADGE_CONFIG[level];
+  const { labelKey, variant, Icon } = LEVEL_BADGE_CONFIG[level];
   const iconSize = size === 'sm' ? 'w-3 h-3 shrink-0' : 'w-3.5 h-3.5 shrink-0';
 
   return (
     <StatusBadge
-      label={label}
+      label={t(labelKey)}
       variant={variant}
       icon={<Icon className={iconSize} />}
       shape="pill"

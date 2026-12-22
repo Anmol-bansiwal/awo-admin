@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useVerifyOtpMutation, useResendOtpMutation } from '../hooks/useAuthMutations';
 import { AwoLoader, AwoLogo } from '../components/AwoLoader';
+import { useTranslation } from '../i18n';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
@@ -22,6 +23,7 @@ const RESEND_COOLDOWN = 60;
 export const VerifyOtp: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const verifyMutation = useVerifyOtpMutation();
   const resendMutation = useResendOtpMutation();
@@ -146,8 +148,7 @@ export const VerifyOtp: React.FC = () => {
   let apiError: string | null = null;
   if (rawOtpError) {
     if (rawOtpError.toLowerCase().includes('could not send email')) {
-      apiError =
-        'Failed to send OTP verification email (Backend mail service error: "Could not send email"). Please check the backend SMTP email configuration.';
+      apiError = t('auth.smtpError');
     } else {
       apiError = rawOtpError;
     }
@@ -159,7 +160,7 @@ export const VerifyOtp: React.FC = () => {
       {(isSubmitting || isResending) && (
         <AwoLoader
           fullScreen
-          message={isSubmitting ? 'Verifying OTP code...' : 'Resending verification code...'}
+          message={isSubmitting ? t('auth.verifying') : t('auth.resending')}
           size="lg"
         />
       )}
@@ -187,7 +188,7 @@ export const VerifyOtp: React.FC = () => {
           
 
           <h1 className="text-xl md:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4">
-            Security <span className="text-emerald-400">Verification</span>
+            {t('auth.verifyHeroFirst')} <span className="text-emerald-400">{t('auth.verifyHeroSecond')}</span>
           </h1>
 
           
@@ -197,7 +198,7 @@ export const VerifyOtp: React.FC = () => {
 
         {/* Bottom Footer Details */}
         <div className="relative z-10 text-xs text-slate-400 border-t border-slate-800/80 pt-6 flex items-center justify-between">
-          <p>© {new Date().getFullYear()} AWO Platform. All rights reserved.</p>
+          <p>{t('auth.copyright', { year: new Date().getFullYear() })}</p>
         </div>
       </div>
 
@@ -211,16 +212,16 @@ export const VerifyOtp: React.FC = () => {
               className="inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors mb-6 group cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 mr-2 transform group-hover:-translate-x-1 transition-transform" />
-              Back to Login
+              {t('auth.backToLogin')}
             </button>
 
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4 border border-emerald-100">
               <Mail className="w-6 h-6 text-emerald-600" />
             </div>
 
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Verify One-Time Password</h2>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{t('auth.verifyOtpTitle')}</h2>
             <p className="text-sm text-slate-500 mt-2">
-              We have sent a {OTP_LENGTH}-digit security code to{' '}
+              {t('auth.verifySentCodePrefix', { count: OTP_LENGTH })}{' '}
               <span className="font-semibold text-slate-800">{email}</span>.
             </p>
           </div>
@@ -245,7 +246,7 @@ export const VerifyOtp: React.FC = () => {
           <form onSubmit={handleVerify} className="space-y-6">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-3">
-                Enter {OTP_LENGTH}-Digit Code
+                {t('auth.enterOtpDigits', { count: OTP_LENGTH })}
               </label>
 
               <div className="flex items-center justify-between gap-1.5 sm:gap-3">
@@ -277,13 +278,13 @@ export const VerifyOtp: React.FC = () => {
               disabled={isSubmitting || !isOtpComplete}
               className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/20 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 cursor-pointer"
             >
-              <span>Verify Code</span>
+              <span>{t('auth.verifyCode')}</span>
             </button>
           </form>
 
           {/* Resend Section */}
           <div className="pt-4 border-t border-slate-200/80 text-center">
-            <p className="text-sm text-slate-500 mb-2">Didn't receive the code?</p>
+            <p className="text-sm text-slate-500 mb-2">{t('auth.didntReceiveCode')}</p>
             <button
               type="button"
               onClick={handleResend}
@@ -291,7 +292,7 @@ export const VerifyOtp: React.FC = () => {
               className="inline-flex items-center text-sm font-semibold text-emerald-600 hover:text-emerald-700 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 mr-1.5 ${isResending ? 'animate-spin' : ''}`} />
-              {cooldown > 0 ? `Resend Code in ${cooldown}s` : 'Resend Code'}
+              {cooldown > 0 ? t('auth.resendCooldown', { seconds: cooldown }) : t('auth.resendCode')}
             </button>
           </div>
         </div>

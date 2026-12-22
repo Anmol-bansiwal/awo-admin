@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,23 +15,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLoginMutation } from '../hooks/useAuthMutations';
 import { useAuthStore } from '../store/useAuthStore';
 import { AwoLoader, AwoLogo } from '../components/AwoLoader';
+import { useTranslation } from '../i18n';
 
 // Schema for form validation
 import { ApiError } from '../api/apiUtils';
 
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, { message: 'Email address is required' })
-    .email({ message: 'Please enter a valid email address' }),
-  password: z
-    .string()
-    .min(1, { message: 'Password is required' })
-    .min(6, { message: 'Password must be at least 6 characters' })
-  
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
+interface LoginFormData {
+  email: string;
+  password: string;
+}
 
 /**
  * Admin login screen using React Hook Form + Zod validation.
@@ -42,6 +34,22 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isSessionExpired = searchParams.get('sessionExpired') === 'true';
+  const { t } = useTranslation();
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z
+          .string()
+          .min(1, { message: t('auth.emailRequired') })
+          .email({ message: t('auth.emailInvalid') }),
+        password: z
+          .string()
+          .min(1, { message: t('auth.passwordRequired') })
+          .min(6, { message: t('auth.passwordMin') }),
+      }),
+    [t]
+  );
 
   const loginMutation = useLoginMutation();
   const setAuthSession = useAuthStore((state) => state.setAuthSession);
@@ -76,12 +84,12 @@ export const Login: React.FC = () => {
 
       if (token && user) {
         setAuthSession(user, token, refreshToken || null);
-        setLoginSuccess('Authentication successful! Redirecting...');
+        setLoginSuccess(t('auth.loginSuccess'));
         setTimeout(() => {
           navigate('/dashboard', { replace: true });
         }, 500);
       } else {
-        setLocalError('Unable to complete sign in from the server response. Please try again.');
+        setLocalError(t('auth.loginIncompleteResponse'));
       }
     } catch (err: unknown) {
       console.error('Login failed:', err);
@@ -95,11 +103,11 @@ export const Login: React.FC = () => {
 
   if (!apiError && mutationErr) {
     if (mutationErr instanceof ApiError && (mutationErr.status === 400 || mutationErr.status === 401)) {
-      apiError = 'Invalid email or password. Please check your credentials.';
+      apiError = t('auth.invalidCredentials');
     } else if (mutationErr instanceof ApiError && mutationErr.status === 403) {
-      apiError = 'Your account does not have administrator access.';
+      apiError = t('auth.accessDenied');
     } else {
-      apiError = 'Unable to sign in right now. Please try again.';
+      apiError = t('common.unexpectedError');
     }
   }
 
@@ -107,7 +115,7 @@ export const Login: React.FC = () => {
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-slate-50 font-sans">
       {/* Late response / Async submission loader overlay */}
       {isSubmitting && (
-        <AwoLoader fullScreen message="Authenticating with AWO servers..." size="lg" />
+        <AwoLoader fullScreen message={t('auth.authenticating')} size="lg" />
       )}
       {/* LEFT PANEL - Hero Branding & Visuals */}
       <div className="relative md:w-1/2 min-h-[220px] md:min-h-screen bg-slate-900 overflow-hidden flex flex-col justify-between p-6 sm:p-8 lg:p-12 text-white select-none">
@@ -133,9 +141,9 @@ export const Login: React.FC = () => {
         {/* Hero Middle Banner Text */}
         <div className="relative z-10 my-auto max-w-lg pt-12 md:pt-0">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-            Management <br />
+            {t('auth.management')} <br />
             <span className="text-[#3BB54B] underline decoration-[#3BB54B]/40 decoration-4 underline-offset-8">
-              Portal
+              {t('auth.portal')}
             </span>
           </h1>
         </div>
@@ -147,10 +155,10 @@ export const Login: React.FC = () => {
           {/* Header Title */}
           <div>
             <h2 className="text-3xl font-bold text-slate-900 tracking-tight">
-              Welcome Back
+              {t('auth.welcomeBack')}
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              Please enter your credentials to access the admin dashboard.
+              {t('auth.credentialsPrompt')}
             </p>
           </div>
 
@@ -159,7 +167,7 @@ export const Login: React.FC = () => {
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 flex items-start space-x-3 animate-in fade-in slide-in-from-top-2 duration-200">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-sm font-medium leading-relaxed">
-                Your session has expired. Please sign in again with your credentials.
+                {t('auth.sessionExpired')}
               </div>
             </div>
           )}
@@ -192,7 +200,7 @@ export const Login: React.FC = () => {
                 htmlFor="email"
                 className="block text-xs font-bold uppercase tracking-wider text-slate-600"
               >
-                Email Address
+                {t('auth.emailLabel')}
               </label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -201,7 +209,7 @@ export const Login: React.FC = () => {
                 <input
                   id="email"
                   type="email"
-                  placeholder="admin@awo.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   disabled={isSubmitting}
                   {...register('email')}
                   className={`block w-full pl-10 pr-4 py-3 bg-white border ${errors.email
@@ -224,7 +232,7 @@ export const Login: React.FC = () => {
                   htmlFor="password"
                   className="block text-xs font-bold uppercase tracking-wider text-slate-600"
                 >
-                  Password
+                  {t('auth.passwordLabel')}
                 </label>
               
               </div>
@@ -248,7 +256,7 @@ export const Login: React.FC = () => {
                   disabled={isSubmitting}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5" />
@@ -276,10 +284,10 @@ export const Login: React.FC = () => {
               {isSubmitting ? (
                 <span className="flex items-center space-x-2">
                   <Loader2 className="w-5 h-5 animate-spin text-white" />
-                  <span>SIGNING IN...</span>
+                  <span>{t('auth.signingIn')}</span>
                 </span>
               ) : (
-                <span>SIGN IN</span>
+                <span>{t('auth.signIn')}</span>
               )}
             </button>
           </form>

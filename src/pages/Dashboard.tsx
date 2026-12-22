@@ -32,6 +32,7 @@ import { BOOKINGS_QUERY_KEY, useBookingsQuery } from '../features/bookings/hooks
 import { ANALYTICS_QUERY_KEYS, useBookingTrendsQuery, useRevenuePerformanceQuery } from '../features/analytics/hooks/useAnalytics';
 import { FINANCE_KEY, usePaymentSummaryQuery } from '../features/finance/hooks/useFinance';
 import { formatCurrency } from '../utils/formatters';
+import { useTranslation } from '../i18n';
 import type { AnalyticsDateRange } from '../features/analytics/analytics.types';
 import type { Booking } from '../features/bookings/bookings.types';
 import {
@@ -50,7 +51,8 @@ import {
  * Uses `pageSize = 1` queries where only `metadata.total` is needed to minimize payload size.
  */
 export const Dashboard: React.FC = () => {
-  const [timeRange, setTimeRange] = useState('Last 30 Days');
+  const { t, lang } = useTranslation();
+  const [timeRange, setTimeRange] = useState<AnalyticsDateRange>('30d');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
 
@@ -62,16 +64,16 @@ export const Dashboard: React.FC = () => {
   const cancelledBookingsQuery = useBookingsQuery(1, 1, 'CANCELLED');
   const rejectedBookingsQuery = useBookingsQuery(1, 1, 'REJECTED');
 
-  const mapRangeToKey = (label: string): AnalyticsDateRange => {
-    if (label === 'Last 7 Days') return '7d';
-    if (label === 'This Year') return '12m';
-    return '30d';
-  };
-
-  const currentRangeKey = mapRangeToKey(timeRange);
+  const currentRangeKey = timeRange;
+  const timeRangeLabel =
+    timeRange === '7d'
+      ? t('dashboard.trends.last7Days')
+      : timeRange === '12m'
+      ? t('dashboard.trends.thisYear')
+      : t('dashboard.trends.last30Days');
   const bookingTrendsQuery = useBookingTrendsQuery(currentRangeKey);
   const revenueQuery = useRevenuePerformanceQuery(currentRangeKey);
-  const { data: proposalsSummary } = useLevelProposalsSummaryQuery('en');
+  const { data: proposalsSummary } = useLevelProposalsSummaryQuery(lang);
   const { data: openComplaintsCount = 0 } = useOpenComplaintsCountQuery();
   const pendingLevelCount = proposalsSummary?.total ?? 0;
   const paymentSummaryQuery = usePaymentSummaryQuery();
@@ -81,12 +83,12 @@ export const Dashboard: React.FC = () => {
     ? recentBookingsQuery.data.data
     : [];
 
-  const handleRefreshData = async (newRange?: string) => {
+  const handleRefreshData = async (newRange?: AnalyticsDateRange) => {
     setIsRefreshing(true);
     if (newRange) {
       setTimeRange(newRange);
     }
-    const rangeKey = mapRangeToKey(newRange || timeRange);
+    const rangeKey = newRange || timeRange;
     await Promise.allSettled([
       queryClient.invalidateQueries({ queryKey: CUSTOMERS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: PROVIDERS_QUERY_KEY }),
@@ -207,11 +209,8 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-7 animate-in fade-in duration-300 relative">
-      {/* SECTION HEADER: Platform Overview + Refresh */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Platform Overview
-        </h2>
+      {/* REFRESH ACTION */}
+      <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={() => handleRefreshData()}
@@ -222,7 +221,7 @@ export const Dashboard: React.FC = () => {
             className={`w-3.5 h-3.5 text-[#38B449] dark:text-emerald-400 ${isRefreshing ? 'animate-spin' : ''
               }`}
           />
-          <span>{isRefreshing ? 'Refreshing...' : 'Refresh Metrics'}</span>
+          <span>{isRefreshing ? t('dashboard.refreshing') : t('dashboard.refreshMetrics')}</span>
         </button>
       </div>
 
@@ -238,10 +237,12 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Talent Levels
+                {t('dashboard.quickActions.talentLevelsLabel')}
               </span>
               <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
-                {pendingLevelCount > 0 ? `${pendingLevelCount} pending review` : 'Queue up to date'}
+                {pendingLevelCount > 0
+                  ? t('dashboard.quickActions.pendingReview', { count: pendingLevelCount })
+                  : t('dashboard.quickActions.queueUpToDate')}
               </span>
             </div>
           </div>
@@ -264,12 +265,12 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Complaints
+                {t('dashboard.quickActions.complaintsLabel')}
               </span>
               <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
                 {openComplaintsCount > 0
-                  ? `${openComplaintsCount} open to settle`
-                  : 'No open complaints'}
+                  ? t('dashboard.quickActions.openToSettle', { count: openComplaintsCount })
+                  : t('dashboard.quickActions.noOpenComplaints')}
               </span>
             </div>
           </div>
@@ -292,10 +293,10 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Catalogue
+                {t('dashboard.quickActions.catalogueLabel')}
               </span>
               <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
-                Packages &amp; Prices
+                {t('dashboard.quickActions.packagesAndPrices')}
               </span>
             </div>
           </div>
@@ -312,10 +313,10 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Settings
+                {t('dashboard.quickActions.settingsLabel')}
               </span>
               <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
-                Rules &amp; Audit Log
+                {t('dashboard.quickActions.rulesAndAuditLog')}
               </span>
             </div>
           </div>
@@ -340,14 +341,14 @@ export const Dashboard: React.FC = () => {
           {/* Metric Details */}
           <div className="mt-5 relative z-10">
             <div className="text-[11px] font-bold tracking-widest text-slate-400 dark:text-slate-500 group-hover:text-white/90 uppercase transition-colors duration-300">
-              TOTAL USERS
+              {t('dashboard.kpis.totalUsers')}
             </div>
             <div className="mt-1 flex items-baseline gap-3 flex-wrap">
               <span className="text-4xl sm:text-5xl font-extrabold text-[#38B449] dark:text-emerald-400 group-hover:text-white tracking-tight leading-none transition-colors duration-300">
                 {liveTotalUsers}
               </span>
               <span className="text-xs text-slate-400 dark:text-slate-500 group-hover:text-white/85 font-medium transition-colors duration-300">
-                In progress now
+                {t('dashboard.kpis.inProgressNow')}
               </span>
             </div>
 
@@ -360,7 +361,7 @@ export const Dashboard: React.FC = () => {
                 <div className="text-[10px] font-bold tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-white/85 uppercase flex items-center justify-between transition-colors duration-200">
                   <span className="flex items-center gap-1.5">
                     <Users className="w-3 h-3 shrink-0" />
-                    <span>CUSTOMERS</span>
+                    <span>{t('dashboard.kpis.customers')}</span>
                   </span>
                   <ArrowUpRight className="w-3 h-3 text-slate-400 dark:text-slate-500 group-hover:text-white/80 group-hover/item:text-white transition-all" />
                 </div>
@@ -375,7 +376,7 @@ export const Dashboard: React.FC = () => {
                 <div className="text-[10px] font-bold tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-white/85 uppercase flex items-center justify-between transition-colors duration-200">
                   <span className="flex items-center gap-1.5">
                     <UserCheck className="w-3 h-3 shrink-0" />
-                    <span>PROVIDERS</span>
+                    <span>{t('dashboard.kpis.providers')}</span>
                   </span>
                   <ArrowUpRight className="w-3 h-3 text-slate-400 dark:text-slate-500 group-hover:text-white/80 group-hover/item:text-white transition-all" />
                 </div>
@@ -412,7 +413,7 @@ export const Dashboard: React.FC = () => {
                   {liveRevenue}
                 </div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 group-hover:text-white/90 mt-1 transition-colors duration-300">
-                  REVENUE
+                  {t('dashboard.kpis.revenue')}
                 </div>
               </div>
             </Link>
@@ -435,7 +436,7 @@ export const Dashboard: React.FC = () => {
                   {liveEscrow}
                 </div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 group-hover:text-white/90 mt-1 transition-colors duration-300">
-                  IN ESCROW
+                  {t('dashboard.kpis.inEscrow')}
                 </div>
               </div>
             </Link>
@@ -461,7 +462,7 @@ export const Dashboard: React.FC = () => {
                   {liveActiveBookings}
                 </div>
                 <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 group-hover:text-white/90 mt-1 transition-colors duration-300">
-                  ACTIVE BOOKINGS
+                  {t('dashboard.kpis.activeBookings')}
                 </div>
               </div>
             </Link>
@@ -484,7 +485,7 @@ export const Dashboard: React.FC = () => {
                   {liveCompletedBookings}
                 </div>
                 <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 group-hover:text-white/90 mt-1 transition-colors duration-300">
-                  COMPLETED BOOKINGS
+                  {t('dashboard.kpis.completedBookings')}
                 </div>
               </div>
             </Link>
@@ -507,7 +508,7 @@ export const Dashboard: React.FC = () => {
                   {liveRejectedBookings}
                 </div>
                 <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 group-hover:text-white/90 mt-1 transition-colors duration-300">
-                  REJECTED BOOKINGS
+                  {t('dashboard.kpis.rejectedBookings')}
                 </div>
               </div>
             </Link>
@@ -520,16 +521,11 @@ export const Dashboard: React.FC = () => {
         {/* BOOKING TRENDS CHART CARD (2 COLS) */}
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between transition-colors duration-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                  Booking Trends
-                </h3>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Live Backend Data" />
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Activity volume breakdown by status
-              </p>
+            <div className="flex items-center space-x-2">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                {t('dashboard.trends.title')}
+              </h3>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title={t('dashboard.liveBackend')} />
             </div>
 
             {/* Custom Legend Dots + Range Selector */}
@@ -537,15 +533,15 @@ export const Dashboard: React.FC = () => {
               <div className="flex items-center gap-3 text-xs font-semibold">
                 <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
-                  <span>Active / In Progress</span>
+                  <span>{t('dashboard.trends.activeLabel')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-rose-500 dark:text-rose-400">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-                  <span>Cancelled</span>
+                  <span>{t('dashboard.trends.cancelledLabel')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[#38B449] dark:text-emerald-400">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#38B449] inline-block" />
-                  <span>Completed</span>
+                  <span>{t('dashboard.trends.completedLabel')}</span>
                 </div>
               </div>
 
@@ -555,12 +551,12 @@ export const Dashboard: React.FC = () => {
                   type="button"
                   className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   onClick={() => {
-                    const options = ['Last 7 Days', 'Last 30 Days', 'This Year'];
+                    const options: AnalyticsDateRange[] = ['7d', '30d', '12m'];
                     const nextIndex = (options.indexOf(timeRange) + 1) % options.length;
                     handleRefreshData(options[nextIndex]);
                   }}
                 >
-                  <span>{timeRange}</span>
+                  <span>{timeRangeLabel}</span>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 </button>
               </div>
@@ -572,13 +568,13 @@ export const Dashboard: React.FC = () => {
             {bookingTrendsQuery.isLoading ? (
               <div className="h-full w-full bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-center animate-pulse">
                 <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                  Loading booking trends...
+                  {t('dashboard.trends.loading')}
                 </span>
               </div>
             ) : timelineData.length === 0 ? (
               <div className="h-full w-full bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-center">
                 <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                  No booking trends data available for this range
+                  {t('dashboard.trends.noData')}
                 </span>
               </div>
             ) : (
@@ -608,9 +604,9 @@ export const Dashboard: React.FC = () => {
                     }}
                     labelStyle={{ fontWeight: 'bold', marginBottom: '4px', color: '#F8FAFC' }}
                   />
-                  <Bar dataKey="active" name="Active / In Progress" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="cancelled" name="Cancelled" fill="#EF4444" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="completed" name="Completed" fill="#38B449" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="active" name={t('dashboard.trends.activeLabel')} fill="#3B82F6" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="cancelled" name={t('dashboard.trends.cancelledLabel')} fill="#EF4444" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="completed" name={t('dashboard.trends.completedLabel')} fill="#38B449" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -622,15 +618,15 @@ export const Dashboard: React.FC = () => {
           <div className="p-6 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center space-x-2">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
-                <span>Recent Bookings</span>
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>{t('dashboard.recentBookings.title')}</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" title={t('dashboard.liveBackend')} />
               </h3>
             </div>
             <Link
               to="/bookings"
               className="text-xs font-bold text-[#38B449] dark:text-emerald-400 hover:underline"
             >
-              View All
+              {t('dashboard.recentBookings.viewAll')}
             </Link>
           </div>
 
@@ -639,7 +635,7 @@ export const Dashboard: React.FC = () => {
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-800">
                   <th className="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-inter">
-                    DETAILS
+                    {t('dashboard.recentBookings.detailsHeader')}
                   </th>
                   <th className="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-inter text-right">
 
@@ -662,17 +658,17 @@ export const Dashboard: React.FC = () => {
                 ) : recentBookings.length === 0 ? (
                   <tr>
                     <td colSpan={2} className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
-                      No recent bookings found
+                      {t('dashboard.recentBookings.empty')}
                     </td>
                   </tr>
                 ) : (
                   recentBookings.map((item) => {
-                    const customerName = item.customer?.full_name || item.customer?.name || 'Customer';
-                    const providerName = item.provider?.full_name || item.provider?.name || 'Unassigned';
+                    const customerName = item.customer?.full_name || item.customer?.name || t('dashboard.recentBookings.customerFallback');
+                    const providerName = item.provider?.full_name || item.provider?.name || t('dashboard.recentBookings.unassigned');
                     const serviceName =
                       typeof item.service === 'string'
                         ? item.service
-                        : item.service?.name || item.service?.title || item.service_name || 'Electrical';
+                        : item.service?.name || item.service?.title || item.service_name || t('dashboard.recentBookings.serviceFallback');
                     const bookingCode = item.booking_code || (item.id ? `#${item.id.slice(0, 8)}` : '');
 
                     const normalizedStatus = (item.status || '').toUpperCase();
@@ -703,17 +699,17 @@ export const Dashboard: React.FC = () => {
                           {isCancelled ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200/60 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                              Cancelled
+                              {t('dashboard.recentBookings.cancelled')}
                             </span>
                           ) : isCompleted ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              Completed
+                              {t('dashboard.recentBookings.completed')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50">
                               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                              {item.status || 'Active'}
+                              {item.status || t('dashboard.recentBookings.active')}
                             </span>
                           )}
                         </td>

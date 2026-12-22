@@ -19,6 +19,7 @@ import {
 } from '../hooks/useAnalytics';
 import { AnalyticsSummaryCards } from '../components/AnalyticsSummaryCards';
 import { AnalyticsDateFilter } from '../components/AnalyticsDateFilter';
+import { useTranslation } from '../../../i18n';
 import { UserGrowthChart } from '../components/UserGrowthChart';
 import { BookingTrendsChart } from '../components/BookingTrendsChart';
 import { RevenuePerformanceChart } from '../components/RevenuePerformanceChart';
@@ -39,6 +40,7 @@ type TabType =
  * global date-range filtering, summary KPI cards, and chart/table views.
  */
 export const Analytics: React.FC = () => {
+  const { t } = useTranslation();
   const { tab } = useParams<{ tab?: string }>();
   const navigate = useNavigate();
 
@@ -79,45 +81,33 @@ export const Analytics: React.FC = () => {
   };
 
   const TABS = [
-    { id: 'overview', label: 'Overview', icon: Layers },
-    { id: 'user-growth', label: 'User Growth', icon: Users },
-    { id: 'booking-trends', label: 'Booking Trends', icon: Calendar },
-    { id: 'revenue', label: 'Revenue Performance', icon: Banknote },
-    { id: 'provider-performance', label: 'Provider Performance', icon: UserCheck },
-    { id: 'engagement', label: 'Platform Engagement', icon: Activity },
+    { id: 'overview', label: t('analytics.tabs.overview'), icon: Layers },
+    { id: 'user-growth', label: t('analytics.tabs.userGrowth'), icon: Users },
+    { id: 'booking-trends', label: t('analytics.tabs.bookingTrends'), icon: Calendar },
+    { id: 'revenue', label: t('analytics.tabs.revenue'), icon: Banknote },
+    { id: 'provider-performance', label: t('analytics.tabs.providerPerformance'), icon: UserCheck },
+    { id: 'engagement', label: t('analytics.tabs.engagement'), icon: Activity },
   ];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Analytics & Reporting
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Platform operational metrics, growth velocity, and provider performance analysis.
-          </p>
-        </div>
+      {/* Filter & Action Controls */}
+      <div className="flex items-center justify-end gap-2.5 flex-wrap sm:flex-nowrap">
+        <AnalyticsDateFilter selectedRange={dateRange} onChange={setDateRange} />
 
-        {/* Filter & Action Controls */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          <AnalyticsDateFilter selectedRange={dateRange} onChange={setDateRange} />
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer disabled:opacity-50 shrink-0"
-            title="Refresh Analytics Data"
-          >
-            <RefreshCw
-              className={`w-4 h-4 text-[#38B449] dark:text-emerald-400 ${
-                isRefreshing ? 'animate-spin' : ''
-              }`}
-            />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer disabled:opacity-50 shrink-0"
+          title={t('analytics.refreshTooltip')}
+        >
+          <RefreshCw
+            className={`w-4 h-4 text-[#38B449] dark:text-emerald-400 ${
+              isRefreshing ? 'animate-spin' : ''
+            }`}
+          />
+        </button>
       </div>
 
       {/* Segmented Tabs Navigation */}

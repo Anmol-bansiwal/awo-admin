@@ -11,6 +11,7 @@ import {
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDate } from '../../../utils/formatters';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 import {
   usePoliciesContentQuery,
   useUpdatePolicyMutation,
@@ -23,51 +24,47 @@ import { PolicyCard } from '../components/PolicyCard';
 
 interface PolicyCardConfig {
   slug: PolicySlug;
-  title: string;
-  description: string;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
   icon: LucideIcon;
 }
 
 const POLICY_CARDS_CONFIG: PolicyCardConfig[] = [
   {
     slug: 'terms-of-service',
-    title: 'Terms of Service',
-    description:
-      'Governs customer agreements, dispute resolution procedures and marketplace liability limits.',
+    titleKey: 'notificationsContent.policies.cards.termsOfService.title',
+    descriptionKey: 'notificationsContent.policies.cards.termsOfService.description',
     icon: FileText,
   },
   {
     slug: 'cancellation-policy',
-    title: 'Provider Escrow & Cancellation Policy',
-    description:
-      'Escrow retention timeline, 48-hour provider payout guarantees, and refund deductions.',
+    titleKey: 'notificationsContent.policies.cards.cancellationPolicy.title',
+    descriptionKey: 'notificationsContent.policies.cards.cancellationPolicy.description',
     icon: Wallet,
   },
   {
     slug: 'privacy-policy',
-    title: 'Privacy Policy',
-    description:
-      'Data residency clauses, identity verification tokenization rules, and cookie opt-outs.',
+    titleKey: 'notificationsContent.policies.cards.privacyPolicy.title',
+    descriptionKey: 'notificationsContent.policies.cards.privacyPolicy.description',
     icon: Lock,
   },
   {
     slug: 'refund-policy',
-    title: 'Dispute Resolution & Customer Refund Policy',
-    description:
-      'Customer claim submission windows, investigation turnaround, and compensation workflows.',
+    titleKey: 'notificationsContent.policies.cards.refundPolicy.title',
+    descriptionKey: 'notificationsContent.policies.cards.refundPolicy.description',
     icon: RotateCcw,
   },
   {
     slug: 'about-us',
-    title: 'About AWO Platform & Company Mission',
-    description:
-      'Platform mission, trust pillars, corporate contact details, and company background.',
+    titleKey: 'notificationsContent.policies.cards.aboutUs.title',
+    descriptionKey: 'notificationsContent.policies.cards.aboutUs.description',
     icon: Building2,
   },
 ];
 
 /** Policies & Static Content page (`/policies-content`) managing legal documents, live previews, and audit history. */
 export const PoliciesContent: React.FC = () => {
+  const { t } = useTranslation();
   const { data: policiesList, isLoading, isError, error, refetch } = usePoliciesContentQuery();
   const updateMutation = useUpdatePolicyMutation();
 
@@ -114,12 +111,12 @@ export const PoliciesContent: React.FC = () => {
         },
       });
 
-      showToast('success', `${payload.title} saved and published successfully.`);
+      showToast('success', t('notificationsContent.policies.toasts.saved', { title: payload.title }));
       setEditingPolicy(null);
     } catch (err) {
       showToast(
         'error',
-        err instanceof Error ? err.message : 'Failed to save and publish policy.'
+        err instanceof Error ? err.message : t('notificationsContent.policies.toasts.saveFailed')
       );
     }
   };
@@ -127,7 +124,7 @@ export const PoliciesContent: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center">
-        <AwoLoader size="lg" message="Loading policies and legal documents..." />
+        <AwoLoader size="lg" message={t('notificationsContent.policies.loading')} />
       </div>
     );
   }
@@ -140,10 +137,10 @@ export const PoliciesContent: React.FC = () => {
         </div>
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Failed to Load Legal Documents
+            {t('notificationsContent.policies.loadFailedTitle')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
-            {error instanceof Error ? error.message : 'An unexpected error occurred.'}
+            {error instanceof Error ? error.message : t('notificationsContent.policies.unexpectedError')}
           </p>
         </div>
         <button
@@ -151,7 +148,7 @@ export const PoliciesContent: React.FC = () => {
           onClick={() => refetch()}
           className="px-4 py-2 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs"
         >
-          Try Again
+          {t('common.retry')}
         </button>
       </div>
     );
@@ -167,21 +164,15 @@ export const PoliciesContent: React.FC = () => {
       {/* Toast Alert */}
       <ToastAlert toast={toast} onClose={() => setToast(null)} />
 
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Policies & Static Content
-          </h1>
-        </div>
-
+      {/* Action Button */}
+      <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={handleOpenFullAuditLog}
           className="inline-flex items-center space-x-2 px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors cursor-pointer shrink-0"
         >
           <History className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-          <span>Full Audit Log</span>
+          <span>{t('notificationsContent.policies.fullAuditLog')}</span>
         </button>
       </div>
 
@@ -190,7 +181,8 @@ export const PoliciesContent: React.FC = () => {
         {/* Render Primary Policy Cards */}
         {POLICY_CARDS_CONFIG.map((cfg) => {
           const policy = getPolicyBySlug(cfg.slug);
-          const displayTitle = cfg.title;
+          const displayTitle = t(cfg.titleKey);
+          const displayDescription = t(cfg.descriptionKey);
           const isPublished = policy?.is_active ?? true;
           const updatedDate = policy?.updated_at
             ? formatDate(policy.updated_at)
@@ -200,22 +192,22 @@ export const PoliciesContent: React.FC = () => {
             <PolicyCard
               key={cfg.slug}
               title={displayTitle}
-              status={isPublished ? 'Published' : 'Draft'}
-              description={cfg.description}
+              status={isPublished ? 'published' : 'draft'}
+              description={displayDescription}
               updatedDate={updatedDate}
               icon={cfg.icon}
               onEdit={() =>
                 policy &&
                 handleOpenEdit({
                   ...policy,
-                  title: policy.title || cfg.title,
+                  title: policy.title || displayTitle,
                 })
               }
               onViewLive={() =>
                 policy &&
                 handleOpenPreview({
                   ...policy,
-                  title: policy.title || cfg.title,
+                  title: policy.title || displayTitle,
                 })
               }
             />

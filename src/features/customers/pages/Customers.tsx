@@ -9,6 +9,7 @@ import { CustomerTable } from '../components/CustomerTable';
 import { CustomerConfirmModal } from '../components/CustomerConfirmModal';
 import { UserDetailsDrawer } from '../../../components/UserDetailsDrawer';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import { useTranslation } from '../../../i18n';
 
 const PAGE_SIZE = 20;
 
@@ -19,6 +20,7 @@ const PAGE_SIZE = 20;
  * - Opens customer details slide-over drawer.
  */
 export const Customers: React.FC = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -79,19 +81,22 @@ export const Customers: React.FC = () => {
     if (!selectedCustomer) return;
 
     try {
-      const displayName = selectedCustomer.full_name || selectedCustomer.phone || 'Customer';
+      const displayName =
+        selectedCustomer.full_name ||
+        selectedCustomer.phone ||
+        t('customers.details.customerFallback');
       if (modalAction === 'suspend') {
         await suspendMutation.mutateAsync(selectedCustomer.id);
-        showToast('success', `Customer "${displayName}" has been suspended.`);
+        showToast('success', t('customers.list.suspendedToast', { name: displayName }));
       } else {
         await reactivateMutation.mutateAsync(selectedCustomer.id);
-        showToast('success', `Customer "${displayName}" has been reactivated.`);
+        showToast('success', t('customers.list.reactivatedToast', { name: displayName }));
       }
       setIsModalOpen(false);
       setSelectedCustomer(null);
     } catch (err: unknown) {
       console.error('Failed customer action:', err);
-      showToast('error', 'Failed to update customer status. Please try again.');
+      showToast('error', t('customers.list.statusUpdateError'));
     }
   };
 
@@ -130,7 +135,7 @@ export const Customers: React.FC = () => {
         onPageChange={setPage}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Unable to load customers right now. Please try again."
+        errorMessage={t('customers.list.loadError')}
         onRetry={() => void refetch()}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { useTranslation } from '../i18n';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -22,14 +23,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   description,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'danger',
   isLoading = false,
   zIndex = 'z-60',
   onClose,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!isOpen) return;
     const originalOverflow = document.body.style.overflow;
@@ -112,7 +114,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               disabled={isLoading}
               className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
             >
-              {cancelText}
+              {cancelText ?? t('common.cancel')}
             </button>
             <button
               type="button"
@@ -126,7 +128,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                   : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
             >
-              <span>{isLoading ? 'Processing...' : confirmText}</span>
+              <span>{isLoading ? t('common.processing') : (confirmText ?? t('common.confirm'))}</span>
             </button>
           </div>
         </div>

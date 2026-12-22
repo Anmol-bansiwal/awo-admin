@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { Percent } from 'lucide-react';
 import { formatCurrency } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import type { RevenuePerformanceReport } from '../analytics.types';
 
 interface RevenuePerformanceChartProps {
@@ -23,6 +24,8 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
   report,
   isLoading,
 }) => {
+  const { t, lang } = useTranslation();
+
   if (isLoading || !report) {
     return (
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-84 flex flex-col justify-between animate-pulse">
@@ -34,7 +37,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
           <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded-xl" />
         </div>
         <div className="h-52 w-full bg-slate-100/60 dark:bg-slate-800/40 rounded-xl flex items-center justify-center text-xs text-slate-400">
-          Loading revenue performance data...
+          {t('analytics.revenuePerformance.loading')}
         </div>
       </div>
     );
@@ -47,20 +50,26 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Revenue & Commission Performance
+            {t('analytics.revenuePerformance.title')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Gross platform marketplace volume, commission retained, and provider payouts
+            {t('analytics.revenuePerformance.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-semibold self-start sm:self-auto">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40 font-bold">
             <Percent className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Commission: {formatCurrency(summary.totalCommission, summary.currency)}</span>
+            <span>
+              {t('analytics.revenuePerformance.commissionBadge', {
+                amount: formatCurrency(summary.totalCommission, summary.currency),
+              })}
+            </span>
           </div>
           <div className="text-right">
-            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Gross Volume</span>
+            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+              {t('analytics.revenuePerformance.grossVolumeLabel')}
+            </span>
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">
               {formatCurrency(summary.grossRevenue, summary.currency)}
             </span>
@@ -92,7 +101,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
               tick={{ fontSize: 11, fill: '#94A3B8' }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(v) => Number(v).toLocaleString('en-US')}
+              tickFormatter={(v) => Number(v).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
             />
             <Tooltip
               contentStyle={{
@@ -116,7 +125,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
             <Area
               type="monotone"
               dataKey="grossRevenue"
-              name="Gross Booking Value"
+              name={t('analytics.revenuePerformance.seriesGross')}
               stroke="#38B449"
               strokeWidth={2.5}
               fillOpacity={1}
@@ -125,7 +134,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
             <Area
               type="monotone"
               dataKey="commission"
-              name="Platform Commission"
+              name={t('analytics.revenuePerformance.seriesCommission')}
               stroke="#8b5cf6"
               strokeWidth={2.5}
               fillOpacity={1}

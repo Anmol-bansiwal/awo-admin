@@ -2,6 +2,7 @@ import React from 'react';
 import { StatusBadge, type StatusBadgeVariant } from '../../../components/StatusBadge';
 import type { CaseStatus, CasePriority } from '../complaints.types';
 import { formatCaseStatus, formatCasePriority } from '../utils/complaintsFormatters';
+import { useTranslation } from '../../../i18n';
 
 const STATUS_CONFIG: Record<string, { variant: StatusBadgeVariant; pulseDot?: boolean }> = {
   OPEN: { variant: 'info' },
@@ -25,11 +26,18 @@ interface ComplaintStatusProps {
 
 /** Status pill badge for complaint/dispute workflow states (`OPEN`, `UNDER_REVIEW`, etc.). */
 export const ComplaintStatus: React.FC<ComplaintStatusProps> = ({ status, size = 'sm' }) => {
-  const config = STATUS_CONFIG[(status || '').toUpperCase()] || { variant: 'neutral' };
+  const { t } = useTranslation();
+  const upper = (status || '').toUpperCase();
+  const config = STATUS_CONFIG[upper] || { variant: 'neutral' };
+  const label = !status
+    ? t('complaints.statuses.unknown')
+    : upper in STATUS_CONFIG
+      ? t(`complaints.statuses.${upper as keyof typeof STATUS_CONFIG & ('OPEN' | 'UNDER_REVIEW' | 'RESOLVED' | 'REJECTED' | 'ESCALATED')}`)
+      : formatCaseStatus(status as CaseStatus);
 
   return (
     <StatusBadge
-      label={formatCaseStatus(status as CaseStatus)}
+      label={label}
       variant={config.variant}
       dot
       pulseDot={config.pulseDot}
@@ -47,11 +55,18 @@ interface CasePriorityBadgeProps {
 
 /** Priority severity badge (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`). */
 export const CasePriorityBadge: React.FC<CasePriorityBadgeProps> = ({ priority, size = 'sm' }) => {
-  const variant = PRIORITY_VARIANT_MAP[(priority || '').toUpperCase()] || 'info';
+  const { t } = useTranslation();
+  const upper = (priority || '').toUpperCase();
+  const variant = PRIORITY_VARIANT_MAP[upper] || 'info';
+  const label = !priority
+    ? t('complaints.priorities.MEDIUM')
+    : upper in PRIORITY_VARIANT_MAP
+      ? t(`complaints.priorities.${upper as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'}`)
+      : formatCasePriority(priority as CasePriority);
 
   return (
     <StatusBadge
-      label={formatCasePriority(priority as CasePriority)}
+      label={label}
       variant={variant}
       shape="rounded"
       size={size}

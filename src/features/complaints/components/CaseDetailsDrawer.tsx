@@ -20,6 +20,7 @@ import {
   formatComplaintDate,
   formatComplaintType,
 } from '../utils/complaintsFormatters';
+import { useTranslation } from '../../../i18n';
 import type { ComplaintCase } from '../complaints.types';
 
 interface CaseDetailsDrawerProps {
@@ -41,12 +42,27 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
   isOpen,
   onClose,
   caseItem,
-  title = 'Case Details',
-  subtitle = 'Complaint & dispute audit record',
+  title,
+  subtitle,
   onApproveRefund,
   onRejectRefund,
   isActionLoading = false,
 }) => {
+  const { t } = useTranslation();
+
+  const translateType = (type?: string | null) => {
+    const upper = (type || '').toUpperCase();
+    if (
+      upper === 'CUSTOMER_COMPLAINT' ||
+      upper === 'PROVIDER_DISPUTE' ||
+      upper === 'REFUND_REQUEST' ||
+      upper === 'ESCALATION'
+    ) {
+      return t(`complaints.types.${upper}`);
+    }
+    return formatComplaintType(type ?? undefined);
+  };
+
   const canTakeAction =
     Boolean(onApproveRefund || onRejectRefund) &&
     caseItem &&
@@ -62,7 +78,7 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           className="px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
         >
           <X className="w-4 h-4" />
-          <span>Reject Claim</span>
+          <span>{t('complaints.caseDrawer.rejectClaim')}</span>
         </button>
       )}
       {onApproveRefund && (
@@ -73,7 +89,7 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           className="px-4 py-2.5 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:opacity-50"
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>Approve Refund</span>
+          <span>{t('complaints.caseDrawer.approveRefund')}</span>
         </button>
       )}
     </div>
@@ -83,8 +99,8 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
     <DetailsDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title={title}
-      subtitle={subtitle}
+      title={title || t('complaints.caseDrawer.defaultTitle')}
+      subtitle={subtitle || t('complaints.caseDrawer.defaultSubtitle')}
       icon={
         <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-100 dark:border-rose-800/40 shrink-0">
           <AlertCircle className="w-5 h-5" />
@@ -106,49 +122,51 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
             }
           />
 
-          <DetailsDrawer.Section title="Case Information">
+          <DetailsDrawer.Section title={t('complaints.caseDrawer.caseInfo')}>
             <DetailsDrawer.Row
               icon={Tag}
-              label="Case Number"
+              label={t('complaints.caseDrawer.caseNumber')}
               value={caseItem.case_number}
               mono
             />
             <DetailsDrawer.Row
               icon={AlertCircle}
-              label="Case Type"
-              value={formatComplaintType(caseItem.type)}
+              label={t('complaints.caseDrawer.caseType')}
+              value={translateType(caseItem.type)}
             />
             {caseItem.category && (
               <DetailsDrawer.Row
                 icon={FileText}
-                label="Category"
+                label={t('complaints.caseDrawer.category')}
                 value={caseItem.category}
               />
             )}
             <DetailsDrawer.Row
               icon={Calendar}
-              label="Created At"
+              label={t('complaints.caseDrawer.createdAt')}
               value={formatComplaintDate(caseItem.created_at)}
             />
             {caseItem.updated_at && (
               <DetailsDrawer.Row
                 icon={Calendar}
-                label="Last Updated"
+                label={t('complaints.caseDrawer.lastUpdated')}
                 value={formatComplaintDate(caseItem.updated_at)}
               />
             )}
           </DetailsDrawer.Section>
 
           {(caseItem.customer || caseItem.provider) && (
-            <DetailsDrawer.Section title="Participants Involved">
+            <DetailsDrawer.Section title={t('complaints.caseDrawer.participants')}>
               {caseItem.customer && (
                 <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                     <User className="w-4 h-4 text-blue-500" />
-                    <span>Customer Details</span>
+                    <span>{t('complaints.caseDrawer.customerDetails')}</span>
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    {caseItem.customer.full_name || caseItem.customer.name || 'Unnamed Customer'}
+                    {caseItem.customer.full_name ||
+                      caseItem.customer.name ||
+                      t('complaints.caseDrawer.unnamedCustomer')}
                   </div>
                   {caseItem.customer.email && (
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -169,10 +187,12 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
                 <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                     <UserCheck className="w-4 h-4 text-emerald-500" />
-                    <span>Provider Details</span>
+                    <span>{t('complaints.caseDrawer.providerDetails')}</span>
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    {caseItem.provider.full_name || caseItem.provider.name || 'Unnamed Provider'}
+                    {caseItem.provider.full_name ||
+                      caseItem.provider.name ||
+                      t('complaints.caseDrawer.unnamedProvider')}
                   </div>
                   {caseItem.provider.email && (
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -192,11 +212,11 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           )}
 
           {(caseItem.booking_code || caseItem.disputed_amount !== undefined || caseItem.requested_refund_amount !== undefined) && (
-            <DetailsDrawer.Section title="Booking & Financial Information">
+            <DetailsDrawer.Section title={t('complaints.caseDrawer.bookingFinance')}>
               {caseItem.booking_code && (
                 <DetailsDrawer.Row
                   icon={FileText}
-                  label="Booking Reference"
+                  label={t('complaints.caseDrawer.bookingReference')}
                   value={caseItem.booking_code}
                   mono
                 />
@@ -204,21 +224,21 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
               {caseItem.service_title && (
                 <DetailsDrawer.Row
                   icon={Tag}
-                  label="Service Booked"
+                  label={t('complaints.caseDrawer.serviceBooked')}
                   value={caseItem.service_title}
                 />
               )}
               {caseItem.disputed_amount !== undefined && (
                 <DetailsDrawer.Row
                   icon={DollarSign}
-                  label="Disputed Amount"
+                  label={t('complaints.caseDrawer.disputedAmount')}
                   value={formatMoney(caseItem.disputed_amount, caseItem.currency)}
                 />
               )}
               {caseItem.requested_refund_amount !== undefined && (
                 <DetailsDrawer.Row
                   icon={DollarSign}
-                  label="Refund Requested"
+                  label={t('complaints.caseDrawer.refundRequested')}
                   value={formatMoney(caseItem.requested_refund_amount, caseItem.currency)}
                 />
               )}
@@ -226,10 +246,10 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           )}
 
           {caseItem.description && (
-            <DetailsDrawer.Section title="Case Statement & Details">
+            <DetailsDrawer.Section title={t('complaints.caseDrawer.caseStatement')}>
               <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1">
-                  Description / Statement
+                  {t('complaints.caseDrawer.descriptionStatement')}
                 </span>
                 <p>{caseItem.description}</p>
               </div>
@@ -237,15 +257,25 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           )}
 
           {(caseItem.status === 'ESCALATED' || caseItem.escalation_reason || caseItem.type === 'ESCALATION') && (
-            <DetailsDrawer.Section title="Escalation Details">
+            <DetailsDrawer.Section title={t('complaints.caseDrawer.escalationDetails')}>
               <DetailsDrawer.Callout
                 variant="danger"
                 icon={<Flame className="w-4 h-4 text-rose-500" />}
-                title="Escalation Trigger"
+                title={t('complaints.caseDrawer.escalationTrigger')}
                 footer={
                   <>
-                    {caseItem.escalated_by && <span>Escalated by: {caseItem.escalated_by}</span>}
-                    {caseItem.escalated_at && <span>At: {formatComplaintDate(caseItem.escalated_at)}</span>}
+                    {caseItem.escalated_by && (
+                      <span>
+                        {t('complaints.caseDrawer.escalatedBy', { name: caseItem.escalated_by })}
+                      </span>
+                    )}
+                    {caseItem.escalated_at && (
+                      <span>
+                        {t('complaints.caseDrawer.atTimestamp', {
+                          date: formatComplaintDate(caseItem.escalated_at),
+                        })}
+                      </span>
+                    )}
                   </>
                 }
               >
@@ -255,15 +285,25 @@ export const CaseDetailsDrawer: React.FC<CaseDetailsDrawerProps> = ({
           )}
 
           {(caseItem.status === 'RESOLVED' || caseItem.resolution_notes) && (
-            <DetailsDrawer.Section title="Resolution & Settlement">
+            <DetailsDrawer.Section title={t('complaints.caseDrawer.resolutionSettlement')}>
               <DetailsDrawer.Callout
                 variant="success"
                 icon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-                title="Resolution Outcome"
+                title={t('complaints.caseDrawer.resolutionOutcome')}
                 footer={
                   <>
-                    {caseItem.resolved_by && <span>Resolved by: {caseItem.resolved_by}</span>}
-                    {caseItem.resolved_at && <span>At: {formatComplaintDate(caseItem.resolved_at)}</span>}
+                    {caseItem.resolved_by && (
+                      <span>
+                        {t('complaints.caseDrawer.resolvedBy', { name: caseItem.resolved_by })}
+                      </span>
+                    )}
+                    {caseItem.resolved_at && (
+                      <span>
+                        {t('complaints.caseDrawer.atTimestamp', {
+                          date: formatComplaintDate(caseItem.resolved_at),
+                        })}
+                      </span>
+                    )}
                   </>
                 }
               >

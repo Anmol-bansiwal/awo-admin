@@ -19,6 +19,7 @@ import type { Booking } from '../../bookings/bookings.types';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import {
   useCancelWorkmanshipCaseMutation,
   useRecordWorkmanshipCaseMutation,
@@ -36,16 +37,23 @@ type CaseModalState =
   | { type: 'cancel'; caseItem: WorkmanshipCase }
   | null;
 
-function formatBookingOptionLabel(booking: Booking): string {
+function formatBookingOptionLabel(
+  booking: Booking,
+  serviceFallback: string,
+  customerFallback: string,
+  lang: string
+): string {
   const code = booking.booking_code || booking.reference_number || booking.id.slice(0, 8);
   const serviceLabel =
     booking.service_name ||
     booking.category_name ||
     (typeof booking.service === 'string' ? booking.service : booking.service?.name || booking.service?.title) ||
-    'Service job';
-  const customerName = booking.customer?.full_name || booking.customer?.name || 'Customer';
+    serviceFallback;
+  const customerName = booking.customer?.full_name || booking.customer?.name || customerFallback;
   const dateSource = booking.completed_at || booking.scheduled_date || booking.scheduled_at || booking.created_at;
-  const datePart = dateSource ? new Date(dateSource).toLocaleDateString() : '';
+  const datePart = dateSource
+    ? new Date(dateSource).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US')
+    : '';
 
   return [code, serviceLabel, customerName, datePart].filter(Boolean).join(' · ');
 }
@@ -58,6 +66,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
   providerId,
   kycApproved,
 }) => {
+  const { t, lang } = useTranslation();
   const { data, isLoading, isError, error, refetch } = useWorkmanshipCasesQuery(providerId);
   const recordMutation = useRecordWorkmanshipCaseMutation();
   const cancelMutation = useCancelWorkmanshipCaseMutation();
@@ -167,11 +176,11 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
 
     if (modalState.type === 'add') {
       if (!selectedBookingId) {
-        setModalError('Please choose a completed job first.');
+        setModalError(t('providers.workmanship.errors.chooseJobFirst'));
         return;
       }
       if (!isReasonValid) {
-        setModalError('Please enter a reason between 3 and 1,000 characters.');
+        setModalError(t('providers.workmanship.errors.addRange'));
         return;
       }
 
@@ -190,21 +199,21 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
         const code = getApiErrorCode(err);
 
         if (code === 'booking_not_found') {
-          setModalError('The selected booking could not be found.');
+          setModalError(t('providers.workmanship.errors.bookingNotFound'));
         } else if (code === 'provider_not_approved') {
-          setModalError('This Talent must be KYC-approved before recording a case.');
+          setModalError(t('providers.workmanship.errors.providerNotApproved'));
         } else if (code === 'booking_not_for_provider') {
-          setModalError('That booking belongs to another Talent.');
+          setModalError(t('providers.workmanship.errors.bookingNotForProvider'));
         } else if (code === 'booking_not_completed') {
-          setModalError('Poor-workmanship cases can only be recorded on completed jobs.');
+          setModalError(t('providers.workmanship.errors.bookingNotCompleted'));
         } else if (code === 'workmanship_case_exists') {
-          setModalError('A poor-workmanship case already exists for this job.');
+          setModalError(t('providers.workmanship.errors.caseExists'));
         } else if (code === 'validation_error') {
-          setModalError('Please enter a valid booking and reason (3–1,000 characters).');
+          setModalError(t('providers.workmanship.errors.addValidation'));
         } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          setModalError('You do not have permission to record poor-workmanship cases.');
+          setModalError(t('providers.workmanship.permissionDeniedRecord'));
         } else {
-          setModalError('Unable to record poor-workmanship case right now. Please try again.');
+          setModalError(t('providers.workmanship.errors.recordFailed'));
         }
         return;
       } finally {
@@ -214,13 +223,13 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
       setModalState(null);
       setSelectedBookingId('');
       setReasonInput('');
-      showToast('success', 'Poor-workmanship case recorded.');
+      showToast('success', t('providers.workmanship.toasts.recorded'));
       return;
     }
 
     if (modalState.type === 'cancel') {
       if (!isReasonValid) {
-        setModalError('Please enter a cancellation reason between 3 and 500 characters.');
+        setModalError(t('providers.workmanship.errors.cancelRange'));
         return;
       }
 
@@ -238,18 +247,18 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
 
         if (code === 'workmanship_case_not_found') {
           setModalState(null);
-          showToast('error', 'Workmanship case was not found. List refreshed.');
+          showToast('error', t('providers.workmanship.toasts.notFound'));
           void refetch();
         } else if (code === 'workmanship_case_not_upheld') {
           setModalState(null);
-          showToast('info', 'This case was already cancelled. List refreshed.');
+          showToast('info', t('providers.workmanship.toasts.alreadyCancelled'));
           void refetch();
         } else if (code === 'validation_error') {
-          setModalError('Please enter a valid cancellation reason (3–500 characters).');
+          setModalError(t('providers.workmanship.errors.cancelValidation'));
         } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          setModalError('You do not have permission to cancel poor-workmanship cases.');
+          setModalError(t('providers.workmanship.permissionDeniedCancel'));
         } else {
-          setModalError('Unable to cancel workmanship case right now. Please try again.');
+          setModalError(t('providers.workmanship.errors.cancelFailed'));
         }
         return;
       } finally {
@@ -258,7 +267,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
 
       setModalState(null);
       setReasonInput('');
-      showToast('success', 'Workmanship case cancelled.');
+      showToast('success', t('providers.workmanship.toasts.cancelled'));
     }
   };
 
@@ -277,7 +286,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <ShieldAlert className="w-4.5 h-4.5 text-rose-500" />
-              <span>Poor-Workmanship Cases</span>
+              <span>{t('providers.workmanship.title')}</span>
             </h3>
             {data && (
               <span
@@ -295,8 +304,10 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {data?.counted_since
-              ? `Counted since ${formatDateTime(data.counted_since)}`
-              : 'Upheld cases since the last level change count toward automatic demotion or alerts.'}
+              ? t('providers.workmanship.countedSince', {
+                  date: formatDateTime(data.counted_since),
+                })
+              : t('providers.workmanship.defaultSubtitle')}
           </p>
         </div>
 
@@ -304,11 +315,11 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
           type="button"
           onClick={openAddModal}
           disabled={!kycApproved}
-          title={!kycApproved ? 'KYC must be approved before recording cases' : undefined}
+          title={!kycApproved ? t('providers.workmanship.addDisabledTitle') : undefined}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5 shrink-0" />
-          <span>Add case</span>
+          <span>{t('providers.workmanship.addCase')}</span>
         </button>
       </div>
 
@@ -316,7 +327,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
       {isLoading ? (
         <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400">
           <Loader2 className="w-5 h-5 animate-spin text-[#38B449]" />
-          <span className="text-xs font-medium">Loading workmanship case history...</span>
+          <span className="text-xs font-medium">{t('providers.workmanship.loading')}</span>
         </div>
       ) : isError ? (
         <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 flex flex-wrap items-center justify-between gap-3">
@@ -324,8 +335,8 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>
               {error instanceof ApiError && (error.status === 401 || error.status === 403)
-                ? 'You do not have permission to view workmanship cases.'
-                : 'Unable to load workmanship cases right now.'}
+                ? t('providers.workmanship.permissionDeniedView')
+                : t('providers.workmanship.loadFailed')}
             </span>
           </div>
           <button
@@ -333,17 +344,17 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
             onClick={() => void refetch()}
             className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-700 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       ) : cases.length === 0 ? (
         <div className="py-6 text-center rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-dashed border-slate-200 dark:border-slate-700/70 space-y-1">
           <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto" />
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            No poor-workmanship cases recorded
+            {t('providers.workmanship.emptyTitle')}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500">
-            Upheld client quality complaints appear here once recorded against a completed job.
+            {t('providers.workmanship.emptyMessage')}
           </p>
         </div>
       ) : (
@@ -363,23 +374,27 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                 <div className="flex flex-wrap items-start justify-between gap-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
-                      label={isCancelled ? 'Cancelled' : 'Upheld'}
+                      label={
+                        isCancelled
+                          ? t('providers.workmanship.statusCancelled')
+                          : t('providers.workmanship.statusUpheld')
+                      }
                       variant={isCancelled ? 'neutral' : 'danger'}
                       shape="pill"
                       uppercase={false}
                     />
                     {!isCancelled && item.counted && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
-                        Counted
+                        {t('providers.workmanship.countedBadge')}
                       </span>
                     )}
                     {!isCancelled && !item.counted && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                        Previous period
+                        {t('providers.workmanship.previousPeriodBadge')}
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      {item.category || 'Service job'}
+                      {item.category || t('providers.workmanship.serviceJobFallback')}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       <Calendar className="w-3 h-3" />
@@ -394,7 +409,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                     >
                       <Ban className="w-3 h-3" />
-                      <span>Cancel case</span>
+                      <span>{t('providers.workmanship.cancelCaseButton')}</span>
                     </button>
                   )}
                 </div>
@@ -412,20 +427,29 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
                   <span className="inline-flex items-center gap-1">
                     <UserIcon className="w-3 h-3" />
-                    Recorded by {item.recorded_by?.full_name || 'Admin'} ·{' '}
-                    {formatDateTime(item.created_at)}
+                    {t('providers.workmanship.recordedBy', {
+                      name: item.recorded_by?.full_name || t('common.admin'),
+                      date: formatDateTime(item.created_at),
+                    })}
                   </span>
-                  <span className="font-mono">Booking: {item.booking_id.slice(0, 10)}…</span>
+                  <span className="font-mono">
+                    {t('providers.workmanship.bookingPrefix', {
+                      id: item.booking_id.slice(0, 10),
+                    })}
+                  </span>
                 </div>
 
                 {isCancelled && (item.cancel_reason || item.cancelled_by) && (
                   <div className="px-3 py-2 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-[11px] text-slate-600 dark:text-slate-300">
-                    Cancelled by{' '}
-                    <span className="font-semibold">
-                      {item.cancelled_by?.full_name || 'Admin'}
-                    </span>
-                    {item.cancelled_at ? ` on ${formatDateTime(item.cancelled_at)}` : ''}
-                    {item.cancel_reason ? ` — "${item.cancel_reason}"` : ''}
+                    {t('providers.workmanship.cancelledByLine', {
+                      name: item.cancelled_by?.full_name || t('common.admin'),
+                      datePart: item.cancelled_at
+                        ? t('providers.workmanship.cancelledOn', {
+                            date: formatDateTime(item.cancelled_at),
+                          })
+                        : '',
+                      reasonPart: item.cancel_reason ? ` — "${item.cancel_reason}"` : '',
+                    })}
                   </div>
                 )}
               </div>
@@ -473,12 +497,12 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                       {modalState.type === 'add'
-                        ? 'Record Poor-Workmanship Case'
-                        : 'Cancel Poor-Workmanship Case'}
+                        ? t('providers.workmanship.addModalTitle')
+                        : t('providers.workmanship.cancelModalTitle')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {modalState.type === 'add'
-                        ? 'Select one of the Talent’s completed jobs.'
+                        ? t('providers.workmanship.addModalSubtitle')
                         : `${modalState.caseItem.category} · ${modalState.caseItem.job_date}`}
                     </p>
                   </div>
@@ -489,7 +513,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                   onClick={closeModal}
                   disabled={isSubmitting}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-                  aria-label="Close modal"
+                  aria-label={t('providers.classification.closeModalAria')}
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
@@ -509,22 +533,23 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                       htmlFor="workmanship-booking-select"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Completed job <span className="text-rose-500">*</span>
+                      {t('providers.workmanship.completedJobLabel')}{' '}
+                      <span className="text-rose-500">*</span>
                     </label>
                     {isLoadingBookings ? (
                       <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[#38B449]" />
-                        <span>Loading completed jobs for this Talent...</span>
+                        <span>{t('providers.workmanship.loadingBookings')}</span>
                       </div>
                     ) : isBookingsError ? (
                       <div className="px-3.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
-                        <span>Could not load completed bookings.</span>
+                        <span>{t('providers.workmanship.bookingsLoadFailed')}</span>
                         <button
                           type="button"
                           onClick={() => void refetchBookings()}
                           className="underline font-semibold cursor-pointer"
                         >
-                          Retry
+                          {t('common.retry')}
                         </button>
                       </div>
                     ) : (
@@ -540,8 +565,8 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                       >
                         <option value="">
                           {completedBookings.length === 0
-                            ? 'No completed jobs found for this Talent'
-                            : 'Select a completed booking...'}
+                            ? t('providers.workmanship.noCompletedJobs')
+                            : t('providers.workmanship.selectCompletedBooking')}
                         </option>
                         {completedBookings.map((booking) => {
                           const alreadyHasCase = upheldBookingIds.has(booking.id);
@@ -551,8 +576,15 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                               value={booking.id}
                               disabled={alreadyHasCase}
                             >
-                              {formatBookingOptionLabel(booking)}
-                              {alreadyHasCase ? ' (Already has a case)' : ''}
+                              {formatBookingOptionLabel(
+                                booking,
+                                t('providers.workmanship.serviceJobFallback'),
+                                t('providers.workmanship.customerFallback'),
+                                lang
+                              )}
+                              {alreadyHasCase
+                                ? t('providers.workmanship.alreadyHasCaseSuffix')
+                                : ''}
                             </option>
                           );
                         })}
@@ -562,7 +594,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                 ) : (
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
                     <p className="font-semibold text-slate-800 dark:text-slate-100">
-                      Original upheld reason
+                      {t('providers.workmanship.originalReasonTitle')}
                     </p>
                     <p>{modalState.caseItem.reason}</p>
                   </div>
@@ -574,7 +606,9 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                       htmlFor="workmanship-reason-input"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      {modalState.type === 'add' ? 'Complaint details' : 'Cancellation reason'}{' '}
+                      {modalState.type === 'add'
+                        ? t('providers.workmanship.complaintDetailsLabel')
+                        : t('providers.workmanship.cancellationReasonLabel')}{' '}
                       <span className="text-rose-500">*</span>
                     </label>
                     <span
@@ -599,15 +633,15 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                     }}
                     placeholder={
                       modalState.type === 'add'
-                        ? 'e.g. Paint stains on the floor, client photos checked'
-                        : 'e.g. Wrong booking selected'
+                        ? t('providers.workmanship.addPlaceholder')
+                        : t('providers.workmanship.cancelPlaceholder')
                     }
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-none"
                   />
                   <p className="text-[11px] text-slate-400 dark:text-slate-500">
                     {modalState.type === 'add'
-                      ? `Required (3–1,000 characters). Reaching ${threshold} upheld cases automatically triggers a demotion or alert.`
-                      : 'Required (3–500 characters). Cancelled cases remain in history but no longer count.'}
+                      ? t('providers.workmanship.addHint', { threshold })
+                      : t('providers.workmanship.cancelHint')}
                   </p>
                 </div>
 
@@ -618,7 +652,7 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                     onClick={closeModal}
                     className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Close
+                    {t('common.close')}
                   </button>
                   <button
                     type="submit"
@@ -631,7 +665,9 @@ export const WorkmanshipCasesSection: React.FC<WorkmanshipCasesSectionProps> = (
                   >
                     {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>
-                      {modalState.type === 'add' ? 'Record Case' : 'Confirm Cancellation'}
+                      {modalState.type === 'add'
+                        ? t('providers.workmanship.recordButton')
+                        : t('providers.workmanship.confirmCancelButton')}
                     </span>
                   </button>
                 </div>

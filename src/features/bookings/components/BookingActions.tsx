@@ -2,6 +2,7 @@ import React from 'react';
 import { Eye } from 'lucide-react';
 import type { Booking } from '../bookings.types';
 import { ActionMenu, type ActionMenuItem } from '../../../components/ActionMenu';
+import { useTranslation } from '../../../i18n';
 
 interface BookingActionsProps {
   booking: Booking;
@@ -13,10 +14,11 @@ export const BookingActions: React.FC<BookingActionsProps> = ({
   booking,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
   const menuItems: ActionMenuItem[] = [
     {
       key: 'view-details',
-      label: 'View Details',
+      label: t('bookings.actions.viewDetails'),
       icon: <Eye className="w-3.5 h-3.5 text-slate-400" />,
       onClick: () => onViewDetails(booking),
     },

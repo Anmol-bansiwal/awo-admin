@@ -32,14 +32,16 @@ import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDateTime } from '../../../utils/formatters';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
+import { useTranslation } from '../../../i18n';
 
 type ProposalModalMode = 'approve' | 'reject' | 'resolve';
 
 const DirectionBadge: React.FC<{ direction: ProposalDirection | string }> = ({ direction }) => {
+  const { t } = useTranslation();
   if (direction === 'alert') {
     return (
       <StatusBadge
-        label="Alert"
+        label={t('providers.proposals.directions.alert')}
         variant="warning"
         icon={<AlertTriangle className="w-3 h-3 shrink-0" />}
         shape="pill"
@@ -50,7 +52,11 @@ const DirectionBadge: React.FC<{ direction: ProposalDirection | string }> = ({ d
   const isDemotion = direction === 'demotion';
   return (
     <StatusBadge
-      label={isDemotion ? 'Demotion' : 'Promotion'}
+      label={t(
+        isDemotion
+          ? 'providers.proposals.directions.demotion'
+          : 'providers.proposals.directions.promotion'
+      )}
       variant={isDemotion ? 'danger' : 'success'}
       icon={
         isDemotion ? (
@@ -71,6 +77,7 @@ const DirectionBadge: React.FC<{ direction: ProposalDirection | string }> = ({ d
  * Handles Approve, Reject, and Resolve (for alerts) with updated-list cache replacement.
  */
 export const LevelProposals: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     data: proposals = [],
@@ -149,11 +156,11 @@ export const LevelProposals: React.FC = () => {
 
     if (!isInputValid) {
       if (modalMode === 'reject') {
-        setModalError('Please enter a rejection reason between 3 and 500 characters.');
+        setModalError(t('providers.proposals.errors.rejectRange'));
       } else if (modalMode === 'resolve') {
-        setModalError('Please enter a warning note between 3 and 500 characters.');
+        setModalError(t('providers.proposals.errors.resolveRange'));
       } else {
-        setModalError('Note must be between 3 and 500 characters when provided.');
+        setModalError(t('providers.proposals.errors.approveRange'));
       }
       return;
     }
@@ -186,11 +193,11 @@ export const LevelProposals: React.FC = () => {
 
       if (code === 'validation_error') {
         if (modalMode === 'reject') {
-          setModalError('Please enter a valid rejection reason (3–500 characters).');
+          setModalError(t('providers.proposals.errors.rejectValid'));
         } else if (modalMode === 'resolve') {
-          setModalError('Please enter a valid warning note (3–500 characters).');
+          setModalError(t('providers.proposals.errors.resolveValid'));
         } else {
-          setModalError('Please enter a valid note (3–500 characters) or leave it blank.');
+          setModalError(t('providers.proposals.errors.approveValid'));
         }
         return;
       }
@@ -198,7 +205,7 @@ export const LevelProposals: React.FC = () => {
       if (code === 'proposal_not_found') {
         setSelectedProposal(null);
         setTextInput('');
-        showToast('error', 'Proposal not found. List refreshed.');
+        showToast('error', t('providers.proposals.toasts.notFound'));
         void refetch();
         return;
       }
@@ -206,7 +213,7 @@ export const LevelProposals: React.FC = () => {
       if (code === 'proposal_not_pending') {
         setSelectedProposal(null);
         setTextInput('');
-        showToast('info', 'Already handled');
+        showToast('info', t('providers.proposals.toasts.alreadyHandled'));
         void refetch();
         return;
       }
@@ -214,7 +221,7 @@ export const LevelProposals: React.FC = () => {
       if (code === 'level_changed_concurrently') {
         setSelectedProposal(null);
         setTextInput('');
-        showToast('error', 'Level was changed meanwhile. List refreshed.');
+        showToast('error', t('providers.proposals.toasts.levelChangedMeanwhile'));
         void refetch();
         return;
       }
@@ -222,7 +229,7 @@ export const LevelProposals: React.FC = () => {
       if (code === 'proposal_is_alert') {
         setSelectedProposal(null);
         setTextInput('');
-        showToast('error', 'Alerts cannot be approved. Use Resolve instead.');
+        showToast('error', t('providers.proposals.toasts.isAlert'));
         void refetch();
         return;
       }
@@ -230,35 +237,38 @@ export const LevelProposals: React.FC = () => {
       if (code === 'proposal_not_alert') {
         setSelectedProposal(null);
         setTextInput('');
-        showToast('error', 'This proposal is not an alert. Use Approve or Reject.');
+        showToast('error', t('providers.proposals.toasts.notAlert'));
         void refetch();
         return;
       }
 
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setModalError('You do not have permission to handle level proposals.');
+        setModalError(t('providers.proposals.permissionDeniedHandle'));
         return;
       }
 
       if (modalMode === 'approve') {
-        setModalError('Unable to approve proposal right now. Please try again.');
+        setModalError(t('providers.proposals.errors.approveFailed'));
       } else if (modalMode === 'resolve') {
-        setModalError('Unable to resolve alert right now. Please try again.');
+        setModalError(t('providers.proposals.errors.resolveFailed'));
       } else {
-        setModalError('Unable to reject proposal right now. Please try again.');
+        setModalError(t('providers.proposals.errors.rejectFailed'));
       }
       return;
     } finally {
       submittingRef.current = false;
     }
 
-    const name = selectedProposal.full_name || selectedProposal.phone || 'Provider';
+    const name =
+      selectedProposal.full_name ||
+      selectedProposal.phone ||
+      t('providers.details.providerFallback');
     const successMessage =
       modalMode === 'approve'
-        ? `Proposal for ${name} has been approved.`
+        ? t('providers.proposals.toasts.approved', { name })
         : modalMode === 'resolve'
-        ? `Alert for ${name} has been resolved with a warning.`
-        : `Proposal for ${name} has been rejected.`;
+          ? t('providers.proposals.toasts.resolved', { name })
+          : t('providers.proposals.toasts.rejected', { name });
 
     setSelectedProposal(null);
     setTextInput('');
@@ -268,7 +278,7 @@ export const LevelProposals: React.FC = () => {
   const columns: ColumnDef<LevelProposal>[] = [
     {
       key: 'provider',
-      header: 'Talent',
+      header: t('providers.proposals.columns.talent'),
       render: (row) => {
         const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
           row.full_name || 'User'
@@ -281,7 +291,7 @@ export const LevelProposals: React.FC = () => {
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = fallbackAvatar;
               }}
-              alt={row.full_name || 'Talent'}
+              alt={row.full_name || t('providers.proposals.columns.talent')}
               className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-2 group-hover:ring-[#38B449]/40 transition-all"
             />
             <div className="flex flex-col min-w-0">
@@ -289,7 +299,7 @@ export const LevelProposals: React.FC = () => {
                 {row.full_name || '—'}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                View profile
+                {t('providers.proposals.viewProfile')}
               </span>
             </div>
           </div>
@@ -298,19 +308,19 @@ export const LevelProposals: React.FC = () => {
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('providers.proposals.columns.phone'),
       className: 'font-mono text-slate-600 dark:text-slate-400',
       render: (row) => row.phone || '—',
     },
     {
       key: 'transition',
-      header: 'Current → Proposed',
+      header: t('providers.proposals.columns.transition'),
       render: (row) =>
         row.direction === 'alert' ? (
           <div className="inline-flex items-center gap-2">
             <ProviderLevelBadge level={row.current_level} />
             <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
-              Stays (Warning)
+              {t('providers.proposals.staysWarning')}
             </span>
           </div>
         ) : (
@@ -323,14 +333,18 @@ export const LevelProposals: React.FC = () => {
     },
     {
       key: 'direction',
-      header: 'Type & Reason',
+      header: t('providers.proposals.columns.direction'),
       render: (row) => (
         <div className="flex flex-col items-start gap-1">
           <DirectionBadge direction={row.direction} />
           {row.workmanship_cases !== null && row.workmanship_cases !== undefined ? (
             <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-              {row.workmanship_cases}{' '}
-              {row.workmanship_cases === 1 ? 'workmanship case' : 'workmanship cases'}
+              {t(
+                row.workmanship_cases === 1
+                  ? 'providers.proposals.workmanshipCaseSingle'
+                  : 'providers.proposals.workmanshipCasePlural',
+                { count: row.workmanship_cases }
+              )}
             </span>
           ) : null}
         </div>
@@ -338,7 +352,7 @@ export const LevelProposals: React.FC = () => {
     },
     {
       key: 'completed_jobs',
-      header: 'Validated Jobs',
+      header: t('providers.proposals.columns.jobs'),
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
           <Briefcase className="w-3.5 h-3.5 text-slate-400" />
@@ -348,7 +362,7 @@ export const LevelProposals: React.FC = () => {
     },
     {
       key: 'rating',
-      header: 'Rating',
+      header: t('providers.proposals.columns.rating'),
       render: (row) =>
         row.avg_rating !== null && row.avg_rating !== undefined ? (
           <div className="inline-flex items-center gap-1.5 tabular-nums">
@@ -368,13 +382,13 @@ export const LevelProposals: React.FC = () => {
     },
     {
       key: 'created_at',
-      header: 'Proposed on',
+      header: t('providers.proposals.columns.proposedOn'),
       className: 'text-slate-500 dark:text-slate-400 text-xs',
       render: (row) => formatDateTime(row.created_at),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('providers.proposals.columns.actions'),
       align: 'right',
       render: (row) => (
         <div onClick={(e) => e.stopPropagation()} className="inline-flex items-center justify-end gap-2">
@@ -385,7 +399,7 @@ export const LevelProposals: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-xs font-bold transition-all cursor-pointer active:scale-[0.98]"
             >
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              <span>Resolve</span>
+              <span>{t('providers.proposals.resolveButton')}</span>
             </button>
           ) : (
             <>
@@ -395,7 +409,7 @@ export const LevelProposals: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]"
               >
                 <Ban className="w-3.5 h-3.5 shrink-0" />
-                <span>Reject</span>
+                <span>{t('providers.proposals.rejectButton')}</span>
               </button>
 
               <button
@@ -404,7 +418,7 @@ export const LevelProposals: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-gradient hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Approve</span>
+                <span>{t('providers.proposals.approveButton')}</span>
               </button>
             </>
           )}
@@ -422,17 +436,17 @@ export const LevelProposals: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Providers</span>
+          <span>{t('providers.proposals.backToProviders')}</span>
         </button>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/40 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
           <Award className="w-3.5 h-3.5 shrink-0" />
-          <span>Confirmed: 15+ jobs &amp; 4.6★</span>
+          <span>{t('providers.proposals.confirmedThresholdBadge')}</span>
         </div>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/70 dark:border-purple-800/40 text-[11px] font-semibold text-purple-700 dark:text-purple-300">
           <Crown className="w-3.5 h-3.5 shrink-0" />
-          <span>Expert: 50+ jobs &amp; 4.8★</span>
+          <span>{t('providers.proposals.expertThresholdBadge')}</span>
         </div>
       </div>
 
@@ -443,11 +457,16 @@ export const LevelProposals: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>Rule Settings</span>
+          <span>{t('providers.proposals.ruleSettingsButton')}</span>
         </button>
 
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-          {proposals.length} {proposals.length === 1 ? 'item' : 'items'} pending
+          {t(
+            proposals.length === 1
+              ? 'providers.proposals.pendingSingle'
+              : 'providers.proposals.pendingPlural',
+            { count: proposals.length }
+          )}
         </span>
       </div>
     </div>
@@ -467,16 +486,16 @@ export const LevelProposals: React.FC = () => {
         onRowClick={(row) => navigate(`/providers/${row.provider_id || row.id}`)}
         headerControl={headerControl}
         isLoading={isLoading}
-        loadingMessage="Loading pending level proposals..."
+        loadingMessage={t('providers.proposals.loading')}
         isError={isError}
         errorMessage={
           error instanceof ApiError && (error.status === 401 || error.status === 403)
-            ? 'You do not have permission to view level proposals.'
-            : 'Unable to load level proposals right now. Please try again.'
+            ? t('providers.proposals.permissionDeniedView')
+            : t('providers.proposals.loadFailed')
         }
         onRetry={() => void refetch()}
-        emptyTitle="No proposals right now"
-        emptyMessage="Approved Talents who meet level change rules will appear here automatically."
+        emptyTitle={t('providers.proposals.emptyTitle')}
+        emptyMessage={t('providers.proposals.emptyMessage')}
         emptyIcon={<TrendingUp className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
       />
 
@@ -523,10 +542,10 @@ export const LevelProposals: React.FC = () => {
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                       {isRejectMode
-                        ? 'Reject Level Proposal'
+                        ? t('providers.proposals.modalRejectTitle')
                         : isResolveMode
-                        ? 'Resolve Workmanship Alert'
-                        : 'Approve Level Proposal'}
+                          ? t('providers.proposals.modalResolveTitle')
+                          : t('providers.proposals.modalApproveTitle')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {selectedProposal.full_name || selectedProposal.phone}
@@ -539,7 +558,7 @@ export const LevelProposals: React.FC = () => {
                   onClick={closeModal}
                   disabled={isSubmitting}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-                  aria-label="Close modal"
+                  aria-label={t('providers.classification.closeModalAria')}
                 >
                   <X className="w-4.5 h-4.5" />
                 </button>
@@ -561,19 +580,22 @@ export const LevelProposals: React.FC = () => {
                     {selectedProposal.workmanship_cases !== null &&
                     selectedProposal.workmanship_cases !== undefined ? (
                       <span className="font-semibold text-rose-600 dark:text-rose-400">
-                        {selectedProposal.workmanship_cases}{' '}
-                        {selectedProposal.workmanship_cases === 1
-                          ? 'workmanship case'
-                          : 'workmanship cases'}
+                        {t(
+                          selectedProposal.workmanship_cases === 1
+                            ? 'providers.proposals.workmanshipCaseSingle'
+                            : 'providers.proposals.workmanshipCasePlural',
+                          { count: selectedProposal.workmanship_cases }
+                        )}
                       </span>
                     ) : (
                       <>
-                        <span className="font-bold">{selectedProposal.completed_jobs}</span> jobs ·{' '}
+                        <span className="font-bold">{selectedProposal.completed_jobs}</span>{' '}
+                        {t('providers.proposals.jobsLabel')} ·{' '}
                         <span className="font-bold">
                           {selectedProposal.avg_rating !== null &&
                           selectedProposal.avg_rating !== undefined
                             ? `${selectedProposal.avg_rating.toFixed(1)} ★`
-                            : 'No rating'}
+                            : t('providers.proposals.noRating')}
                         </span>
                       </>
                     )}
@@ -595,15 +617,20 @@ export const LevelProposals: React.FC = () => {
                     >
                       {isRejectMode ? (
                         <>
-                          Rejection reason <span className="text-rose-500">*</span>
+                          {t('providers.proposals.rejectionReasonLabel')}{' '}
+                          <span className="text-rose-500">*</span>
                         </>
                       ) : isResolveMode ? (
                         <>
-                          Warning note <span className="text-rose-500">*</span>
+                          {t('providers.proposals.warningNoteLabel')}{' '}
+                          <span className="text-rose-500">*</span>
                         </>
                       ) : (
                         <>
-                          Approval note <span className="text-slate-400 font-normal">(optional)</span>
+                          {t('providers.proposals.approvalNoteLabel')}{' '}
+                          <span className="text-slate-400 font-normal">
+                            {t('providers.proposals.optionalTag')}
+                          </span>
                         </>
                       )}
                     </label>
@@ -629,10 +656,10 @@ export const LevelProposals: React.FC = () => {
                     }}
                     placeholder={
                       isRejectMode
-                        ? 'e.g. Recent complaint, wait for more jobs'
+                        ? t('providers.proposals.rejectPlaceholder')
                         : isResolveMode
-                        ? 'e.g. Called the Talent, warned about paint stains'
-                        : 'Optional note (e.g. Checked by AWO, 3–500 chars if provided)'
+                          ? t('providers.proposals.resolvePlaceholder')
+                          : t('providers.proposals.approvePlaceholder')
                     }
                     className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all resize-none ${
                       isRejectMode
@@ -642,13 +669,6 @@ export const LevelProposals: React.FC = () => {
                         : 'border-slate-200 dark:border-slate-700 focus:ring-[#38B449]/25 focus:border-[#38B449]'
                     }`}
                   />
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    {isRejectMode
-                      ? 'Required (3–500 characters). The Talent stays at their current level and is re-proposed after more completed jobs.'
-                      : isResolveMode
-                      ? 'Required (3–500 characters). Logs an official warning while allowing the Talent to keep working.'
-                      : 'Optional (3–500 characters if entered). Applies the level, records history, and sends a push notification.'}
-                  </p>
                 </div>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
@@ -658,7 +678,7 @@ export const LevelProposals: React.FC = () => {
                     onClick={closeModal}
                     className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -682,10 +702,10 @@ export const LevelProposals: React.FC = () => {
                     )}
                     <span>
                       {isRejectMode
-                        ? 'Reject Proposal'
+                        ? t('providers.proposals.submitReject')
                         : isResolveMode
-                        ? 'Resolve Alert'
-                        : 'Approve Proposal'}
+                          ? t('providers.proposals.submitResolve')
+                          : t('providers.proposals.submitApprove')}
                     </span>
                   </button>
                 </div>

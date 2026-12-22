@@ -3,6 +3,7 @@ import type { Customer } from '../customers.types';
 import { CustomerStatusBadge } from './CustomerStatus';
 import { CustomerActions } from './CustomerActions';
 import { UserTable } from '../../../components/UserTable';
+import { useTranslation } from '../../../i18n';
 
 interface CustomerTableProps {
   customers: Customer[];
@@ -38,6 +39,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
   onOpenReactivateModal,
   onViewDetails,
 }) => {
+  const { t } = useTranslation();
   return (
     <UserTable<Customer>
       items={customers}
@@ -51,8 +53,8 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
       onRetry={onRetry}
       searchQuery={searchQuery}
       onSearchChange={onSearchChange}
-      searchPlaceholder="Search customers..."
-      emptyMessage="No customers found."
+      searchPlaceholder={t('customers.list.searchPlaceholder')}
+      emptyMessage={t('customers.list.emptyMessage')}
       onUserClick={onViewDetails}
       renderStatus={(customer) => <CustomerStatusBadge status={customer.status} />}
       renderActions={(customer) => (

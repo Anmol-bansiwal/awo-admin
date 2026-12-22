@@ -10,6 +10,7 @@ import {
   Legend,
 } from 'recharts';
 import { RotateCcw } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 import type { PlatformEngagementReport } from '../analytics.types';
 
 interface PlatformEngagementChartProps {
@@ -22,6 +23,8 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
   report,
   isLoading,
 }) => {
+  const { t, lang } = useTranslation();
+
   if (isLoading || !report) {
     return (
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-84 flex flex-col justify-between animate-pulse">
@@ -33,7 +36,7 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
           <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded-xl" />
         </div>
         <div className="h-52 w-full bg-slate-100/60 dark:bg-slate-800/40 rounded-xl flex items-center justify-center text-xs text-slate-400">
-          Loading platform engagement data...
+          {t('analytics.engagement.loading')}
         </div>
       </div>
     );
@@ -46,22 +49,24 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Platform Engagement & Retention
+            {t('analytics.engagement.title')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Active users, completed missions, and customer repeat bookings
+            {t('analytics.engagement.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-semibold self-start sm:self-auto">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40 font-bold">
             <RotateCcw className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>{summary.repeatBookingRate}% Repeat Rate</span>
+            <span>{t('analytics.engagement.repeatRateBadge', { rate: summary.repeatBookingRate })}</span>
           </div>
           <div className="text-right">
-            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Active Users</span>
+            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+              {t('analytics.engagement.activeUsersLabel')}
+            </span>
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-              {summary.monthlyActiveUsers.toLocaleString()}
+              {summary.monthlyActiveUsers.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
             </span>
           </div>
         </div>
@@ -104,7 +109,7 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
             <Line
               type="monotone"
               dataKey="activeUsers"
-              name="Active Users"
+              name={t('analytics.engagement.seriesActiveUsers')}
               stroke="#38B449"
               strokeWidth={3}
               dot={{ r: 3.5, fill: '#38B449' }}
@@ -113,7 +118,7 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
             <Line
               type="monotone"
               dataKey="completedMissions"
-              name="Completed Missions"
+              name={t('analytics.engagement.seriesCompletedMissions')}
               stroke="#2563eb"
               strokeWidth={2.5}
               dot={{ r: 3.5, fill: '#2563eb' }}
@@ -122,7 +127,7 @@ export const PlatformEngagementChart: React.FC<PlatformEngagementChartProps> = (
             <Line
               type="monotone"
               dataKey="repeatBookings"
-              name="Repeat Bookings"
+              name={t('analytics.engagement.seriesRepeatBookings')}
               stroke="#f59e0b"
               strokeWidth={2}
               strokeDasharray="4 4"

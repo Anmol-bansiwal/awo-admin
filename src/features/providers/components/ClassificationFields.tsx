@@ -1,6 +1,7 @@
 import React from 'react';
 import { Briefcase, Calendar, ChevronDown, Loader2 } from 'lucide-react';
 import { useCategoriesQuery } from '../../notifications-content/hooks/useCategories';
+import { useTranslation } from '../../../i18n';
 import type { ApprovedCategorySummary } from '../providers.types';
 
 export interface ClassificationFieldsProps {
@@ -30,6 +31,7 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
   optional = true,
   idPrefix = 'classification',
 }) => {
+  const { t } = useTranslation();
   const { data: allCategories = [], isLoading: isCategoriesLoading } = useCategoriesQuery();
 
   const categoryById = new Map(allCategories.map((c) => [c.id, c]));
@@ -79,7 +81,12 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
             htmlFor={`${idPrefix}-category`}
             className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
           >
-            Approved trade {optional ? <span className="text-slate-400 font-normal">(optional)</span> : null}
+            {t('providers.classification.approvedTrade')}{' '}
+            {optional ? (
+              <span className="text-slate-400 font-normal">
+                {t('providers.classification.optionalTag')}
+              </span>
+            ) : null}
           </label>
           {isCategoriesLoading && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
         </div>
@@ -93,21 +100,21 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
             onChange={(e) => onCategoryChange(e.target.value)}
             className="w-full appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl py-2.5 pl-9 pr-8 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449] transition-all cursor-pointer disabled:opacity-60"
           >
-            <option value="">Not specified</option>
+            <option value="">{t('providers.classification.notSpecified')}</option>
 
             {declaredOptions.length > 0 && (
-              <optgroup label="Declared trades">
+              <optgroup label={t('providers.classification.declaredTradesGroup')}>
                 {declaredOptions.map((opt) => (
                   <option key={opt.id} value={opt.id} disabled={!opt.isActive}>
                     {opt.name}
-                    {!opt.isActive ? ' (Inactive)' : ''}
+                    {!opt.isActive ? t('providers.classification.inactiveSuffix') : ''}
                   </option>
                 ))}
               </optgroup>
             )}
 
             {showFallbackAll && activeFallbackOptions.length > 0 && (
-              <optgroup label="Active categories">
+              <optgroup label={t('providers.classification.activeCategoriesGroup')}>
                 {activeFallbackOptions.map((opt) => (
                   <option key={opt.id} value={opt.id}>
                     {opt.name}
@@ -121,8 +128,8 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
 
         <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-snug">
           {declaredCategoryIds.length > 0
-            ? 'Single trade matched from the Talent’s declared trades.'
-            : 'No declared trades on profile; showing active categories.'}
+            ? t('providers.classification.declaredTradesHint')
+            : t('providers.classification.fallbackTradesHint')}
         </p>
       </div>
 
@@ -132,7 +139,12 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
           htmlFor={`${idPrefix}-years`}
           className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
         >
-          Years in trade {optional ? <span className="text-slate-400 font-normal">(optional)</span> : null}
+          {t('providers.classification.yearsInTrade')}{' '}
+          {optional ? (
+            <span className="text-slate-400 font-normal">
+              {t('providers.classification.optionalTag')}
+            </span>
+          ) : null}
         </label>
 
         <div className="relative">
@@ -147,7 +159,7 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
             disabled={disabled}
             value={yearsInput}
             onChange={(e) => onYearsChange(e.target.value)}
-            placeholder="0 – 60"
+            placeholder={t('providers.classification.yearsPlaceholder')}
             className={`w-full bg-white dark:bg-slate-800 border text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium focus:outline-none focus:ring-2 transition-all ${
               yearsInvalid
                 ? 'border-rose-400 dark:border-rose-600 focus:ring-rose-500/20 focus:border-rose-500'
@@ -164,8 +176,8 @@ export const ClassificationFields: React.FC<ClassificationFieldsProps> = ({
           }`}
         >
           {yearsInvalid
-            ? 'Enter a whole number between 0 and 60.'
-            : 'Whole number (0–60) confirmed from documents.'}
+            ? t('providers.classification.yearsInvalid')
+            : t('providers.classification.yearsHint')}
         </p>
       </div>
     </div>

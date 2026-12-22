@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useBookingDetailsQuery, BOOKINGS_QUERY_KEY } from '../hooks/useBookings';
 import { BookingDetailsView } from './BookingDetailsView';
 import { DetailsDrawer } from '../../../components/DetailsDrawer';
+import { useTranslation } from '../../../i18n';
 import type { Booking } from '../bookings.types';
 
 interface BookingDetailsDrawerProps {
@@ -23,6 +24,7 @@ export const BookingDetailsDrawer: React.FC<BookingDetailsDrawerProps> = ({
   bookingId,
   initialBooking,
 }) => {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const activeBookingId = isOpen && bookingId ? bookingId : '';
   const { data: apiBooking, isLoading, isError, error } = useBookingDetailsQuery(activeBookingId);
@@ -56,13 +58,13 @@ export const BookingDetailsDrawer: React.FC<BookingDetailsDrawerProps> = ({
     <DetailsDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Booking Details"
-      subtitle="View live mission progress, escrow status, customer & provider information."
+      title={t('bookings.details.drawerTitle')}
+      subtitle={t('bookings.details.drawerSubtitle')}
       maxWidthClassName="max-w-3xl"
       isLoading={isLoading && !booking}
-      loadingMessage="Loading booking details..."
+      loadingMessage={t('bookings.details.loading')}
       isError={!isLoading && isError && !booking}
-      errorMessage={error?.message || 'The requested booking details could not be retrieved from the server.'}
+      errorMessage={error?.message || t('bookings.details.drawerFetchError')}
     >
       {booking && <BookingDetailsView booking={booking} />}
     </DetailsDrawer>

@@ -6,6 +6,7 @@ import { ProviderDetailsView } from '../features/providers/components/ProviderDe
 import { DetailsDrawer } from './DetailsDrawer';
 import type { Customer } from '../features/customers/customers.types';
 import type { Provider } from '../features/providers/providers.types';
+import { useTranslation } from '../i18n';
 
 interface UserDetailsDrawerProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
   onOpenChangeLevelModal,
   onOpenClassificationModal,
 }) => {
+  const { t } = useTranslation();
   const isCustomer = userType === 'customer';
   const activeUserId = isOpen && userId ? userId : '';
 
@@ -47,17 +49,17 @@ export const UserDetailsDrawer: React.FC<UserDetailsDrawerProps> = ({
     <DetailsDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title={isCustomer ? 'Customer Details' : 'Provider Details'}
+      title={isCustomer ? t('users.customerDetailsTitle') : t('users.providerDetailsTitle')}
       subtitle={
         isCustomer
-          ? 'View full customer profile and service locations.'
-          : 'View provider profile, verification documents, and skills.'
+          ? t('users.customerDetailsSubtitle')
+          : t('users.providerDetailsSubtitle')
       }
       maxWidthClassName="max-w-2xl"
       isLoading={isLoading}
-      loadingMessage={`Loading ${isCustomer ? 'customer' : 'provider'} details...`}
+      loadingMessage={isCustomer ? t('users.loadingCustomer') : t('users.loadingProvider')}
       isError={isError || (!isLoading && !userDetails && Boolean(userId))}
-      errorMessage={`The requested ${userType} profile could not be retrieved right now.`}
+      errorMessage={isCustomer ? t('users.customerError') : t('users.providerError')}
     >
       {userDetails && (
         <>

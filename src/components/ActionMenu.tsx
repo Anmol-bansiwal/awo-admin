@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MoreVertical } from 'lucide-react';
+import { useTranslation } from '../i18n';
 
 export interface ActionMenuItem {
   key: string;
@@ -29,8 +30,10 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   triggerIcon,
   triggerClassName,
   menuWidthClassName = 'w-48',
-  title = 'More Actions',
+  title,
 }) => {
+  const { t } = useTranslation();
+  const effectiveTitle = title ?? t('common.moreActions');
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -69,8 +72,8 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
           triggerClassName ||
           'p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none'
         }
-        title={title}
-        aria-label={title}
+        title={effectiveTitle}
+        aria-label={effectiveTitle}
       >
         {triggerIcon || <MoreVertical className="w-4 h-4" />}
       </button>

@@ -6,6 +6,7 @@ import {
   UserCheck,
   Activity,
 } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 import type { AnalyticsOverview } from '../analytics.types';
 
 interface AnalyticsSummaryCardsProps {
@@ -18,6 +19,8 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
   overview,
   isLoading,
 }) => {
+  const { t } = useTranslation();
+
   if (isLoading || !overview) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
@@ -39,6 +42,7 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
 
   const cards = [
     {
+      label: t('analytics.summary.totalUsers'),
       metric: overview.totalUsers,
       icon: Users,
       iconBg: 'bg-emerald-50 dark:bg-emerald-950/50',
@@ -46,6 +50,7 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
       iconColor: 'text-[#38B449] dark:text-emerald-400',
     },
     {
+      label: t('analytics.summary.totalBookings'),
       metric: overview.totalBookings,
       icon: Calendar,
       iconBg: 'bg-blue-50 dark:bg-blue-950/50',
@@ -53,6 +58,7 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
       iconColor: 'text-blue-600 dark:text-blue-400',
     },
     {
+      label: t('analytics.summary.grossRevenue'),
       metric: overview.grossRevenue,
       icon: Banknote,
       iconBg: 'bg-emerald-50 dark:bg-emerald-950/50',
@@ -60,6 +66,7 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
       iconColor: 'text-[#38B449] dark:text-emerald-400',
     },
     {
+      label: t('analytics.summary.activeProviders'),
       metric: overview.activeProviders,
       icon: UserCheck,
       iconBg: 'bg-purple-50 dark:bg-purple-950/50',
@@ -67,6 +74,7 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
       iconColor: 'text-purple-600 dark:text-purple-400',
     },
     {
+      label: t('analytics.summary.engagementRate'),
       metric: overview.engagementRate,
       icon: Activity,
       iconBg: 'bg-amber-50 dark:bg-amber-950/50',
@@ -89,9 +97,9 @@ export const AnalyticsSummaryCards: React.FC<AnalyticsSummaryCardsProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span
                 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-inter truncate"
-                title={c.metric.title}
+                title={c.label}
               >
-                {c.metric.title}
+                {c.label}
               </span>
               <div
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${c.iconBg} ${c.iconColor} border ${c.iconBorder} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200`}

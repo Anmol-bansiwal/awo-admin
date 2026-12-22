@@ -5,6 +5,7 @@ import { useBookingsQuery } from '../hooks/useBookings';
 import { BookingTable } from '../components/BookingTable';
 import { BookingFilters } from '../components/BookingFilters';
 import { BookingDetailsDrawer } from '../components/BookingDetailsDrawer';
+import { useTranslation } from '../../../i18n';
 
 const PAGE_SIZE = 20;
 const VALID_BOOKING_FILTERS = ['all', 'active', 'in_progress', 'pending', 'completed', 'cancelled'];
@@ -14,6 +15,7 @@ const VALID_BOOKING_FILTERS = ['all', 'active', 'in_progress', 'pending', 'compl
  * paginated table, and a slide-over `BookingDetailsDrawer`.
  */
 export const Bookings: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlStatus = searchParams.get('status')?.toLowerCase();
   const selectedStatus =
@@ -118,7 +120,7 @@ export const Bookings: React.FC = () => {
         onPageChange={setPage}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Unable to load bookings right now. Please try again."
+        errorMessage={t('bookings.list.loadError')}
         onRetry={() => void refetch()}
         onViewDetails={handleViewDetails}
       />

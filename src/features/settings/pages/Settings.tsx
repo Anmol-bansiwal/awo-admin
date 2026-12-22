@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Banknote,
   CalendarClock,
@@ -9,6 +10,7 @@ import {
   Clock,
   History,
   Loader2,
+  Lock,
   RotateCcw,
   Save,
   ShieldAlert,
@@ -24,11 +26,13 @@ import {
   useSettingsHistoryQuery,
   useUpdateAdminSettingsMutation,
 } from '../hooks/useSettings';
+import { useLanguageStore } from '../../../store/useLanguageStore';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 
 type SettingsTab = 'rules' | 'history';
 
@@ -40,32 +44,38 @@ function countDecimals(raw: string): number {
   return trimmed.split('.')[1]?.length ?? 0;
 }
 
-function validateSettingInput(setting: AdminSetting, rawValue: string): string | null {
+function validateSettingInput(
+  setting: AdminSetting,
+  rawValue: string,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string
+): string | null {
   const trimmed = rawValue.trim();
   if (trimmed === '') {
-    return 'Value is required.';
+    return t('settings.validation.required');
   }
   const num = Number(trimmed);
   if (Number.isNaN(num) || !Number.isFinite(num)) {
-    return 'Enter a valid number.';
+    return t('settings.validation.invalidNumber');
   }
   if (setting.decimals === 0 && !Number.isInteger(num)) {
-    return 'Must be a whole number.';
+    return t('settings.validation.wholeNumberOnly');
   }
   if (countDecimals(trimmed) > setting.decimals) {
-    return setting.decimals === 0
-      ? 'Must be a whole number.'
-      : `At most ${setting.decimals} decimal ${setting.decimals === 1 ? 'place' : 'places'} allowed.`;
+    if (setting.decimals === 0) return t('settings.validation.wholeNumberOnly');
+    return setting.decimals === 1
+      ? t('settings.validation.tooManyDecimalsSingle')
+      : t('settings.validation.tooManyDecimalsPlural', { decimals: setting.decimals });
   }
   if (num < setting.min || num > setting.max) {
-    return `Must be between ${setting.min} and ${setting.max}.`;
+    return t('settings.validation.outOfRange', { min: setting.min, max: setting.max });
   }
   return null;
 }
 
 function getCombinationValidationError(
   settings: AdminSetting[],
-  effectiveNumericMap: Map<string, number>
+  effectiveNumericMap: Map<string, number>,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string
 ): string | null {
   const confirmedJobs = effectiveNumericMap.get('level.confirmed.min_jobs');
   const expertJobs = effectiveNumericMap.get('level.expert.min_jobs');
@@ -81,7 +91,7 @@ function getCombinationValidationError(
     expertJobs !== undefined &&
     expertJobs <= confirmedJobs
   ) {
-    return 'Jobs to reach Expert must be greater than jobs to reach Confirmed.';
+    return t('settings.validation.expertJobsHigher');
   }
 
   const hasRating =
@@ -93,7 +103,7 @@ function getCombinationValidationError(
     expertRating !== undefined &&
     expertRating < confirmedRating
   ) {
-    return 'Rating to reach Expert cannot be lower than rating to reach Confirmed.';
+    return t('settings.validation.expertRatingHigher');
   }
 
   return null;
@@ -109,9 +119,9 @@ function extractInvalidKey(err: unknown): string | null {
   return null;
 }
 
-interface GroupMeta {
-  title: string;
-  description: string;
+interface GroupMetaKeys {
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
   icon: React.ReactNode;
   iconBg: string;
 }
@@ -125,40 +135,40 @@ const KNOWN_GROUP_ORDER = [
   'schedule',
 ] as const;
 
-const GROUP_META_MAP: Record<string, GroupMeta> = {
+const GROUP_META_MAP: Record<string, GroupMetaKeys> = {
   level_promotion: {
-    title: 'Promotion',
-    description: 'Thresholds and eligibility rules for Confirmed and Expert proposals.',
+    titleKey: 'settings.groups.level_promotion.title',
+    descriptionKey: 'settings.groups.level_promotion.description',
     icon: <TrendingUp className="w-4 h-4" />,
     iconBg: 'bg-[#EAF7EC] dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400',
   },
   level_demotion: {
-    title: 'Move down',
-    description: 'Poor-workmanship case limit before a demotion proposal or alert is created.',
+    titleKey: 'settings.groups.level_demotion.title',
+    descriptionKey: 'settings.groups.level_demotion.description',
     icon: <TrendingDown className="w-4 h-4" />,
     iconBg: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400',
   },
   job_validation: {
-    title: 'Job validation',
-    description: 'Time window after completion code for clients to confirm or report an issue.',
+    titleKey: 'settings.groups.job_validation.title',
+    descriptionKey: 'settings.groups.job_validation.description',
     icon: <Clock className="w-4 h-4" />,
     iconBg: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400',
   },
   payout: {
-    title: 'Payout',
-    description: 'Clean-job thresholds for fast payouts on confirmation (Confirmed & Expert Talents).',
+    titleKey: 'settings.groups.payout.title',
+    descriptionKey: 'settings.groups.payout.description',
     icon: <Banknote className="w-4 h-4" />,
     iconBg: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400',
   },
   pricing: {
-    title: 'Prices',
-    description: 'Cooldown period between Talent price updates within allowed package ranges.',
+    titleKey: 'settings.groups.pricing.title',
+    descriptionKey: 'settings.groups.pricing.description',
     icon: <Tag className="w-4 h-4" />,
     iconBg: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400',
   },
   schedule: {
-    title: 'Schedule',
-    description: 'Buffer margin added to travel time between consecutive Talent jobs.',
+    titleKey: 'settings.groups.schedule.title',
+    descriptionKey: 'settings.groups.schedule.description',
     icon: <CalendarClock className="w-4 h-4" />,
     iconBg: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400',
   },
@@ -175,6 +185,8 @@ function formatGroupTitle(groupKey: string): string {
  * Groups settings dynamically by their `group` field so new backend rule sections appear automatically.
  */
 export const Settings: React.FC = () => {
+  const { lang, setLang } = useLanguageStore();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTab>('rules');
   const [editedValues, setEditedValues] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -191,14 +203,15 @@ export const Settings: React.FC = () => {
     isError: isSettingsError,
     error: settingsError,
     refetch: refetchSettings,
-  } = useAdminSettingsQuery();
+  } = useAdminSettingsQuery(lang);
 
   const updateMutation = useUpdateAdminSettingsMutation();
 
   const historyQuery = useSettingsHistoryQuery(
     historyPage,
     PAGE_SIZE,
-    historyKeyFilter || undefined
+    historyKeyFilter || undefined,
+    lang
   );
 
   const showToast = (type: ToastMessage['type'], text: string) => {
@@ -228,17 +241,27 @@ export const Settings: React.FC = () => {
       if (!orderedKeys.includes(key)) orderedKeys.push(key);
     }
 
-    return orderedKeys.map((key) => ({
-      groupKey: key,
-      meta: GROUP_META_MAP[key] ?? {
-        title: formatGroupTitle(key),
-        description: 'Configurable platform rules for this group.',
-        icon: <Sliders className="w-4 h-4" />,
-        iconBg: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
-      },
-      items: groupsMap.get(key) ?? [],
-    }));
-  }, [settings]);
+    return orderedKeys.map((key) => {
+      const mapped = GROUP_META_MAP[key];
+      return {
+        groupKey: key,
+        meta: mapped
+          ? {
+              title: t(mapped.titleKey),
+              description: t(mapped.descriptionKey),
+              icon: mapped.icon,
+              iconBg: mapped.iconBg,
+            }
+          : {
+              title: formatGroupTitle(key),
+              description: t('settings.groups.other.description'),
+              icon: <Sliders className="w-4 h-4" />,
+              iconBg: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+            },
+        items: groupsMap.get(key) ?? [],
+      };
+    });
+  }, [settings, t]);
 
   const getRawValue = (s: AdminSetting): string =>
     s.key in editedValues ? editedValues[s.key] : String(s.value);
@@ -261,7 +284,7 @@ export const Settings: React.FC = () => {
   const handleValueChange = (setting: AdminSetting, value: string) => {
     setEditedValues((prev) => ({ ...prev, [setting.key]: value }));
     setFormError(null);
-    const err = validateSettingInput(setting, value);
+    const err = validateSettingInput(setting, value, t);
     setFieldErrors((prev) => {
       const next = { ...prev };
       if (err) {
@@ -292,7 +315,7 @@ export const Settings: React.FC = () => {
 
     for (const setting of settings) {
       const raw = getRawValue(setting);
-      const err = validateSettingInput(setting, raw);
+      const err = validateSettingInput(setting, raw, t);
       if (err) {
         nextFieldErrors[setting.key] = err;
       } else {
@@ -302,11 +325,11 @@ export const Settings: React.FC = () => {
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
-      setFormError('Fix the highlighted fields before saving.');
+      setFormError(t('settings.fixHighlightedFields'));
       return;
     }
 
-    const comboErr = getCombinationValidationError(settings, numericMap);
+    const comboErr = getCombinationValidationError(settings, numericMap, t);
     if (comboErr) {
       setFormError(comboErr);
       return;
@@ -318,14 +341,16 @@ export const Settings: React.FC = () => {
     try {
       await updateMutation.mutateAsync({ settings: changedPayload });
       setEditedValues({});
-      showToast('success', 'Settings updated and applied immediately.');
+      showToast('success', t('settings.saveSuccess'));
     } catch (err: unknown) {
       console.error('Failed to update settings:', err);
       const code = getApiErrorCode(err);
 
       if (code === 'invalid_setting_combination') {
         setFormError(
-          'Expert thresholds must exceed Confirmed thresholds (more jobs and rating not lower).'
+          err instanceof ApiError && err.message
+            ? err.message
+            : t('settings.validation.expertJobsHigher')
         );
         return;
       }
@@ -335,32 +360,40 @@ export const Settings: React.FC = () => {
         if (badKey) {
           setFieldErrors((prev) => ({
             ...prev,
-            [badKey]: 'Value is outside the allowed limits or precision.',
+            [badKey]:
+              err instanceof ApiError && err.message ? err.message : t('settings.invalidValueSummary'),
           }));
         }
-        setFormError('One or more setting values are outside the allowed range or decimals.');
+        setFormError(t('settings.invalidValueSummary'));
         return;
       }
 
       if (code === 'unknown_setting') {
-        setFormError('An unknown setting key was sent. Refreshing settings is recommended.');
+        setFormError(t('settings.unknownSetting'));
         return;
       }
 
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setFormError('You do not have permission to update settings.');
+        setFormError(t('settings.permissionDeniedUpdate'));
         return;
       }
 
-      setFormError('Unable to save settings right now. Please try again.');
+      setFormError(t('settings.saveFailed'));
     }
   };
 
   const renderSettingRow = (s: AdminSetting) => {
     const rawVal = getRawValue(s);
     const err = fieldErrors[s.key];
-    const isModified = s.key in editedValues && Number(rawVal.trim()) !== s.value;
-    const isAtDefault = Number(rawVal.trim()) === s.default_value;
+    const parsedNum = Number(rawVal.trim());
+    const isModified = s.key in editedValues && parsedNum !== s.value;
+    const isAtDefault = parsedNum === s.default_value;
+    const isLocked = Boolean(s.is_locked);
+    const showMinPriceTestNotice =
+      s.key === 'pricing.min_package_price' &&
+      rawVal.trim() !== '' &&
+      !Number.isNaN(parsedNum) &&
+      parsedNum < 5000;
     const step = s.decimals === 0 ? 1 : Number((1 / Math.pow(10, s.decimals)).toFixed(s.decimals));
 
     return (
@@ -385,7 +418,13 @@ export const Settings: React.FC = () => {
               </label>
               {isModified && (
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-[#38B449] dark:text-emerald-300">
-                  Modified
+                  {t('settings.badges.modified')}
+                </span>
+              )}
+              {isLocked && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <Lock className="w-3 h-3" />
+                  {t('settings.badges.locked')}
                 </span>
               )}
             </div>
@@ -394,16 +433,22 @@ export const Settings: React.FC = () => {
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-400 dark:text-slate-500">
               <span>
-                Range: {s.min} – {s.max} ({s.decimals === 0 ? 'whole number' : `max ${s.decimals} decimals`})
+                {t('settings.meta.range', { min: s.min, max: s.max })} (
+                {s.decimals === 0
+                  ? t('settings.meta.wholeNumber')
+                  : t('settings.meta.maxDecimals', { decimals: s.decimals })}
+                )
               </span>
               <span>•</span>
-              <span>Default: {s.default_value}</span>
+              <span>{t('settings.meta.defaultVal', { value: s.default_value })}</span>
               {s.updated_at && (
                 <>
                   <span>•</span>
                   <span>
-                    Updated {formatDateTime(s.updated_at)}
-                    {s.updated_by?.full_name ? ` by ${s.updated_by.full_name}` : ''}
+                    {t('settings.meta.updated', { date: formatDateTime(s.updated_at) })}
+                    {s.updated_by?.full_name
+                      ? ` ${t('settings.meta.updatedBy', { name: s.updated_by.full_name })}`
+                      : ''}
                   </span>
                 </>
               )}
@@ -418,10 +463,10 @@ export const Settings: React.FC = () => {
               max={s.max}
               step={step}
               inputMode={s.decimals === 0 ? 'numeric' : 'decimal'}
-              disabled={updateMutation.isPending}
+              disabled={isLocked || updateMutation.isPending}
               value={rawVal}
               onChange={(e) => handleValueChange(s, e.target.value)}
-              className={`w-full md:w-32 px-3 py-2 text-sm font-bold text-right tabular-nums rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 transition-all ${
+              className={`w-full md:w-32 px-3 py-2 text-sm font-bold text-right tabular-nums rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 transition-all disabled:opacity-60 ${
                 err
                   ? 'border-rose-400 dark:border-rose-600 focus:ring-rose-500/20 focus:border-rose-500'
                   : 'border-slate-200 dark:border-slate-700 focus:ring-[#38B449]/25 focus:border-[#38B449]'
@@ -430,15 +475,22 @@ export const Settings: React.FC = () => {
 
             <button
               type="button"
-              disabled={isAtDefault || updateMutation.isPending}
+              disabled={isLocked || isAtDefault || updateMutation.isPending}
               onClick={() => handleResetFieldToDefault(s)}
-              title={`Reset to default (${s.default_value})`}
+              title={t('settings.meta.resetToDefault', { value: s.default_value })}
               className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
-              Default
+              {t('settings.meta.defaultButton')}
             </button>
           </div>
         </div>
+
+        {showMinPriceTestNotice && (
+          <p className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>{t('settings.minPackagePriceTestNotice')}</span>
+          </p>
+        )}
 
         {err && (
           <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mt-2 flex items-center gap-1.5">
@@ -453,13 +505,13 @@ export const Settings: React.FC = () => {
   const historyColumns: ColumnDef<SettingHistoryEntry>[] = [
     {
       key: 'created_at',
-      header: 'Changed At',
+      header: t('settings.history.columns.date'),
       className: 'text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap',
       render: (row) => formatDateTime(row.created_at),
     },
     {
       key: 'label',
-      header: 'Setting',
+      header: t('settings.history.columns.setting'),
       render: (row) => (
         <div className="min-w-0">
           <span className="font-semibold text-slate-900 dark:text-white text-xs block">
@@ -473,7 +525,7 @@ export const Settings: React.FC = () => {
     },
     {
       key: 'change',
-      header: 'Change',
+      header: t('settings.history.columns.change'),
       render: (row) => (
         <div className="inline-flex items-center gap-2 tabular-nums text-xs">
           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -488,11 +540,11 @@ export const Settings: React.FC = () => {
     },
     {
       key: 'admin',
-      header: 'Admin',
+      header: t('settings.history.columns.admin'),
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
           <UserIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>{row.admin?.full_name || 'System'}</span>
+          <span>{row.admin?.full_name || t('common.system')}</span>
         </span>
       ),
     },
@@ -507,58 +559,82 @@ export const Settings: React.FC = () => {
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <Sliders className="w-5 h-5 text-[#38B449] shrink-0" />
-            <span>Platform &amp; Level Rules</span>
+            <span>{t('settings.title')}</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Configure Talent level thresholds, complaint windows, payout limits, price change delays, and travel margins. Changes apply immediately.
+            {t('settings.subtitle')}
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 rounded-xl self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('rules')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-all cursor-pointer ${
-              activeTab === 'rules'
-                ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
-            }`}
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <div
+            role="group"
+            aria-label={t('settings.langAria')}
+            className="inline-flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 rounded-xl"
           >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>Rules</span>
-          </button>
+            {(['fr', 'en'] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                aria-pressed={lang === code}
+                className={`px-2.5 py-1.5 rounded-lg text-xs uppercase transition-all cursor-pointer ${
+                  lang === code
+                    ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 font-bold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('history')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-all cursor-pointer ${
-              activeTab === 'history'
-                ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>History</span>
-          </button>
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActiveTab('rules')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-all cursor-pointer ${
+                activeTab === 'rules'
+                  ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 font-bold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>{t('settings.tabs.rules')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('history')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-all cursor-pointer ${
+                activeTab === 'history'
+                  ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 font-bold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>{t('settings.tabs.history')}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {activeTab === 'rules' ? (
         isSettingsLoading ? (
           <div className="py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-center">
-            <AwoLoader size="sm" message="Loading level rules..." />
+            <AwoLoader size="sm" message={t('settings.loadingRules')} />
           </div>
         ) : isSettingsError ? (
           <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center space-y-3">
             <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Unable to Load Settings
+              {t('settings.unableToLoadTitle')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {settingsError instanceof ApiError &&
               (settingsError.status === 401 || settingsError.status === 403)
-                ? 'You do not have permission to view admin settings.'
-                : 'Could not retrieve settings right now. Please try again.'}
+                ? t('settings.permissionDeniedView')
+                : t('settings.loadFailed')}
             </p>
             <button
               type="button"
@@ -566,7 +642,7 @@ export const Settings: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-gradient text-white text-xs font-bold rounded-xl cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
+              <span>{t('common.retry')}</span>
             </button>
           </div>
         ) : (
@@ -623,8 +699,10 @@ export const Settings: React.FC = () => {
                 }`}
               >
                 {hasUnsavedChanges
-                  ? `${changedPayload.length} unsaved ${changedPayload.length === 1 ? 'change' : 'changes'}`
-                  : 'All settings are up to date'}
+                  ? changedPayload.length === 1
+                    ? t('settings.unsavedSingle', { count: changedPayload.length })
+                    : t('settings.unsavedPlural', { count: changedPayload.length })
+                  : t('settings.allUpToDate')}
               </span>
 
               <div className="flex items-center gap-2.5 ml-auto">
@@ -634,7 +712,7 @@ export const Settings: React.FC = () => {
                   onClick={handleDiscardChanges}
                   className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Discard
+                  {t('common.discard')}
                 </button>
 
                 <button
@@ -647,7 +725,7 @@ export const Settings: React.FC = () => {
                   ) : (
                     <Save className="w-3.5 h-3.5" />
                   )}
-                  <span>Save Changes</span>
+                  <span>{t('common.saveChanges')}</span>
                 </button>
               </div>
             </div>
@@ -662,7 +740,7 @@ export const Settings: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative w-full sm:w-72">
                 <select
-                  aria-label="Filter history by setting"
+                  aria-label={t('settings.history.filterAria')}
                   value={historyKeyFilter}
                   onChange={(e) => {
                     setHistoryKeyFilter(e.target.value);
@@ -670,7 +748,7 @@ export const Settings: React.FC = () => {
                   }}
                   className="w-full appearance-none bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl py-2.5 pl-3.5 pr-8 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449] cursor-pointer"
                 >
-                  <option value="">All Settings</option>
+                  <option value="">{t('settings.history.filterAll')}</option>
                   {settings.map((s) => (
                     <option key={s.key} value={s.key}>
                       {s.label}
@@ -681,29 +759,29 @@ export const Settings: React.FC = () => {
               </div>
 
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Newest changes first
+                {t('settings.history.newestFirst')}
               </span>
             </div>
           }
           isLoading={historyQuery.isLoading}
-          loadingMessage="Loading settings change history..."
+          loadingMessage={t('settings.history.loading')}
           isError={historyQuery.isError}
           errorMessage={
             historyQuery.error instanceof ApiError &&
             (historyQuery.error.status === 401 || historyQuery.error.status === 403)
-              ? 'You do not have permission to view settings history.'
-              : 'Unable to load settings history right now.'
+              ? t('settings.history.permissionDenied')
+              : t('settings.history.loadFailed')
           }
           onRetry={() => void historyQuery.refetch()}
-          emptyTitle="No settings changes recorded yet"
-          emptyMessage="Updates to level thresholds will appear here automatically."
+          emptyTitle={t('settings.history.emptyTitle')}
+          emptyMessage={t('settings.history.emptyMessage')}
           emptyIcon={<History className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
           pagination={{
             currentPage: historyQuery.data?.metadata?.page ?? historyPage,
             pageSize: historyQuery.data?.metadata?.page_size ?? PAGE_SIZE,
             totalItems: historyQuery.data?.metadata?.total ?? 0,
             onPageChange: setHistoryPage,
-            itemName: 'changes',
+            itemName: t('settings.history.itemName'),
           }}
         />
       )}

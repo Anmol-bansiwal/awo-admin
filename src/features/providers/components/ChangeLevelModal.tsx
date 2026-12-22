@@ -23,6 +23,7 @@ import {
 } from '../providers.types';
 import { useChangeProviderLevelMutation } from '../hooks/useProviders';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
+import { useTranslation } from '../../../i18n';
 import { ProviderLevelBadge } from './ProviderStatus';
 
 export interface ChangeLevelModalProps {
@@ -59,6 +60,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
   onSuccess,
   onConcurrentChange,
 }) => {
+  const { t } = useTranslation();
   const currentLevel = getEffectiveProviderLevel(provider);
   const kycApproved = isProviderKycApproved(provider);
 
@@ -110,17 +112,17 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
     if (!selectedLevel || submittingRef.current) return;
 
     if (!kycApproved) {
-      setErrorMessage('KYC must be approved before changing a provider level.');
+      setErrorMessage(t('providers.changeLevel.errors.kycRequired'));
       return;
     }
 
     if (selectedLevel === currentLevel) {
-      setErrorMessage('The provider is already at that level. Choose another level.');
+      setErrorMessage(t('providers.changeLevel.errors.unchanged'));
       return;
     }
 
     if (!isNoteValid) {
-      setErrorMessage('Please enter a note between 3 and 500 characters.');
+      setErrorMessage(t('providers.changeLevel.errors.noteRange'));
       return;
     }
 
@@ -141,7 +143,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
       const code = getApiErrorCode(err);
 
       if (code === 'level_changed_concurrently') {
-        const msg = 'Level was just changed by someone else.';
+        const msg = t('providers.changeLevel.concurrentToast');
         onClose();
         onConcurrentChange?.(msg);
         return;
@@ -149,55 +151,62 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
 
       if (code === 'provider_not_approved') {
         setConfirmDemoteStep(false);
-        setErrorMessage('Cannot change level because this Talent’s KYC is not approved yet.');
+        setErrorMessage(t('providers.changeLevel.errors.providerNotApproved'));
         return;
       }
 
       if (code === 'level_unchanged') {
         setConfirmDemoteStep(false);
-        setErrorMessage('This Talent is already at the selected level. Pick another level.');
+        setErrorMessage(t('providers.changeLevel.errors.unchanged'));
         return;
       }
 
       if (code === 'validation_error') {
         setConfirmDemoteStep(false);
-        setErrorMessage('Please select a valid level and enter a note between 3 and 500 characters.');
+        setErrorMessage(t('providers.changeLevel.errors.validation'));
         return;
       }
 
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         setConfirmDemoteStep(false);
-        setErrorMessage('You do not have permission to change Talent levels.');
+        setErrorMessage(t('providers.changeLevel.errors.permissionDenied'));
         return;
       }
 
       if (err instanceof ApiError && err.status === 404) {
         setConfirmDemoteStep(false);
-        setErrorMessage('This Talent could not be found.');
+        setErrorMessage(t('providers.changeLevel.errors.notFound'));
         return;
       }
 
       setConfirmDemoteStep(false);
-      setErrorMessage('Unable to update Talent level right now. Please try again.');
+      setErrorMessage(t('providers.changeLevel.errors.updateFailed'));
       return;
     } finally {
       submittingRef.current = false;
     }
 
-    const targetLabel =
-      PROVIDER_LEVEL_OPTIONS.find((opt) => opt.value === selectedLevel)?.label || selectedLevel;
-    const actionVerb = demoting ? 'demoted' : 'promoted';
-    const displayName = provider.full_name || provider.phone || 'Provider';
+    const targetLabel = t(`providers.levels.${selectedLevel}`);
+    const displayName =
+      provider.full_name || provider.phone || t('providers.details.providerFallback');
 
     onClose();
-    onSuccess?.(updatedProvider, `${displayName} has been ${actionVerb} to ${targetLabel}.`);
+    onSuccess?.(
+      updatedProvider,
+      t(
+        demoting
+          ? 'providers.changeLevel.demotedToast'
+          : 'providers.changeLevel.promotedToast',
+        { name: displayName, level: targetLabel }
+      )
+    );
   };
 
   const handlePrimaryAction = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) {
       if (!isNoteValid) {
-        setErrorMessage('Note is required (3–500 characters).');
+        setErrorMessage(t('providers.changeLevel.errors.noteRequiredShort'));
       }
       return;
     }
@@ -246,7 +255,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                Change Talent Level
+                {t('providers.changeLevel.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {provider.full_name || provider.phone}
@@ -259,7 +268,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-            aria-label="Close modal"
+            aria-label={t('providers.classification.closeModalAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -270,7 +279,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Current Level
+                {t('providers.changeLevel.currentLevel')}
               </span>
               <div className="mt-1">
                 <ProviderLevelBadge level={currentLevel} size="md" />
@@ -282,7 +291,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                 <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 <div className="text-right">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                    New Level
+                    {t('providers.changeLevel.newLevel')}
                   </span>
                   <div className="mt-1">
                     <ProviderLevelBadge level={selectedLevel} size="md" />
@@ -320,7 +329,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                 {/* Level Picker */}
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Select target level
+                    {t('providers.changeLevel.selectTargetLevel')}
                   </label>
                   <div className="space-y-2">
                     {PROVIDER_LEVEL_OPTIONS.map((option) => {
@@ -365,11 +374,11 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                                {option.label}
+                                {t(`providers.levels.${option.value}`)}
                               </span>
                               {isCurrent ? (
                                 <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                  Current level
+                                  {t('providers.changeLevel.currentLevelBadge')}
                                 </span>
                               ) : isSelected ? (
                                 <span
@@ -382,7 +391,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                               ) : null}
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                              {option.description}
+                              {t(`providers.levelDescriptions.${option.value}`)}
                             </p>
                           </div>
                         </button>
@@ -398,7 +407,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                       htmlFor="change-level-note"
                       className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Admin note <span className="text-rose-500">*</span>
+                      {t('providers.changeLevel.adminNoteLabel')} <span className="text-rose-500">*</span>
                     </label>
                     <span
                       className={`text-[11px] font-medium tabular-nums ${
@@ -422,12 +431,11 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                       setNote(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="e.g. 16 jobs completed, 4.7 rating, proof of experience verified"
+                    placeholder={t('providers.changeLevel.notePlaceholder')}
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38B449]/25 focus:border-[#38B449] transition-all resize-none"
                   />
                   <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    Required (3–500 characters). Recorded permanently in the provider’s level
-                    history.
+                    {t('providers.changeLevel.noteHint')}
                   </p>
                 </div>
               </motion.div>
@@ -446,21 +454,21 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                   </div>
                   <div className="space-y-1">
                     <h4 className="text-sm font-bold text-rose-900 dark:text-rose-200">
-                      Confirm level demotion
+                      {t('providers.changeLevel.confirmDemoteTitle')}
                     </h4>
                     <p className="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
-                      You are about to demote{' '}
-                      <span className="font-semibold">{provider.full_name || provider.phone}</span>{' '}
-                      from <span className="font-semibold capitalize">{currentLevel}</span> to{' '}
-                      <span className="font-semibold capitalize">{selectedLevel}</span>. The Talent
-                      will receive a push notification about this change.
+                      {t('providers.changeLevel.confirmDemoteDesc', {
+                        name: provider.full_name || provider.phone,
+                        from: currentLevel ? t(`providers.levels.${currentLevel}`) : '—',
+                        to: selectedLevel ? t(`providers.levels.${selectedLevel}`) : '—',
+                      })}
                     </p>
                   </div>
                 </div>
 
                 <div className="px-3 py-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-rose-200/70 dark:border-rose-900/40 text-xs text-slate-700 dark:text-slate-300">
                   <span className="font-semibold text-slate-500 dark:text-slate-400">
-                    Recorded note:{' '}
+                    {t('providers.changeLevel.recordedNote')}
                   </span>
                   {trimmedNote}
                 </div>
@@ -478,7 +486,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                   onClick={() => setConfirmDemoteStep(false)}
                   className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Back
+                  {t('common.back')}
                 </button>
                 <button
                   type="submit"
@@ -486,7 +494,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                   className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Confirm Demote</span>
+                  <span>{t('providers.changeLevel.confirmDemoteButton')}</span>
                 </button>
               </>
             ) : (
@@ -497,7 +505,7 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                   onClick={onClose}
                   className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -515,7 +523,11 @@ const ChangeLevelModalContent: React.FC<ChangeLevelModalContentProps> = ({
                   ) : (
                     <TrendingUp className="w-3.5 h-3.5" />
                   )}
-                  <span>{demoting ? 'Demote' : 'Promote'}</span>
+                  <span>
+                    {demoting
+                      ? t('providers.changeLevel.demoteButton')
+                      : t('providers.changeLevel.promoteButton')}
+                  </span>
                 </button>
               </>
             )}

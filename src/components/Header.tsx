@@ -11,166 +11,140 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
 import { AdminProfileDropdown } from './AdminProfileDropdown';
+import { useLanguageStore } from '../store/useLanguageStore';
 import { useLevelProposalsSummaryQuery } from '../features/providers/hooks/useProviders';
 import { formatDateTime } from '../utils/formatters';
+import { useTranslation, type TranslationKey } from '../i18n';
 import type { ProposalDirection } from '../features/providers/providers.types';
 
 interface HeaderProps {
   onToggleMobileSidebar: () => void;
 }
 
-interface PageMeta {
-  title: string;
-  description?: string;
+interface PageMetaKeys {
+  titleKey: TranslationKey;
+  descriptionKey?: TranslationKey;
 }
 
-/** Exact-match route metadata for top header titles and subtitles. */
-const EXACT_PAGE_MAP: Record<string, PageMeta> = {
+/** Exact-match route metadata keys for top header titles and subtitles. */
+const EXACT_PAGE_MAP: Record<string, PageMetaKeys> = {
   '/dashboard': {
-    title: 'Dashboard',
-    description: 'Overview of platform metrics and recent activities.',
+    titleKey: 'header.pages.dashboard.title',
+    descriptionKey: 'header.pages.dashboard.description',
   },
   '/customers': {
-    title: 'Customer Management',
-    description: 'Overview and account status management for registered customer accounts.',
+    titleKey: 'header.pages.customers.title',
+    descriptionKey: 'header.pages.customers.description',
   },
   '/providers': {
-    title: 'Provider Management',
-    description: 'Service provider verification, onboarding, and status oversight.',
+    titleKey: 'header.pages.providers.title',
+    descriptionKey: 'header.pages.providers.description',
   },
   '/providers/level-proposals': {
-    title: 'Talent Levels',
-    description: 'Review pending promotions, demotions, and poor-workmanship alerts.',
+    titleKey: 'header.pages.levelProposals.title',
+    descriptionKey: 'header.pages.levelProposals.description',
   },
   '/catalogue': {
-    title: 'Catalogue',
-    description: 'Configure trade packages, level price ranges, services, options, and edit history.',
+    titleKey: 'header.pages.catalogue.title',
+    descriptionKey: 'header.pages.catalogue.description',
   },
   '/settings': {
-    title: 'Settings',
-    description: 'Configure Talent level rules, complaint windows, payout thresholds, and view the audit log.',
+    titleKey: 'header.pages.settings.title',
+    descriptionKey: 'header.pages.settings.description',
   },
   '/analytics': {
-    title: 'Analytics & Reporting',
-    description: 'Platform growth, booking trends, revenue, and provider performance.',
+    titleKey: 'header.pages.analytics.title',
+    descriptionKey: 'header.pages.analytics.description',
   },
   '/bookings': {
-    title: 'Booking Management',
-    description: 'Monitor and manage platform service appointments and dispatch status.',
+    titleKey: 'header.pages.bookings.title',
+    descriptionKey: 'header.pages.bookings.description',
   },
   '/announcements': {
-    title: 'Notifications & Content',
-    description: 'Publish platform advisories, policy updates, and service announcements.',
+    titleKey: 'header.pages.announcements.title',
+    descriptionKey: 'header.pages.announcements.description',
   },
   '/notification-settings': {
-    title: 'Notifications & Content',
-    description: 'Configure delivery channels (Email, SMS, Push, In-App) across event triggers.',
+    titleKey: 'header.pages.notificationSettings.title',
+    descriptionKey: 'header.pages.notificationSettings.description',
   },
   '/policies-content': {
-    title: 'Notifications & Content',
-    description: 'Manage legal agreements, terms of service, and company informational documentation.',
+    titleKey: 'header.pages.policiesContent.title',
+    descriptionKey: 'header.pages.policiesContent.description',
   },
-  '/transactions': {
-    title: 'Financial management',
-  },
-  '/escrow': {
-    title: 'Financial management',
-  },
-  '/payouts': {
-    title: 'Financial management',
-  },
-  '/refunds': {
-    title: 'Financial management',
-  },
-  '/commission': {
-    title: 'Financial management',
-  },
-  '/revenue-reports': {
-    title: 'Financial management',
-  },
-  '/payout-accounts': {
-    title: 'Financial management',
-  },
-  '/deductions': {
-    title: 'Financial management',
-  },
-  '/job-stops': {
-    title: 'Financial management',
-  },
-  '/receipts': {
-    title: 'Financial management',
-  },
-  '/payment-alerts': {
-    title: 'Financial management',
-  },
+  '/transactions': { titleKey: 'header.pages.transactions.title' },
+  '/escrow': { titleKey: 'header.pages.escrow.title' },
+  '/payouts': { titleKey: 'header.pages.payouts.title' },
+  '/refunds': { titleKey: 'header.pages.refunds.title' },
+  '/commission': { titleKey: 'header.pages.commission.title' },
+  '/revenue-reports': { titleKey: 'header.pages.revenueReports.title' },
+  '/payout-accounts': { titleKey: 'header.pages.payoutAccounts.title' },
+  '/deductions': { titleKey: 'header.pages.deductions.title' },
+  '/job-stops': { titleKey: 'header.pages.jobStops.title' },
+  '/receipts': { titleKey: 'header.pages.receipts.title' },
+  '/payment-alerts': { titleKey: 'header.pages.paymentAlerts.title' },
   '/complaints': {
-    title: 'Customer Complaints',
-    description: 'Review reported job issues, assign responsibility, and trigger automatic poor-workmanship cases.',
+    titleKey: 'header.pages.complaints.title',
+    descriptionKey: 'header.pages.complaints.description',
   },
-  '/disputes': {
-    title: 'Complaint & Disputes',
-  },
-  '/refund-requests': {
-    title: 'Complaint & Disputes',
-  },
-  '/escalations': {
-    title: 'Complaint & Disputes',
-  },
+  '/disputes': { titleKey: 'header.pages.disputes.title' },
+  '/refund-requests': { titleKey: 'header.pages.refundRequests.title' },
+  '/escalations': { titleKey: 'header.pages.escalations.title' },
 };
 
 /** Prefix rules for parameterized detail routes (e.g., `/customers/:id`) and aliases. */
-const PREFIX_PAGE_RULES: { prefix: string; meta: PageMeta }[] = [
+const PREFIX_PAGE_RULES: { prefix: string; meta: PageMetaKeys }[] = [
   {
     prefix: '/customers/',
     meta: {
-      title: 'Customer Profile',
-      description: 'Detailed customer profile and account status management.',
+      titleKey: 'header.pages.customerDetail.title',
+      descriptionKey: 'header.pages.customerDetail.description',
     },
   },
   {
     prefix: '/providers/',
     meta: {
-      title: 'Provider Profile',
-      description: 'Detailed provider profile and verification status oversight.',
+      titleKey: 'header.pages.providerDetail.title',
+      descriptionKey: 'header.pages.providerDetail.description',
     },
   },
   {
     prefix: '/bookings/',
     meta: {
-      title: 'Booking Details',
-      description: 'Detailed booking and dispatch appointment overview.',
+      titleKey: 'header.pages.bookingDetail.title',
+      descriptionKey: 'header.pages.bookingDetail.description',
     },
   },
   {
     prefix: '/service-categories',
     meta: {
-      title: 'Notifications & Content',
-      description: 'Manage the service categories, icons, and status available on the platform.',
+      titleKey: 'header.pages.serviceCategories.title',
+      descriptionKey: 'header.pages.serviceCategories.description',
     },
   },
   {
     prefix: '/categories',
     meta: {
-      title: 'Notifications & Content',
-      description: 'Manage the service categories, icons, and status available on the platform.',
+      titleKey: 'header.pages.serviceCategories.title',
+      descriptionKey: 'header.pages.serviceCategories.description',
     },
   },
   {
     prefix: '/analytics/',
     meta: {
-      title: 'Analytics & Reporting',
-      description: 'Platform growth, booking trends, revenue, and provider performance.',
+      titleKey: 'header.pages.analytics.title',
+      descriptionKey: 'header.pages.analytics.description',
     },
   },
 ];
 
-const DEFAULT_META: PageMeta = {
-  title: 'AWO Admin Panel',
-  description: 'Service management platform overview.',
+const DEFAULT_META: PageMetaKeys = {
+  titleKey: 'header.pages.fallback.title',
+  descriptionKey: 'header.pages.fallback.description',
 };
 
-/** Resolves the header title/subtitle by checking exact paths before prefix rules. */
-const getPageHeaderInfo = (pathname: string): PageMeta => {
+/** Resolves the header title/subtitle keys by checking exact paths before prefix rules. */
+const getPageHeaderKeys = (pathname: string): PageMetaKeys => {
   if (EXACT_PAGE_MAP[pathname]) return EXACT_PAGE_MAP[pathname];
   const matchedRule = PREFIX_PAGE_RULES.find((r) => pathname.startsWith(r.prefix));
   return matchedRule ? matchedRule.meta : DEFAULT_META;
@@ -178,20 +152,20 @@ const getPageHeaderInfo = (pathname: string): PageMeta => {
 
 const DIRECTION_BADGE: Record<
   ProposalDirection,
-  { label: string; bg: string; icon: React.ReactNode }
+  { labelKey: TranslationKey; bg: string; icon: React.ReactNode }
 > = {
   alert: {
-    label: 'Alert',
+    labelKey: 'header.directions.alert',
     bg: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60',
     icon: <AlertTriangle className="w-3 h-3 shrink-0" />,
   },
   demotion: {
-    label: 'Demotion',
+    labelKey: 'header.directions.demotion',
     bg: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60',
     icon: <TrendingDown className="w-3 h-3 shrink-0" />,
   },
   promotion: {
-    label: 'Promotion',
+    labelKey: 'header.directions.promotion',
     bg: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
     icon: <TrendingUp className="w-3 h-3 shrink-0" />,
   },
@@ -201,9 +175,15 @@ const DIRECTION_BADGE: Record<
 export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const headerInfo = getPageHeaderInfo(location.pathname);
+  const { t } = useTranslation();
+  const headerKeys = getPageHeaderKeys(location.pathname);
+  const headerInfo = {
+    title: t(headerKeys.titleKey),
+    description: headerKeys.descriptionKey ? t(headerKeys.descriptionKey) : undefined,
+  };
 
-  const { data: summary } = useLevelProposalsSummaryQuery('en');
+  const { lang, setLang } = useLanguageStore();
+  const { data: summary } = useLevelProposalsSummaryQuery(lang);
   const totalAlerts = summary?.total ?? 0;
   const items = summary?.items ?? [];
 
@@ -241,7 +221,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
         <button
           onClick={onToggleMobileSidebar}
           className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none transition-colors cursor-pointer shrink-0"
-          aria-label="Open navigation menu"
+          aria-label={t('nav.openMenu')}
         >
           <Menu className="w-6 h-6" />
         </button>
@@ -256,14 +236,37 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
         </div>
       </div>
 
-      {/* Right: Talent Level Alerts Dropdown, ThemeToggle & Admin Profile */}
-      <div className="flex items-center space-x-2 sm:space-x-4 shrink-0">
+      {/* Right: Language Switcher, Talent Level Alerts Dropdown, ThemeToggle & Admin Profile */}
+      <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+        <div
+          role="group"
+          aria-label={t('header.languageAria')}
+          className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80"
+        >
+          {(['fr', 'en'] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setLang(code)}
+              aria-pressed={lang === code}
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wide transition-all cursor-pointer ${
+                lang === code
+                  ? 'bg-white dark:bg-slate-900 text-[#38B449] dark:text-emerald-400 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {code}
+            </button>
+          ))}
+        </div>
+
         <div className="relative" ref={alertsRef}>
           <button
             type="button"
             onClick={() => setIsAlertsOpen((prev) => !prev)}
-            aria-label={`Talent level alerts (${totalAlerts} pending)`}
+            aria-label={t('header.alertsButtonAria', { count: totalAlerts })}
             aria-expanded={isAlertsOpen}
+            title={t('header.alertsButtonTitle')}
             className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
           >
             <Bell className="w-[18px] h-[18px]" />
@@ -286,12 +289,16 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
                 <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                      Talent Levels Queue
+                      {t('header.alertsTitle')}
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {totalAlerts > 0
-                        ? `${summary?.alerts ?? 0} alerts · ${summary?.demotions ?? 0} demotions · ${summary?.promotions ?? 0} promotions`
-                        : 'All level decisions are up to date'}
+                        ? t('header.alertsBreakdown', {
+                            alerts: summary?.alerts ?? 0,
+                            demotions: summary?.demotions ?? 0,
+                            promotions: summary?.promotions ?? 0,
+                          })
+                        : t('header.alertsUpToDate')}
                     </p>
                   </div>
                   {totalAlerts > 0 && (
@@ -304,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
                 <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
                   {items.length === 0 ? (
                     <div className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                      No pending Talent level proposals or alerts right now.
+                      {t('header.alertsEmpty')}
                     </div>
                   ) : (
                     items.map((item) => {
@@ -322,7 +329,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badge.bg}`}
                             >
                               {badge.icon}
-                              {badge.label}
+                              {t(badge.labelKey)}
                             </span>
                             <span className="text-[11px] text-slate-400 dark:text-slate-500">
                               {formatDateTime(item.created_at)}
@@ -343,7 +350,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
                     onClick={handleOpenProposals}
                     className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors cursor-pointer"
                   >
-                    <span>Open Talent Levels screen</span>
+                    <span>{t('header.alertsOpenAll')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>

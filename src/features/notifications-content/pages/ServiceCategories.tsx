@@ -22,12 +22,14 @@ import { ConfirmModal } from '../../../components/ConfirmModal';
 import { SearchBar } from '../../../components/SearchBar';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
 import { formatDate } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import { CategoryCreateEditModal } from '../components/CategoryCreateEditModal';
 import { CategoryDetailsDrawer } from '../components/CategoryDetailsDrawer';
 import type { Category } from '../notifications-content.types';
 
 /** Service Categories management page (`/service-categories`) supporting CRUD, icon upload, and activation toggles. */
 export const ServiceCategories: React.FC = () => {
+  const { t } = useTranslation();
   const { data: rawCategories, isLoading, isError, error, refetch } = useCategoriesQuery();
 
   const createMutation = useCreateCategoryMutation();
@@ -106,9 +108,9 @@ export const ServiceCategories: React.FC = () => {
       }
 
       setIsFormModalOpen(false);
-      showToast('success', `Category "${payload.name}" created successfully.`);
+      showToast('success', t('notificationsContent.categories.toasts.created', { name: payload.name }));
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to create category.');
+      showToast('error', err instanceof Error ? err.message : t('notificationsContent.categories.toasts.createFailed'));
     }
   };
 
@@ -131,9 +133,9 @@ export const ServiceCategories: React.FC = () => {
       }
 
       setIsFormModalOpen(false);
-      showToast('success', `Category "${payload.name}" updated successfully.`);
+      showToast('success', t('notificationsContent.categories.toasts.updated', { name: payload.name }));
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to update category.');
+      showToast('error', err instanceof Error ? err.message : t('notificationsContent.categories.toasts.updateFailed'));
     }
   };
 
@@ -142,14 +144,14 @@ export const ServiceCategories: React.FC = () => {
     try {
       if (confirmActionType === 'deactivate') {
         await deactivateMutation.mutateAsync(activeConfirmCategory.id);
-        showToast('success', `Category "${activeConfirmCategory.name}" deactivated.`);
+        showToast('success', t('notificationsContent.categories.toasts.deactivated', { name: activeConfirmCategory.name }));
       } else {
         await activateMutation.mutateAsync(activeConfirmCategory.id);
-        showToast('success', `Category "${activeConfirmCategory.name}" activated.`);
+        showToast('success', t('notificationsContent.categories.toasts.activated', { name: activeConfirmCategory.name }));
       }
       setIsConfirmModalOpen(false);
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to update status.');
+      showToast('error', err instanceof Error ? err.message : t('notificationsContent.categories.toasts.statusUpdateFailed'));
     }
   };
 
@@ -164,7 +166,7 @@ export const ServiceCategories: React.FC = () => {
     () => [
       {
         key: 'name',
-        header: 'Category',
+        header: t('notificationsContent.categories.columns.category'),
         render: (cat) => (
           <button
             type="button"
@@ -198,7 +200,7 @@ export const ServiceCategories: React.FC = () => {
       },
       {
         key: 'sort_order',
-        header: 'Sort Order',
+        header: t('notificationsContent.categories.columns.sortOrder'),
         align: 'center',
         render: (cat) => (
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-mono text-xs">
@@ -208,11 +210,11 @@ export const ServiceCategories: React.FC = () => {
       },
       {
         key: 'status',
-        header: 'Status',
+        header: t('notificationsContent.categories.columns.status'),
         align: 'center',
         render: (cat) => (
           <StatusBadge
-            label={cat.is_active ? 'Active' : 'Inactive'}
+            label={cat.is_active ? t('common.active') : t('common.inactive')}
             variant={cat.is_active ? 'success' : 'neutral'}
             dot
             size="sm"
@@ -221,7 +223,7 @@ export const ServiceCategories: React.FC = () => {
       },
       {
         key: 'created_at',
-        header: 'Created At',
+        header: t('notificationsContent.categories.columns.createdAt'),
         render: (cat) => (
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {formatDate(cat.created_at)}
@@ -238,7 +240,7 @@ export const ServiceCategories: React.FC = () => {
               type="button"
               onClick={() => handleViewDetails(cat)}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="View Details"
+              title={t('notificationsContent.categories.tooltips.viewDetails')}
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -246,7 +248,7 @@ export const ServiceCategories: React.FC = () => {
               type="button"
               onClick={() => handleOpenEdit(cat)}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Edit Category"
+              title={t('notificationsContent.categories.tooltips.editCategory')}
             >
               <Edit2 className="w-3.5 h-3.5" />
             </button>
@@ -258,7 +260,11 @@ export const ServiceCategories: React.FC = () => {
                   ? 'text-amber-500 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40'
                   : 'text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
               }`}
-              title={cat.is_active ? 'Deactivate Category' : 'Activate Category'}
+              title={
+                cat.is_active
+                  ? t('notificationsContent.categories.tooltips.deactivateCategory')
+                  : t('notificationsContent.categories.tooltips.activateCategory')
+              }
             >
               {cat.is_active ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
             </button>
@@ -266,24 +272,12 @@ export const ServiceCategories: React.FC = () => {
         ),
       },
     ],
-    []
+    [t]
   );
 
   return (
     <div className="space-y-6">
       <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
-
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Service Categories
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage service marketplace categories, icons, ordering, and activation status.
-          </p>
-        </div>
-      </div>
 
       {/* Main Categories Data Table */}
       <DataTable<Category>
@@ -291,15 +285,15 @@ export const ServiceCategories: React.FC = () => {
         columns={columns}
         keyExtractor={(cat) => cat.id}
         isLoading={isLoading}
-        loadingMessage="Loading service categories..."
+        loadingMessage={t('notificationsContent.categories.loading')}
         isError={isError}
         errorMessage={error instanceof Error ? error.message : undefined}
         onRetry={refetch}
-        emptyTitle="No categories found"
+        emptyTitle={t('notificationsContent.categories.emptyTitle')}
         emptyMessage={
           searchQuery
-            ? `No service categories matched "${searchQuery}".`
-            : 'Create your first service category to get started.'
+            ? t('notificationsContent.categories.emptySearch', { query: searchQuery })
+            : t('notificationsContent.categories.emptyDefault')
         }
         emptyIcon={<Folder className="w-7 h-7 text-[#38B449] dark:text-emerald-400" />}
         emptyAction={
@@ -310,7 +304,7 @@ export const ServiceCategories: React.FC = () => {
               className="inline-flex items-center space-x-2 px-4 py-2 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Category</span>
+              <span>{t('notificationsContent.categories.addCategory')}</span>
             </button>
           ) : undefined
         }
@@ -320,7 +314,7 @@ export const ServiceCategories: React.FC = () => {
               <SearchBar
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search categories..."
+                placeholder={t('notificationsContent.categories.searchPlaceholder')}
                 size="sm"
               />
             </div>
@@ -331,7 +325,7 @@ export const ServiceCategories: React.FC = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                  title="Reset Search"
+                  title={t('notificationsContent.categories.resetSearch')}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -342,7 +336,7 @@ export const ServiceCategories: React.FC = () => {
                 className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-brand-gradient hover:opacity-95 text-white rounded-xl text-xs font-semibold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Category</span>
+                <span>{t('notificationsContent.categories.addCategory')}</span>
               </button>
             </div>
           </div>
@@ -370,18 +364,28 @@ export const ServiceCategories: React.FC = () => {
       {/* Activate / Deactivate Confirmation Modal */}
       <ConfirmModal
         isOpen={isConfirmModalOpen}
-        title={confirmActionType === 'deactivate' ? 'Deactivate Category?' : 'Activate Category?'}
+        title={
+          confirmActionType === 'deactivate'
+            ? t('notificationsContent.categories.confirm.deactivateTitle')
+            : t('notificationsContent.categories.confirm.activateTitle')
+        }
         description={
           activeConfirmCategory ? (
             <span>
-              Are you sure you want to {confirmActionType}{' '}
+              {confirmActionType === 'deactivate'
+                ? t('notificationsContent.categories.confirm.deactivateDescPrefix')
+                : t('notificationsContent.categories.confirm.activateDescPrefix')}
               <strong className="text-slate-900 dark:text-white">"{activeConfirmCategory.name}"</strong>?
             </span>
           ) : (
             ''
           )
         }
-        confirmText={confirmActionType === 'deactivate' ? 'Deactivate' : 'Activate'}
+        confirmText={
+          confirmActionType === 'deactivate'
+            ? t('notificationsContent.categories.confirm.deactivateConfirm')
+            : t('notificationsContent.categories.confirm.activateConfirm')
+        }
         variant={confirmActionType === 'deactivate' ? 'danger' : 'success'}
         isLoading={isMutationLoading}
         onClose={() => setIsConfirmModalOpen(false)}

@@ -10,6 +10,7 @@ import {
   Legend,
 } from 'recharts';
 import { CheckCircle2 } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 import type { BookingTrendsReport } from '../analytics.types';
 
 interface BookingTrendsChartProps {
@@ -19,6 +20,8 @@ interface BookingTrendsChartProps {
 
 /** Grouped bar chart comparing completed, active, and cancelled bookings over time. */
 export const BookingTrendsChart: React.FC<BookingTrendsChartProps> = ({ report, isLoading }) => {
+  const { t, lang } = useTranslation();
+
   if (isLoading || !report) {
     return (
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-84 flex flex-col justify-between animate-pulse">
@@ -30,7 +33,7 @@ export const BookingTrendsChart: React.FC<BookingTrendsChartProps> = ({ report, 
           <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded-xl" />
         </div>
         <div className="h-52 w-full bg-slate-100/60 dark:bg-slate-800/40 rounded-xl flex items-center justify-center text-xs text-slate-400">
-          Loading booking trends data...
+          {t('analytics.bookingTrends.loading')}
         </div>
       </div>
     );
@@ -41,24 +44,21 @@ export const BookingTrendsChart: React.FC<BookingTrendsChartProps> = ({ report, 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 space-y-5 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Booking Activity & Volume
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Completed, in-progress, and cancelled service mission trends
-          </p>
-        </div>
+        <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+          {t('analytics.bookingTrends.title')}
+        </h3>
 
         <div className="flex items-center gap-4 text-xs font-semibold self-start sm:self-auto">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/40 font-bold">
             <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>{summary.completionRate}% Completion</span>
+            <span>{t('analytics.bookingTrends.completionBadge', { rate: summary.completionRate })}</span>
           </div>
           <div className="text-right">
-            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Volume</span>
+            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+              {t('analytics.bookingTrends.volumeLabel')}
+            </span>
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-              {summary.totalBookings.toLocaleString()}
+              {summary.totalBookings.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
             </span>
           </div>
         </div>
@@ -98,9 +98,9 @@ export const BookingTrendsChart: React.FC<BookingTrendsChartProps> = ({ report, 
               iconType="circle"
               wrapperStyle={{ fontSize: '11px', fontWeight: 600, paddingBottom: '12px' }}
             />
-            <Bar dataKey="completed" name="Completed" fill="#38B449" radius={[5, 5, 0, 0]} />
-            <Bar dataKey="active" name="Active / In Progress" fill="#2563eb" radius={[5, 5, 0, 0]} />
-            <Bar dataKey="cancelled" name="Cancelled" fill="#f43f5e" radius={[5, 5, 0, 0]} />
+            <Bar dataKey="completed" name={t('analytics.bookingTrends.seriesCompleted')} fill="#38B449" radius={[5, 5, 0, 0]} />
+            <Bar dataKey="active" name={t('analytics.bookingTrends.seriesActive')} fill="#2563eb" radius={[5, 5, 0, 0]} />
+            <Bar dataKey="cancelled" name={t('analytics.bookingTrends.seriesCancelled')} fill="#f43f5e" radius={[5, 5, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

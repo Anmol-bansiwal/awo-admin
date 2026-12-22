@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Clock, AlertCircle, RotateCcw, ShieldCheck, MinusCircle } from 'lucide-react';
 import { StatusBadge, type StatusBadgeVariant } from '../../../components/StatusBadge';
+import { useTranslation } from '../../../i18n';
 
 const STYLES: { variant: StatusBadgeVariant; Icon: React.ElementType; statuses: string[] }[] = [
   {
@@ -19,14 +20,25 @@ const STYLES: { variant: StatusBadgeVariant; Icon: React.ElementType; statuses: 
 ];
 const OTHER = { variant: 'neutral' as const, Icon: MinusCircle };
 
+const KNOWN_STATUSES = new Set([
+  'created', 'pending', 'held', 'released', 'refund_pending', 'refunded', 'expired',
+  'cancelled', 'scheduled', 'blocked', 'processing', 'paid', 'failed', 'approved',
+  'rejected', 'replaced', 'open', 'settled', 'waived', 'awaiting_approval', 'completed',
+  'to_decide', 'waiting', 'resolved', 'succeeded', 'unknown',
+]);
+
 export const FinanceStatus: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({
   status,
   size = 'sm',
 }) => {
+  const { t } = useTranslation();
   const { variant, Icon } = STYLES.find((style) => style.statuses.includes(status)) ?? OTHER;
+  const label = KNOWN_STATUSES.has(status)
+    ? t(`finance.statuses.${status as 'created'}`)
+    : status.replace(/_/g, ' ');
   return (
     <StatusBadge
-      label={status.replace(/_/g, ' ')}
+      label={label}
       variant={variant}
       icon={<Icon className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />}
       shape="rounded"

@@ -4,6 +4,7 @@ import { useCategoryDetailsQuery } from '../hooks/useCategories';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { DetailsDrawer } from '../../../components/DetailsDrawer';
 import { formatDate } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 
 interface CategoryDetailsDrawerProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
   categoryId,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const {
     data: category,
     isLoading,
@@ -28,8 +30,8 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
     <DetailsDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Category Details"
-      subtitle="Service catalog category specifications"
+      title={t('notificationsContent.categories.drawer.title')}
+      subtitle={t('notificationsContent.categories.drawer.subtitle')}
       icon={
         <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-800/40 shrink-0">
           <Folder className="w-5 h-5" />
@@ -37,9 +39,9 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
       }
       maxWidthClassName="max-w-md"
       isLoading={isLoading}
-      loadingMessage="Fetching category details..."
+      loadingMessage={t('notificationsContent.categories.drawer.loading')}
       isError={isError}
-      errorMessage={error instanceof Error ? error.message : 'Failed to load category details.'}
+      errorMessage={error instanceof Error ? error.message : t('notificationsContent.categories.drawer.loadError')}
       showDefaultFooter
     >
       {category && (
@@ -63,7 +65,7 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
             subtitle={category.slug}
             badge={
               <StatusBadge
-                label={category.is_active ? 'Active' : 'Inactive'}
+                label={category.is_active ? t('common.active') : t('common.inactive')}
                 variant={category.is_active ? 'success' : 'neutral'}
                 dot
                 size="sm"
@@ -72,32 +74,32 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
           />
 
           {/* Details Breakdown */}
-          <DetailsDrawer.Section title="Category Configuration">
+          <DetailsDrawer.Section title={t('notificationsContent.categories.drawer.sectionTitle')}>
             <DetailsDrawer.Row
               icon={<Tag className="w-4 h-4" />}
-              label="Name"
+              label={t('notificationsContent.categories.drawer.name')}
               value={category.name}
             />
 
             <DetailsDrawer.Row
               icon={<Layers className="w-4 h-4" />}
-              label="Slug"
+              label={t('notificationsContent.categories.drawer.slug')}
               value={category.slug}
               mono
             />
 
             <DetailsDrawer.Row
               icon={<Hash className="w-4 h-4" />}
-              label="Sort Order"
+              label={t('notificationsContent.categories.drawer.sortOrder')}
               value={category.sort_order}
             />
 
             <DetailsDrawer.Row
               icon={<ShieldCheck className="w-4 h-4" />}
-              label="Status"
+              label={t('notificationsContent.categories.drawer.status')}
               value={
                 <StatusBadge
-                  label={category.is_active ? 'Active' : 'Inactive'}
+                  label={category.is_active ? t('common.active') : t('common.inactive')}
                   variant={category.is_active ? 'success' : 'neutral'}
                   dot
                   size="sm"
@@ -107,13 +109,13 @@ export const CategoryDetailsDrawer: React.FC<CategoryDetailsDrawerProps> = ({
 
             <DetailsDrawer.Row
               icon={<Calendar className="w-4 h-4" />}
-              label="Created At"
+              label={t('notificationsContent.categories.drawer.createdAt')}
               value={formatDate(category.created_at)}
             />
 
             <DetailsDrawer.Row
               icon={<Hash className="w-4 h-4" />}
-              label="Category ID"
+              label={t('notificationsContent.categories.drawer.categoryId')}
               value={category.id}
               mono
             />

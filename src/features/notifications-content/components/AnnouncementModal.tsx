@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Send, Megaphone, CheckCircle2, FileText, Users } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 import type {
   Announcement,
   AnnouncementAudience,
@@ -28,6 +29,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [targetAudience, setTargetAudience] = useState<AnnouncementAudience>('ALL');
@@ -67,11 +69,11 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Announcement title is required.');
+      setError(t('notificationsContent.announcements.modal.titleRequired'));
       return;
     }
     if (!message.trim()) {
-      setError('Announcement message content is required.');
+      setError(t('notificationsContent.announcements.modal.messageRequired'));
       return;
     }
 
@@ -84,7 +86,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
         status,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save announcement.');
+      setError(err instanceof Error ? err.message : t('notificationsContent.announcements.toasts.saveFailed'));
     }
   };
 
@@ -106,12 +108,14 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {mode === 'create' ? 'Broadcast New Announcement' : 'Edit Announcement'}
+                  {mode === 'create'
+                    ? t('notificationsContent.announcements.modal.createTitle')
+                    : t('notificationsContent.announcements.modal.editTitle')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {mode === 'create'
-                    ? 'Publish a notification to customers or providers.'
-                    : 'Modify the selected platform announcement.'}
+                    ? t('notificationsContent.announcements.modal.createSubtitle')
+                    : t('notificationsContent.announcements.modal.editSubtitle')}
                 </p>
               </div>
             </div>
@@ -135,13 +139,13 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
             {/* Title Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Announcement Title <span className="text-rose-500">*</span>
+                {t('notificationsContent.announcements.modal.titleLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Scheduled Platform Maintenance Notice"
+                placeholder={t('notificationsContent.announcements.modal.titlePlaceholder')}
                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all"
                 disabled={isLoading}
               />
@@ -152,7 +156,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-slate-400" />
-                  Target Audience
+                  {t('notificationsContent.announcements.modal.audienceLabel')}
                 </label>
                 <select
                   value={targetAudience}
@@ -160,16 +164,16 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all cursor-pointer"
                   disabled={isLoading}
                 >
-                  <option value="ALL">All Users (Public)</option>
-                  <option value="CUSTOMERS">Customers Only</option>
-                  <option value="PROVIDERS">Providers Only</option>
+                  <option value="ALL">{t('notificationsContent.announcements.audienceOptions.ALL')}</option>
+                  <option value="CUSTOMERS">{t('notificationsContent.announcements.audienceOptions.CUSTOMERS')}</option>
+                  <option value="PROVIDERS">{t('notificationsContent.announcements.audienceOptions.PROVIDERS')}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-slate-400" />
-                  Status
+                  {t('notificationsContent.announcements.modal.statusLabel')}
                 </label>
                 <select
                   value={status}
@@ -177,9 +181,9 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all cursor-pointer"
                   disabled={isLoading}
                 >
-                  <option value="PUBLISHED">Published (Live)</option>
-                  <option value="DRAFT">Draft</option>
-                  <option value="ARCHIVED">Archived</option>
+                  <option value="PUBLISHED">{t('notificationsContent.announcements.modal.statusPublishedLive')}</option>
+                  <option value="DRAFT">{t('notificationsContent.announcements.statusBadges.DRAFT')}</option>
+                  <option value="ARCHIVED">{t('notificationsContent.announcements.statusBadges.ARCHIVED')}</option>
                 </select>
               </div>
             </div>
@@ -187,13 +191,13 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
             {/* Message Body */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Message Content <span className="text-rose-500">*</span>
+                {t('notificationsContent.announcements.modal.messageLabel')} <span className="text-rose-500">*</span>
               </label>
               <textarea
                 rows={5}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Write the full announcement message here..."
+                placeholder={t('notificationsContent.announcements.modal.messagePlaceholder')}
                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#38B449]/20 focus:border-[#38B449] transition-all resize-y"
                 disabled={isLoading}
               />
@@ -207,7 +211,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
                 disabled={isLoading}
                 className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
@@ -215,11 +219,15 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
                 className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-gradient hover:opacity-95 shadow-sm shadow-emerald-600/20 transition-all cursor-pointer flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
-                  <span>Saving...</span>
+                  <span>{t('common.saving')}</span>
                 ) : (
                   <>
                     {mode === 'create' ? <Send className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                    <span>{mode === 'create' ? 'Publish Announcement' : 'Save Changes'}</span>
+                    <span>
+                      {mode === 'create'
+                        ? t('notificationsContent.announcements.modal.publishButton')
+                        : t('common.saveChanges')}
+                    </span>
                   </>
                 )}
               </button>

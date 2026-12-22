@@ -1,6 +1,7 @@
 import React from 'react';
 import { DetailsDrawer } from '../../../components/DetailsDrawer';
 import { formatCurrency, formatDateTime } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import type { FinanceAction } from '../components/FinanceActionModal';
 import { BookingLink, DetailNote, DetailRows } from '../components/FinanceDetails';
 import { FinanceListPage } from '../components/FinanceListPage';
@@ -20,116 +21,135 @@ import {
 const OPERATORS = ['wave', 'orange', 'mtn', 'moov', 'djamo'];
 const IVORIAN_PHONE = /^\+225\d{10}$/;
 
-function refundActions(refund: Refund): FinanceAction[] {
-  const amount = formatCurrency(refund.amount);
-  if (refund.status === 'awaiting_approval') {
-    return [
-      {
-        label: 'Approve refund',
-        variant: 'success',
-        description: `${amount} will be sent to ${refund.customer.full_name}. This cannot be undone.`,
-        run: () => financeApi.approveRefund(refund.id),
-        success: 'Refund approved.',
-      },
-    ];
-  }
-  if (refund.status !== 'failed') return [];
-  if (refund.method === 'jeko') {
-    return [
-      {
-        label: 'Check again',
-        variant: 'success',
-        description: 'Jèko returns this money itself. This asks Jèko for the result again.',
-        run: () => financeApi.retryRefund(refund.id),
-        success: 'Jèko will be asked again.',
-      },
-    ];
-  }
-  return [
-    {
-      label: 'Send again',
-      variant: 'success',
-      description: `${amount} will be sent to ${refund.customer.full_name}. Leave both fields empty to use the number they paid with. Check any other number with the customer first.`,
-      fields: [
-        { name: 'operator', label: 'Other operator', type: 'select', options: OPERATORS },
-        { name: 'phone', label: 'Other number', type: 'text', placeholder: '+2250700000000' },
-      ],
-      validate: ({ operator = '', phone = '' }) => {
-        if (!operator && !phone.trim()) return null;
-        if (!operator) return 'Choose the operator of this number.';
-        return IVORIAN_PHONE.test(phone.trim())
-          ? null
-          : 'Enter an Ivorian number: +225 and 10 digits.';
-      },
-      run: ({ operator, phone }) =>
-        financeApi.retryRefund(refund.id, operator ? { operator, phone: phone.trim() } : undefined),
-      success: 'The refund will be sent again.',
-    },
-  ];
-}
+export const Refunds: React.FC = () => {
+  const { t } = useTranslation();
 
-export const Refunds: React.FC = () => (
-  <FinanceListPage<Refund>
-    title="Refunds"
-    description="Full refunds are sent automatically. Partial refunds may wait for an approval."
-    resource="refunds"
-    itemName="refunds"
-    rowKey={(r) => r.id}
-    statuses={['awaiting_approval', 'scheduled', 'processing', 'completed', 'failed', 'rejected']}
-    columns={[
-      bookingColumn<Refund>(),
-      personColumn<Refund>('Customer', (r) => r.customer),
-      amountColumn<Refund>('Amount', (r) => r.amount),
-      textColumn<Refund>('Reason', (r) => humanize(r.reason)),
-      statusColumn<Refund>(),
-      dateColumn<Refund>('Created', (r) => r.created_at),
-    ]}
-    drawerTitle="Refund details"
-    renderDetails={(r) => (
-      <>
-        <DetailsDrawer.Hero
-          label="To the customer"
-          value={formatCurrency(r.amount)}
-          badge={<FinanceStatus status={r.status} size="md" />}
-        />
-        <DetailNote title="Problem" text={r.problem && humanize(r.problem)} variant="danger" />
-        {r.missing_amount > 0 && (
-          <DetailNote
-            title="Amount missing"
-            text={`Jèko returned ${formatCurrency(r.missing_amount)} less than the customer is owed. Nothing more is sent automatically.`}
-            variant="warning"
+  const refundActions = (refund: Refund): FinanceAction[] => {
+    const amount = formatCurrency(refund.amount);
+    if (refund.status === 'awaiting_approval') {
+      return [
+        {
+          label: t('finance.refunds.approveRefund'),
+          variant: 'success',
+          description: t('finance.refunds.approveDesc', {
+            amount,
+            name: refund.customer.full_name,
+          }),
+          run: () => financeApi.approveRefund(refund.id),
+          success: t('finance.refunds.approveSuccess'),
+        },
+      ];
+    }
+    if (refund.status !== 'failed') return [];
+    if (refund.method === 'jeko') {
+      return [
+        {
+          label: t('finance.refunds.checkAgain'),
+          variant: 'success',
+          description: t('finance.refunds.checkAgainDesc'),
+          run: () => financeApi.retryRefund(refund.id),
+          success: t('finance.refunds.checkAgainSuccess'),
+        },
+      ];
+    }
+    return [
+      {
+        label: t('finance.refunds.sendAgain'),
+        variant: 'success',
+        description: t('finance.refunds.sendAgainDesc', {
+          amount,
+          name: refund.customer.full_name,
+        }),
+        fields: [
+          { name: 'operator', label: t('finance.refunds.otherOperator'), type: 'select', options: OPERATORS },
+          { name: 'phone', label: t('finance.refunds.otherNumber'), type: 'text', placeholder: '+2250700000000' },
+        ],
+        validate: ({ operator = '', phone = '' }) => {
+          if (!operator && !phone.trim()) return null;
+          if (!operator) return t('finance.refunds.chooseOperatorError');
+          return IVORIAN_PHONE.test(phone.trim())
+            ? null
+            : t('finance.refunds.phoneFormatError');
+        },
+        run: ({ operator, phone }) =>
+          financeApi.retryRefund(refund.id, operator ? { operator, phone: phone.trim() } : undefined),
+        success: t('finance.refunds.sendAgainSuccess'),
+      },
+    ];
+  };
+
+  return (
+    <FinanceListPage<Refund>
+      title={t('finance.refunds.title')}
+      description={t('finance.refunds.description')}
+      resource="refunds"
+      itemName={t('finance.refunds.itemName')}
+      rowKey={(r) => r.id}
+      statuses={['awaiting_approval', 'scheduled', 'processing', 'completed', 'failed', 'rejected']}
+      columns={[
+        bookingColumn<Refund>(t('finance.columns.booking')),
+        personColumn<Refund>(t('finance.columns.customer'), (r) => r.customer),
+        amountColumn<Refund>(t('finance.columns.amount'), (r) => r.amount),
+        textColumn<Refund>(t('finance.columns.reason'), (r) => humanize(r.reason)),
+        statusColumn<Refund>(t('finance.columns.status')),
+        dateColumn<Refund>(t('finance.columns.created'), (r) => r.created_at),
+      ]}
+      drawerTitle={t('finance.refunds.drawerTitle')}
+      renderDetails={(r) => (
+        <>
+          <DetailsDrawer.Hero
+            label={t('finance.refunds.toCustomer')}
+            value={formatCurrency(r.amount)}
+            badge={<FinanceStatus status={r.status} size="md" />}
           />
-        )}
-        <DetailRows
-          title="Amount"
-          rows={[
-            ['Paid by the customer', formatCurrency(r.paid_amount)],
-            ['Penalty', r.penalty_amount ? formatCurrency(r.penalty_amount) : null],
-            [
-              `Fees, paid by ${r.fee_paid_by === 'awo' ? 'AWO' : `the ${r.fee_paid_by}`}`,
-              formatCurrency(r.fee_amount),
-            ],
-            [
-              'Really returned',
-              r.returned_amount === null ? null : formatCurrency(r.returned_amount),
-            ],
-          ]}
-        />
-        <DetailRows
-          title="Refund"
-          rows={[
-            ['Booking', <BookingLink id={r.booking_id} />],
-            ['Customer', `${r.customer.full_name} · ${r.customer.phone}`],
-            ['Reason', humanize(r.reason)],
-            ['Sent by', r.method === 'jeko' ? 'Jèko refund' : 'Mobile Money transfer'],
-            ['Account', r.account && `${humanize(r.account.operator)} · ${r.account.phone}`],
-            ['Created', formatDateTime(r.created_at)],
-            ['Completed', r.completed_at && formatDateTime(r.completed_at)],
-            ['Decided by', r.decided_by && r.decided_by.full_name],
-          ]}
-        />
-      </>
-    )}
-    actions={refundActions}
-  />
-);
+          <DetailNote title={t('finance.refunds.problemTitle')} text={r.problem && humanize(r.problem)} variant="danger" />
+          {r.missing_amount > 0 && (
+            <DetailNote
+              title={t('finance.refunds.amountMissingTitle')}
+              text={t('finance.refunds.amountMissingText', {
+                amount: formatCurrency(r.missing_amount),
+              })}
+              variant="warning"
+            />
+          )}
+          <DetailRows
+            title={t('finance.refunds.amountTitle')}
+            rows={[
+              [t('finance.refunds.paidByCustomer'), formatCurrency(r.paid_amount)],
+              [t('finance.refunds.penalty'), r.penalty_amount ? formatCurrency(r.penalty_amount) : null],
+              [
+                r.fee_paid_by === 'awo'
+                  ? t('finance.refunds.feesPaidByAwo')
+                  : t('finance.refunds.feesPaidBy', { party: r.fee_paid_by }),
+                formatCurrency(r.fee_amount),
+              ],
+              [
+                t('finance.refunds.reallyReturned'),
+                r.returned_amount === null ? null : formatCurrency(r.returned_amount),
+              ],
+            ]}
+          />
+          <DetailRows
+            title={t('finance.refunds.refundTitle')}
+            rows={[
+              [t('finance.columns.booking'), <BookingLink id={r.booking_id} />],
+              [t('finance.columns.customer'), `${r.customer.full_name} · ${r.customer.phone}`],
+              [t('finance.columns.reason'), humanize(r.reason)],
+              [
+                t('finance.refunds.sentBy'),
+                r.method === 'jeko'
+                  ? t('finance.refunds.jekoRefund')
+                  : t('finance.refunds.mobileMoneyTransfer'),
+              ],
+              [t('finance.refunds.account'), r.account && `${humanize(r.account.operator)} · ${r.account.phone}`],
+              [t('finance.columns.created'), formatDateTime(r.created_at)],
+              [t('finance.refunds.completed'), r.completed_at && formatDateTime(r.completed_at)],
+              [t('finance.refunds.decidedBy'), r.decided_by && r.decided_by.full_name],
+            ]}
+          />
+        </>
+      )}
+      actions={refundActions}
+    />
+  );
+};

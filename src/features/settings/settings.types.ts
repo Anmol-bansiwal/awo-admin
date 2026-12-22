@@ -15,6 +15,8 @@ export type SettingGroup =
 export interface AdminSetting {
   key: string;
   group: SettingGroup;
+  type?: string;
+  is_locked?: boolean;
   label: string;
   description: string;
   value: number;

@@ -2,6 +2,12 @@
  * Centralized formatting utilities for dates, currency, numbers, and strings.
  */
 
+import { getStoredAdminLanguage } from '../store/useLanguageStore';
+
+function getIntlLocale(): string {
+  return getStoredAdminLanguage() === 'fr' ? 'fr-FR' : 'en-US';
+}
+
 /**
  * Formats an ISO string or Date into standard readable date format (e.g., "Sep 15, 2026").
  */
@@ -14,7 +20,7 @@ export function formatDate(
     const date = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
     if (isNaN(date.getTime())) return '—';
     return date.toLocaleDateString(
-      'en-US',
+      getIntlLocale(),
       options || {
         year: 'numeric',
         month: 'short',
@@ -36,7 +42,7 @@ export function formatDateTime(
   try {
     const date = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
     if (isNaN(date.getTime())) return '—';
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(getIntlLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

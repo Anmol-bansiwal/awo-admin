@@ -4,6 +4,7 @@ import { ApiError } from '../../../api/apiUtils';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { DetailsDrawer } from '../../../components/DetailsDrawer';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 import { formatDateTime } from '../../../utils/formatters';
 import type { CatalogChangeEntity, CatalogChangeEntry } from '../catalogue.types';
 import { useCatalogChangesQuery } from '../hooks/useCatalogue';
@@ -19,11 +20,11 @@ const PAGE_SIZE = 20;
 
 const ENTITY_META: Record<
   CatalogChangeEntity,
-  { label: string; variant: 'info' | 'success' | 'warning' }
+  { labelKey: TranslationKey; variant: 'info' | 'success' | 'warning' }
 > = {
-  package: { label: 'Package', variant: 'info' },
-  service: { label: 'Service', variant: 'success' },
-  option: { label: 'Option', variant: 'warning' },
+  package: { labelKey: 'catalogue.history.entities.package', variant: 'info' },
+  service: { labelKey: 'catalogue.history.entities.service', variant: 'success' },
+  option: { labelKey: 'catalogue.history.entities.option', variant: 'warning' },
 };
 
 function formatFieldValue(val: unknown): string {
@@ -61,6 +62,7 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
   onChangeEntityFilter,
   onClearEntityIdFilter,
 }) => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<CatalogChangeEntry | null>(null);
 
@@ -76,20 +78,20 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
   const columns: ColumnDef<CatalogChangeEntry>[] = [
     {
       key: 'created_at',
-      header: 'Changed At',
+      header: t('catalogue.history.columns.date'),
       className: 'text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap',
       render: (row) => formatDateTime(row.created_at),
     },
     {
       key: 'entity',
-      header: 'Item',
+      header: t('catalogue.history.columns.entity'),
       render: (row) => {
-        const meta = ENTITY_META[row.entity] ?? { label: row.entity, variant: 'info' as const };
+        const meta = ENTITY_META[row.entity];
         return (
           <div className="space-y-1">
             <StatusBadge
-              label={meta.label}
-              variant={meta.variant}
+              label={meta ? t(meta.labelKey) : row.entity}
+              variant={meta?.variant ?? 'info'}
               shape="pill"
               uppercase={false}
             />
@@ -102,10 +104,10 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
     },
     {
       key: 'action',
-      header: 'Action',
+      header: t('catalogue.history.columns.action'),
       render: (row) => (
         <StatusBadge
-          label={row.action === 'create' ? 'Created' : 'Updated'}
+          label={row.action === 'create' ? t('catalogue.history.created') : t('catalogue.history.updated')}
           variant={row.action === 'create' ? 'success' : 'neutral'}
           shape="rounded"
           uppercase={false}
@@ -114,14 +116,14 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
     },
     {
       key: 'diff',
-      header: 'Before → After',
+      header: t('catalogue.history.columns.details'),
       render: (row) => {
         const changedKeys = getChangedKeys(row.before, row.after).slice(0, 4);
 
         if (changedKeys.length === 0) {
           return (
             <span className="text-xs text-slate-400 dark:text-slate-500 italic">
-              No field diff recorded
+              {t('catalogue.history.noDiff')}
             </span>
           );
         }
@@ -130,7 +132,7 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 min-w-[260px] max-w-xl text-[11px]">
             <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Before
+                {t('catalogue.history.before')}
               </span>
               {row.before ? (
                 changedKeys.map((k) => (
@@ -148,7 +150,7 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
 
             <div className="p-2 rounded-lg bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
-                After
+                {t('catalogue.history.after')}
               </span>
               {row.after ? (
                 changedKeys.map((k) => (
@@ -169,11 +171,11 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
     },
     {
       key: 'admin',
-      header: 'Admin',
+      header: t('catalogue.history.columns.admin'),
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
           <UserIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>{row.admin?.full_name || 'System'}</span>
+          <span>{row.admin?.full_name || t('common.system')}</span>
         </span>
       ),
     },
@@ -188,8 +190,8 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
             e.stopPropagation();
             setSelectedEntry(row);
           }}
-          title="Inspect full before/after diff"
-          aria-label="Inspect full before/after diff"
+          title={t('catalogue.history.inspectDiff')}
+          aria-label={t('catalogue.history.inspectDiff')}
           className="p-1.5 rounded-lg text-slate-400 hover:text-[#38B449] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
         >
           <Eye className="w-4 h-4" />
@@ -215,10 +217,10 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
               <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 rounded-xl">
                 {(
                   [
-                    { key: 'all', label: 'All' },
-                    { key: 'package', label: 'Packages' },
-                    { key: 'service', label: 'Services' },
-                    { key: 'option', label: 'Options' },
+                    { key: 'all', label: t('catalogue.history.filterAll') },
+                    { key: 'package', label: t('catalogue.history.tabCounts.packages') },
+                    { key: 'service', label: t('catalogue.history.tabCounts.services') },
+                    { key: 'option', label: t('catalogue.history.tabCounts.options') },
                   ] as { key: CatalogChangeEntity | 'all'; label: string }[]
                 ).map((item) => (
                   <button
@@ -241,14 +243,14 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
 
               {entityIdFilter && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 text-[11px] font-mono">
-                  <span>ID: {entityIdFilter.slice(0, 12)}…</span>
+                  <span>{t('catalogue.history.idPrefix')}: {entityIdFilter.slice(0, 12)}…</span>
                   <button
                     type="button"
                     onClick={() => {
                       onClearEntityIdFilter();
                       setPage(1);
                     }}
-                    aria-label="Clear entity ID filter"
+                    aria-label={t('catalogue.history.clearIdFilter')}
                     className="hover:text-indigo-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-3 h-3" />
@@ -258,28 +260,28 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
             </div>
 
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Newest changes first
+              {t('settings.history.newestFirst')}
             </span>
           </div>
         }
         isLoading={isLoading}
-        loadingMessage="Loading catalogue change history..."
+        loadingMessage={t('catalogue.history.loading')}
         isError={isError}
         errorMessage={
           error instanceof ApiError && (error.status === 401 || error.status === 403)
-            ? 'You do not have permission to view catalogue history.'
-            : 'Unable to load catalogue history right now.'
+            ? t('catalogue.history.permissionDenied')
+            : t('catalogue.history.loadFailed')
         }
         onRetry={() => void refetch()}
-        emptyTitle="No catalogue changes yet"
-        emptyMessage="Edits to packages, services, or options appear here with before and after values."
+        emptyTitle={t('catalogue.history.emptyTitle')}
+        emptyMessage={t('catalogue.history.emptyMessage')}
         emptyIcon={<History className="w-7 h-7 text-slate-400 dark:text-slate-500" />}
         pagination={{
           currentPage: data?.metadata?.page ?? page,
           pageSize: data?.metadata?.page_size ?? PAGE_SIZE,
           totalItems: data?.metadata?.total ?? 0,
           onPageChange: setPage,
-          itemName: 'changes',
+          itemName: t('catalogue.history.itemName'),
         }}
       />
 
@@ -287,10 +289,10 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
       <DetailsDrawer
         isOpen={Boolean(selectedEntry)}
         onClose={() => setSelectedEntry(null)}
-        title="Catalogue Change Snapshot"
+        title={t('catalogue.history.snapshotTitle')}
         subtitle={
           selectedEntry
-            ? `${ENTITY_META[selectedEntry.entity]?.label ?? selectedEntry.entity} · ${formatDateTime(selectedEntry.created_at)}`
+            ? `${ENTITY_META[selectedEntry.entity] ? t(ENTITY_META[selectedEntry.entity].labelKey) : selectedEntry.entity} · ${formatDateTime(selectedEntry.created_at)}`
             : undefined
         }
         icon={
@@ -305,7 +307,11 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-xs">
               <div className="flex items-center gap-2">
                 <StatusBadge
-                  label={ENTITY_META[selectedEntry.entity]?.label ?? selectedEntry.entity}
+                  label={
+                    ENTITY_META[selectedEntry.entity]
+                      ? t(ENTITY_META[selectedEntry.entity].labelKey)
+                      : selectedEntry.entity
+                  }
                   variant={ENTITY_META[selectedEntry.entity]?.variant ?? 'info'}
                   shape="pill"
                   uppercase={false}
@@ -315,7 +321,9 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
                 </span>
               </div>
               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                By {selectedEntry.admin?.full_name || 'System'}
+                {t('catalogue.history.byAdmin', {
+                  name: selectedEntry.admin?.full_name || t('common.system'),
+                })}
               </span>
             </div>
 
@@ -323,9 +331,9 @@ export const CatalogHistoryTab: React.FC<CatalogHistoryTabProps> = ({
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <tr>
-                    <th className="py-2.5 px-3">Field</th>
-                    <th className="py-2.5 px-3">Before</th>
-                    <th className="py-2.5 px-3">After</th>
+                    <th className="py-2.5 px-3">{t('catalogue.history.columns.field')}</th>
+                    <th className="py-2.5 px-3">{t('catalogue.history.before')}</th>
+                    <th className="py-2.5 px-3">{t('catalogue.history.after')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Customer } from '../customers.types';
 import { ConfirmModal } from '../../../components/ConfirmModal';
+import { useTranslation } from '../../../i18n';
 
 interface CustomerConfirmModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const CustomerConfirmModal: React.FC<CustomerConfirmModalProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   if (!customer) return null;
 
   const isSuspend = actionType === 'suspend';
@@ -27,17 +29,26 @@ export const CustomerConfirmModal: React.FC<CustomerConfirmModalProps> = ({
   return (
     <ConfirmModal
       isOpen={isOpen}
-      title={isSuspend ? 'Suspend Customer Account?' : 'Reactivate Customer Account?'}
+      title={
+        isSuspend
+          ? t('customers.confirm.suspendTitle')
+          : t('customers.confirm.reactivateTitle')
+      }
       variant={isSuspend ? 'danger' : 'success'}
-      confirmText={isSuspend ? 'Confirm Suspension' : 'Confirm Reactivation'}
+      confirmText={
+        isSuspend
+          ? t('customers.confirm.suspendConfirm')
+          : t('customers.confirm.reactivateConfirm')
+      }
       isLoading={isLoading}
       onClose={onClose}
       onConfirm={onConfirm}
-      description={
+      description={t(
         isSuspend
-          ? `Are you sure you want to suspend ${customer.full_name}'s account (${customer.email})? They will be unable to access services until reactivated.`
-          : `Are you sure you want to reactivate ${customer.full_name}'s account (${customer.email})? Their full account access will be restored.`
-      }
+          ? 'customers.confirm.suspendDesc'
+          : 'customers.confirm.reactivateDesc',
+        { name: customer.full_name || '', email: customer.email || '' }
+      )}
     />
   );
 };

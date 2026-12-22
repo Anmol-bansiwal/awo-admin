@@ -9,10 +9,12 @@ import { CaseDetailsDrawer } from '../components/CaseDetailsDrawer';
 import { CasePageHeader, CaseFilterToolbar } from '../components/CaseToolbar';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { formatMoney } from '../utils/complaintsFormatters';
+import { useTranslation } from '../../../i18n';
 import type { RefundRequestCase, ComplaintCase } from '../complaints.types';
 
 /** Complaint refund requests page (`/refund-requests`) supporting claim approval and rejection. */
 export const RefundRequests: React.FC = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,15 +50,17 @@ export const RefundRequests: React.FC = () => {
     if (type === 'approve') {
       await approveMutation.mutateAsync({
         id: caseItem.id,
-        notes: `Refund of ${formatMoney(
-          caseItem.requested_refund_amount ?? caseItem.disputed_amount,
-          caseItem.currency
-        )} approved by administrator.`,
+        notes: t('complaints.refundRequests.approveNote', {
+          amount: formatMoney(
+            caseItem.requested_refund_amount ?? caseItem.disputed_amount,
+            caseItem.currency
+          ),
+        }),
       });
     } else {
       await rejectMutation.mutateAsync({
         id: caseItem.id,
-        reason: 'Refund claim rejected after administrative review.',
+        reason: t('complaints.refundRequests.rejectReason'),
       });
     }
 
@@ -67,8 +71,8 @@ export const RefundRequests: React.FC = () => {
   return (
     <div className="space-y-6">
       <CasePageHeader
-        title="Complaint Refund Requests"
-        subtitle="Review customer reimbursement claims, cancellation disputes, and compensation requests."
+        title={t('complaints.refundRequests.title')}
+        subtitle={t('complaints.refundRequests.subtitle')}
         isFetching={isFetching}
         onRefresh={() => refetch()}
       />
@@ -78,8 +82,8 @@ export const RefundRequests: React.FC = () => {
         onSearchChange={(q) => { setSearchQuery(q); setPage(1); }}
         statusFilter={statusFilter}
         onStatusChange={(s) => { setStatusFilter(s); setPage(1); }}
-        searchPlaceholder="Search by request ID, customer, booking, reason..."
-        statusLabel="All Request Statuses"
+        searchPlaceholder={t('complaints.refundRequests.searchPlaceholder')}
+        statusLabel={t('complaints.refundRequests.statusLabel')}
       />
 
       <RefundRequestTable
@@ -96,8 +100,8 @@ export const RefundRequests: React.FC = () => {
         isOpen={Boolean(selectedRefundRequest)}
         onClose={() => setSelectedRefundRequest(null)}
         caseItem={selectedRefundRequest}
-        title="Refund Request Details"
-        subtitle="Disputed charge & compensation review"
+        title={t('complaints.refundRequests.drawerTitle')}
+        subtitle={t('complaints.refundRequests.drawerSubtitle')}
         onApproveRefund={(item) => setConfirmModal({ isOpen: true, type: 'approve', caseItem: item })}
         onRejectRefund={(item) => setConfirmModal({ isOpen: true, type: 'reject', caseItem: item })}
         isActionLoading={approveMutation.isPending || rejectMutation.isPending}
@@ -108,34 +112,44 @@ export const RefundRequests: React.FC = () => {
         onClose={() => setConfirmModal({ isOpen: false, type: 'approve', caseItem: null })}
         onConfirm={handleConfirmAction}
         isLoading={approveMutation.isPending || rejectMutation.isPending}
-        title={confirmModal.type === 'approve' ? 'Approve Refund Claim?' : 'Reject Refund Claim?'}
+        title={
+          confirmModal.type === 'approve'
+            ? t('complaints.refundRequests.approveTitle')
+            : t('complaints.refundRequests.rejectTitle')
+        }
         description={
           confirmModal.type === 'approve' ? (
             <p>
-              Are you sure you want to approve the refund claim for{' '}
+              {t('complaints.refundRequests.approveDescPrefix')}
               <strong className="text-slate-900 dark:text-white">
-                {confirmModal.caseItem?.customer?.full_name || confirmModal.caseItem?.customer?.name || 'this customer'}
-              </strong>{' '}
-              in the amount of{' '}
+                {confirmModal.caseItem?.customer?.full_name ||
+                  confirmModal.caseItem?.customer?.name ||
+                  t('complaints.refundRequests.thisCustomer')}
+              </strong>
+              {t('complaints.refundRequests.approveDescMiddle')}
               <strong className="text-emerald-600 dark:text-emerald-400">
                 {formatMoney(
                   confirmModal.caseItem?.requested_refund_amount ?? confirmModal.caseItem?.disputed_amount,
                   confirmModal.caseItem?.currency
                 )}
               </strong>
-              ? This will settle the case as resolved.
+              {t('complaints.refundRequests.approveDescSuffix')}
             </p>
           ) : (
             <p>
-              Are you sure you want to reject the refund claim for{' '}
+              {t('complaints.refundRequests.rejectDescPrefix')}
               <strong className="text-slate-900 dark:text-white">
                 {confirmModal.caseItem?.case_number}
               </strong>
-              ? This will mark the claim as rejected.
+              {t('complaints.refundRequests.rejectDescSuffix')}
             </p>
           )
         }
-        confirmText={confirmModal.type === 'approve' ? 'Yes, Approve Refund' : 'Yes, Reject Claim'}
+        confirmText={
+          confirmModal.type === 'approve'
+            ? t('complaints.refundRequests.approveConfirm')
+            : t('complaints.refundRequests.rejectConfirm')
+        }
         variant={confirmModal.type === 'approve' ? 'success' : 'danger'}
       />
     </div>

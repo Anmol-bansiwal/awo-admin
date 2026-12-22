@@ -7,6 +7,7 @@ import {
   useUpdateClassificationMutation,
 } from '../hooks/useProviders';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
+import { useTranslation } from '../../../i18n';
 import { ClassificationFields } from './ClassificationFields';
 
 export interface ClassificationModalProps {
@@ -29,6 +30,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useTranslation();
   const initialCategoryId = provider.classification?.approved_category?.id ?? '';
   const initialYears =
     provider.classification?.years_in_trade !== null &&
@@ -77,17 +79,17 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
     if (submittingRef.current) return;
 
     if (!kycApproved) {
-      setErrorMessage('KYC must be approved before editing trade and years.');
+      setErrorMessage(t('providers.classification.errors.kycRequired'));
       return;
     }
 
     if (!isYearsValid) {
-      setErrorMessage('Years in trade must be a whole number from 0 to 60.');
+      setErrorMessage(t('providers.classification.errors.yearsWholeRange'));
       return;
     }
 
     if (!hasAtLeastOneField) {
-      setErrorMessage('Select an approved trade or enter years in trade.');
+      setErrorMessage(t('providers.classification.errors.atLeastOne'));
       return;
     }
 
@@ -108,39 +110,43 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
       const code = getApiErrorCode(err);
 
       if (code === 'validation_error') {
-        setErrorMessage('Select a valid category or enter a whole number of years between 0 and 60.');
+        setErrorMessage(t('providers.classification.errors.validation'));
         return;
       }
 
       if (code === 'category_not_found') {
-        setErrorMessage('The selected category does not exist or is inactive.');
+        setErrorMessage(t('providers.classification.errors.categoryNotFound'));
         return;
       }
 
       if (code === 'provider_not_approved') {
-        setErrorMessage('KYC is not approved yet. Set trade and years during KYC approval instead.');
+        setErrorMessage(t('providers.classification.errors.providerNotApproved'));
         return;
       }
 
       if (code === 'not_found' || (err instanceof ApiError && err.status === 404)) {
-        setErrorMessage('This Talent could not be found.');
+        setErrorMessage(t('providers.classification.errors.notFound'));
         return;
       }
 
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        setErrorMessage('You do not have permission to update Talent classification.');
+        setErrorMessage(t('providers.classification.errors.permissionDenied'));
         return;
       }
 
-      setErrorMessage('Unable to update trade and years right now. Please try again.');
+      setErrorMessage(t('providers.classification.errors.saveFailed'));
       return;
     } finally {
       submittingRef.current = false;
     }
 
-    const displayName = provider.full_name || provider.phone || 'Provider';
+    const displayName =
+      provider.full_name || provider.phone || t('providers.details.providerFallback');
     onClose();
-    onSuccess?.(updatedProvider, `Updated trade & experience for ${displayName}.`);
+    onSuccess?.(
+      updatedProvider,
+      t('providers.classification.successToast', { name: displayName })
+    );
   };
 
   return (
@@ -169,7 +175,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                Edit trade &amp; years
+                {t('providers.classification.modalTitle')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {provider.full_name || provider.phone}
@@ -182,7 +188,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer disabled:opacity-50"
-            aria-label="Close modal"
+            aria-label={t('providers.classification.closeModalAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -190,8 +196,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Once an approved trade is set, this Talent is matched only for that category. Updating
-            years restarts their automatic annual anniversary count.
+            {t('providers.classification.modalInfo')}
           </div>
 
           <AnimatePresence>
@@ -211,7 +216,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
           {isDetailLoading && !provider.classification ? (
             <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <Loader2 className="w-4 h-4 animate-spin text-[#38B449]" />
-              <span>Loading current classification...</span>
+              <span>{t('providers.classification.loadingCurrent')}</span>
             </div>
           ) : (
             <ClassificationFields
@@ -240,7 +245,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
               onClick={onClose}
               className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -248,7 +253,7 @@ const ClassificationModalContent: React.FC<ClassificationModalContentProps> = ({
               className="px-5 py-2 text-xs font-bold text-white bg-brand-gradient hover:opacity-95 rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Save classification</span>
+              <span>{t('providers.classification.saveButton')}</span>
             </button>
           </div>
         </form>

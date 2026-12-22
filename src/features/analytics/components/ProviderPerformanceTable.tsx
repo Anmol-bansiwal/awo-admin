@@ -3,6 +3,7 @@ import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { SearchBar } from '../../../components/SearchBar';
 import { formatCurrency } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import type { ProviderPerformanceReport, ProviderPerformanceItem } from '../analytics.types';
 
 interface ProviderPerformanceTableProps {
@@ -15,6 +16,7 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
   report,
   isLoading,
 }) => {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
 
   const providers = report?.providers || [];
@@ -30,10 +32,16 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
     );
   }, [providers, search]);
 
+  const statusLabels: Record<ProviderPerformanceItem['status'], string> = {
+    active: t('analytics.providerTable.statuses.active'),
+    suspended: t('analytics.providerTable.statuses.suspended'),
+    pending: t('analytics.providerTable.statuses.pending'),
+  };
+
   const columns: ColumnDef<ProviderPerformanceItem>[] = [
     {
       key: 'name',
-      header: 'Provider',
+      header: t('analytics.providerTable.columns.provider'),
       render: (p) => (
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-[#38B449] dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-100 dark:border-emerald-800/40">
@@ -50,14 +58,14 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
     },
     {
       key: 'category',
-      header: 'Primary Category',
+      header: t('analytics.providerTable.columns.primaryCategory'),
       render: (p) => (
         <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">{p.category}</span>
       ),
     },
     {
       key: 'totalBookings',
-      header: 'Total Missions',
+      header: t('analytics.providerTable.columns.totalMissions'),
       align: 'center',
       render: (p) => (
         <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -67,7 +75,7 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
     },
     {
       key: 'completionRate',
-      header: 'Completion Rate',
+      header: t('analytics.providerTable.columns.completionRate'),
       align: 'center',
       render: (p) => (
         <div className="flex items-center justify-center space-x-2">
@@ -85,7 +93,7 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
     },
     {
       key: 'grossRevenue',
-      header: 'Gross Earnings',
+      header: t('analytics.providerTable.columns.grossEarnings'),
       align: 'right',
       render: (p) => (
         <span className="font-semibold text-slate-900 dark:text-white text-xs font-mono">
@@ -95,11 +103,11 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('analytics.providerTable.columns.status'),
       align: 'right',
       render: (p) => (
         <StatusBadge
-          label={p.status}
+          label={statusLabels[p.status] ?? p.status}
           variant={p.status === 'active' ? 'success' : 'neutral'}
           dot
           size="sm"
@@ -113,10 +121,10 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Provider Performance Breakdown
+            {t('analytics.providerTable.title')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Job completions, fulfillment reliability, and service volume
+            {t('analytics.providerTable.subtitle')}
           </p>
         </div>
 
@@ -124,7 +132,7 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="Search provider or trade..."
+            placeholder={t('analytics.providerTable.searchPlaceholder')}
             size="sm"
           />
         </div>
@@ -135,8 +143,8 @@ export const ProviderPerformanceTable: React.FC<ProviderPerformanceTableProps> =
         columns={columns}
         keyExtractor={(p) => p.id}
         isLoading={isLoading}
-        emptyTitle="No providers found"
-        emptyMessage="Try adjusting your search criteria."
+        emptyTitle={t('analytics.providerTable.emptyTitle')}
+        emptyMessage={t('analytics.providerTable.emptyMessage')}
       />
     </div>
   );

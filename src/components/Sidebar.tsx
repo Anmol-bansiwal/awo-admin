@@ -39,12 +39,14 @@ import {
 } from 'lucide-react';
 import { AwoLogo } from './AwoLoader';
 import { AdminProfileDropdown } from './AdminProfileDropdown';
+import { useLanguageStore } from '../store/useLanguageStore';
 import { useLevelProposalsSummaryQuery } from '../features/providers/hooks/useProviders';
 import { useOpenComplaintsCountQuery } from '../features/complaints/hooks/useComplaints';
+import { useTranslation, type TranslationKey } from '../i18n';
 
 interface NavItemConfig {
   to: string;
-  label: string;
+  labelKey: TranslationKey;
   icon?: React.ComponentType<{ className?: string }>;
   matchPrefixes?: string[];
   end?: boolean;
@@ -53,7 +55,7 @@ interface NavItemConfig {
 
 interface NavGroupConfig {
   id: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: React.ComponentType<{ className?: string }>;
   matchPrefixes: string[];
   items: NavItemConfig[];
@@ -62,15 +64,15 @@ interface NavGroupConfig {
 const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'user_management',
-    label: 'USER MANAGEMENT',
+    labelKey: 'nav.groups.userManagement',
     icon: Users,
     matchPrefixes: ['/customers', '/providers'],
     items: [
-      { to: '/customers', label: 'Customers', icon: Users },
-      { to: '/providers', label: 'Providers', icon: UserCheck, end: true },
+      { to: '/customers', labelKey: 'nav.items.customers', icon: Users },
+      { to: '/providers', labelKey: 'nav.items.providers', icon: UserCheck, end: true },
       {
         to: '/providers/level-proposals',
-        label: 'Talent Levels',
+        labelKey: 'nav.items.levelProposals',
         icon: TrendingUp,
         badgeKey: 'level_proposals',
       },
@@ -78,16 +80,16 @@ const NAV_GROUPS: NavGroupConfig[] = [
   },
   {
     id: 'booking_management',
-    label: 'BOOKING MANAGEMENT',
+    labelKey: 'nav.groups.bookingManagement',
     icon: Calendar,
     matchPrefixes: ['/bookings'],
     items: [
-      { to: '/bookings', label: 'All Bookings', icon: Calendar },
+      { to: '/bookings', labelKey: 'nav.items.bookings', icon: Calendar },
     ],
   },
   {
     id: 'financial_management',
-    label: 'FINANCIAL MANAGEMENT',
+    labelKey: 'nav.groups.financialManagement',
     icon: CreditCard,
     matchPrefixes: [
       '/transactions',
@@ -103,39 +105,39 @@ const NAV_GROUPS: NavGroupConfig[] = [
       '/payment-alerts',
     ],
     items: [
-      { to: '/transactions', label: 'Transactions', icon: Receipt },
-      { to: '/escrow', label: 'Escrow', icon: ShieldCheck },
-      { to: '/payouts', label: 'Pay-outs', icon: ArrowUpRight },
-      { to: '/payout-accounts', label: 'Payout Accounts', icon: Wallet },
-      { to: '/deductions', label: 'Deductions', icon: MinusCircle },
-      { to: '/refunds', label: 'Refunds', icon: RotateCcw },
-      { to: '/job-stops', label: 'Stopped Jobs', icon: CircleStop },
-      { to: '/receipts', label: 'Receipts', icon: FileCheck },
-      { to: '/payment-alerts', label: 'Payment Alerts', icon: BellRing },
-      { to: '/commission', label: 'Commissions', icon: Percent },
-      { to: '/revenue-reports', label: 'Revenue Reports', icon: BarChart3 },
+      { to: '/transactions', labelKey: 'nav.items.transactions', icon: Receipt },
+      { to: '/escrow', labelKey: 'nav.items.escrow', icon: ShieldCheck },
+      { to: '/payouts', labelKey: 'nav.items.payouts', icon: ArrowUpRight },
+      { to: '/payout-accounts', labelKey: 'nav.items.payoutAccounts', icon: Wallet },
+      { to: '/deductions', labelKey: 'nav.items.deductions', icon: MinusCircle },
+      { to: '/refunds', labelKey: 'nav.items.refunds', icon: RotateCcw },
+      { to: '/job-stops', labelKey: 'nav.items.jobStops', icon: CircleStop },
+      { to: '/receipts', labelKey: 'nav.items.receipts', icon: FileCheck },
+      { to: '/payment-alerts', labelKey: 'nav.items.paymentAlerts', icon: BellRing },
+      { to: '/commission', labelKey: 'nav.items.commission', icon: Percent },
+      { to: '/revenue-reports', labelKey: 'nav.items.revenueReports', icon: BarChart3 },
     ],
   },
   {
     id: 'complaints_disputes',
-    label: 'COMPLAINT & DISPUTES',
+    labelKey: 'nav.groups.complaintsDisputes',
     icon: LifeBuoy,
     matchPrefixes: ['/complaints', '/disputes', '/refund-requests', '/escalations'],
     items: [
       {
         to: '/complaints',
-        label: 'Customer Complaints',
+        labelKey: 'nav.items.complaints',
         icon: MessageSquareWarning,
         badgeKey: 'open_complaints',
       },
-      { to: '/disputes', label: 'Provider Disputes', icon: Scale },
-      { to: '/refund-requests', label: 'Refund Requests', icon: RotateCcw },
-      { to: '/escalations', label: 'Escalation Cases', icon: Flame },
+      { to: '/disputes', labelKey: 'nav.items.disputes', icon: Scale },
+      { to: '/refund-requests', labelKey: 'nav.items.refundRequests', icon: RotateCcw },
+      { to: '/escalations', labelKey: 'nav.items.escalations', icon: Flame },
     ],
   },
   {
     id: 'notifications_content',
-    label: 'NOTIFICATION & CONTENT',
+    labelKey: 'nav.groups.notificationsContent',
     icon: Bell,
     matchPrefixes: [
       '/announcements',
@@ -145,30 +147,29 @@ const NAV_GROUPS: NavGroupConfig[] = [
       '/policies-content',
     ],
     items: [
-      { to: '/announcements', label: 'Announcements', icon: Megaphone },
-      { to: '/notification-settings', label: 'Notification Settings', icon: Sliders },
+      { to: '/announcements', labelKey: 'nav.items.announcements', icon: Megaphone },
+      { to: '/notification-settings', labelKey: 'nav.items.notificationSettings', icon: Sliders },
       {
         to: '/service-categories',
-        label: 'Service Categories',
+        labelKey: 'nav.items.serviceCategories',
         icon: FolderTree,
         matchPrefixes: ['/service-categories', '/categories'],
       },
-      { to: '/policies-content', label: 'Policies & Content', icon: FileText },
+      { to: '/policies-content', labelKey: 'nav.items.policiesContent', icon: FileText },
     ],
   },
   {
     id: 'analytics_reporting',
-    label: 'ANALYTICS & REPORTING',
-    
+    labelKey: 'nav.groups.analyticsReporting',
     icon: BarChart3,
     matchPrefixes: ['/analytics'],
     items: [
-      { to: '/analytics', label: 'Overview', icon: BarChart3, end: true },
-      { to: '/analytics/user-growth', label: 'User Growth', icon: Users },
-      { to: '/analytics/booking-trends', label: 'Booking Trends', icon: Calendar },
-      { to: '/analytics/revenue', label: 'Revenue Performance', icon: Banknote },
-      { to: '/analytics/provider-performance', label: 'Provider Performance', icon: UserCheck },
-      { to: '/analytics/engagement', label: 'Platform Engagement', icon: Activity },
+      { to: '/analytics', labelKey: 'nav.items.analytics', icon: BarChart3, end: true },
+      { to: '/analytics/user-growth', labelKey: 'nav.items.analyticsUserGrowth', icon: Users },
+      { to: '/analytics/booking-trends', labelKey: 'nav.items.analyticsBookingTrends', icon: Calendar },
+      { to: '/analytics/revenue', labelKey: 'nav.items.analyticsRevenue', icon: Banknote },
+      { to: '/analytics/provider-performance', labelKey: 'nav.items.analyticsProviderPerformance', icon: UserCheck },
+      { to: '/analytics/engagement', labelKey: 'nav.items.analyticsEngagement', icon: Activity },
     ],
   },
 ];
@@ -191,7 +192,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const location = useLocation();
-  const { data: proposalsSummary } = useLevelProposalsSummaryQuery('en');
+  const { lang } = useLanguageStore();
+  const { t } = useTranslation();
+  const { data: proposalsSummary } = useLevelProposalsSummaryQuery(lang);
   const pendingProposalTotal = proposalsSummary?.total ?? 0;
   const { data: openComplaintsCount = 0 } = useOpenComplaintsCountQuery();
 
@@ -327,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`hidden lg:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300 ease-in-out cursor-pointer ${
                 isCollapsed && !isOpen ? 'lg:absolute lg:left-1/2 lg:-translate-x-1/2' : ''
               }`}
-              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={isCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
             >
               {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
@@ -335,7 +338,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Mobile Close Button */}
             <button
               onClick={onCloseMobile}
-              aria-label="Close navigation menu"
+              aria-label={t('nav.closeMenu')}
               className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -348,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Dashboard Link */}
             <SidebarSingleItem
               to="/dashboard"
-              label="DASHBOARD"
+              label={t('nav.dashboard')}
               icon={LayoutDashboard}
               isCollapsed={isCollapsed}
               isOpen={isOpen}
@@ -361,7 +364,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Independent Service Catalogue */}
             <SidebarSingleItem
               to="/catalogue"
-              label="CATALOGUE"
+              label={t('nav.catalogue')}
               icon={BookOpen}
               isCollapsed={isCollapsed}
               isOpen={isOpen}
@@ -372,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Admin Rules & History Settings */}
             <SidebarSingleItem
               to="/settings"
-              label="SETTINGS"
+              label={t('nav.settings')}
               icon={SettingsIcon}
               isCollapsed={isCollapsed}
               isOpen={isOpen}
@@ -416,8 +419,10 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
   onToggle,
   onCloseMobile,
 }) => {
+  const { t } = useTranslation();
   const isGroupActive = group.matchPrefixes.some((prefix) => currentPath.startsWith(prefix));
   const GroupIcon = group.icon;
+  const groupLabel = t(group.labelKey);
 
   return (
     <div
@@ -439,7 +444,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
             ? 'text-emerald-900 dark:text-emerald-200'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
         }`}
-        title={isCollapsed && !isOpen ? group.label : undefined}
+        title={isCollapsed && !isOpen ? groupLabel : undefined}
       >
         <div className={`flex items-center min-w-0 ${isCollapsed && !isOpen ? 'justify-center relative' : ''}`}>
           <GroupIcon
@@ -451,7 +456,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
           />
           {badgeCount > 0 && isCollapsed && !isOpen && (
             <span
-              aria-label={`${badgeCount} pending talent level items`}
+              aria-label={t('nav.pendingLevelsAria', { count: badgeCount })}
               className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs"
             >
               {badgeCount > 9 ? '9+' : badgeCount}
@@ -464,7 +469,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
                 : 'max-w-[160px] opacity-100 ml-3'
             }`}
           >
-            {group.label}
+            {groupLabel}
           </span>
         </div>
         <div
@@ -520,7 +525,7 @@ const SidebarNavGroup: React.FC<SidebarNavGroupProps> = ({
                   }}
                 >
                   <span className="truncate font-['DM_Sans',sans-serif] font-medium text-[11.2px] leading-[120%] tracking-[0.02em]">
-                    {item.label}
+                    {t(item.labelKey)}
                   </span>
                   {item.badgeKey && badgeCount > 0 && (
                     <span className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs">

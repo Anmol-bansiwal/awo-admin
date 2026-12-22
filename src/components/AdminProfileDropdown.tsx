@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MoreVertical, LogOut, User } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCurrentAdminQuery } from '../hooks/useAuthMutations';
+import { useTranslation } from '../i18n';
 
 interface AdminProfileDropdownProps {
   isCollapsed?: boolean;
@@ -27,6 +28,7 @@ export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
   const { user, logout } = useAuthStore();
   const { data: adminMeData } = useCurrentAdminQuery();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const currentAdmin = adminMeData?.data ?? user;
 
@@ -108,7 +110,7 @@ export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
           className="w-full flex items-center px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4 mr-2.5 text-rose-500 dark:text-rose-400" />
-          <span>Logout</span>
+          <span>{t('nav.logout')}</span>
         </button>
       </div>
     </div>
@@ -129,7 +131,7 @@ export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
             {isStatusActive && (
               <span
                 className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 shadow-2xs"
-                title="Status: Active"
+                title={t('common.statusActive')}
               />
             )}
           </div>
@@ -172,7 +174,7 @@ export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
             {isStatusActive && (
               <span
                 className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 shadow-2xs"
-                title="Status: Active"
+                title={t('common.statusActive')}
               />
             )}
           </div>
@@ -193,8 +195,8 @@ export const AdminProfileDropdown: React.FC<AdminProfileDropdownProps> = ({
               onClick={toggleMenu}
               aria-expanded={isUserMenuOpen}
               aria-haspopup="menu"
-              aria-label="Account actions"
-              title="Account actions"
+              aria-label={t('common.accountActions')}
+              title={t('common.accountActions')}
               className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
             >
               <MoreVertical className="w-4 h-4" />

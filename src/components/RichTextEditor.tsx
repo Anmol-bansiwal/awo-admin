@@ -8,6 +8,7 @@ import {
   Undo2, Redo2, Code, Eye,
   type LucideIcon,
 } from 'lucide-react';
+import { useTranslation, type TranslationKey } from '../i18n';
 
 export interface RichTextEditorProps {
   value: string;
@@ -21,9 +22,9 @@ export interface RichTextEditorProps {
 /* ---------------- toolbar config ---------------- */
 
 interface ToolbarItem {
-  title: string;
+  titleKey: TranslationKey;
   icon?: LucideIcon;
-  label?: string;
+  labelKey?: TranslationKey;
   command?: string;
   arg?: string;
   action?: 'insertLink';
@@ -31,37 +32,37 @@ interface ToolbarItem {
 
 const TOOLBAR_GROUPS: ToolbarItem[][] = [
   [
-    { title: 'Heading 1', command: 'formatBlock', arg: '<h1>', icon: Heading1 },
-    { title: 'Heading 2', command: 'formatBlock', arg: '<h2>', icon: Heading2 },
-    { title: 'Heading 3', command: 'formatBlock', arg: '<h3>', icon: Heading3 },
-    { title: 'Normal Paragraph', command: 'formatBlock', arg: '<p>', label: 'Paragraph' },
+    { titleKey: 'richText.tools.heading1', command: 'formatBlock', arg: '<h1>', icon: Heading1 },
+    { titleKey: 'richText.tools.heading2', command: 'formatBlock', arg: '<h2>', icon: Heading2 },
+    { titleKey: 'richText.tools.heading3', command: 'formatBlock', arg: '<h3>', icon: Heading3 },
+    { titleKey: 'richText.tools.normalParagraph', command: 'formatBlock', arg: '<p>', labelKey: 'richText.paragraphLabel' },
   ],
   [
-    { title: 'Bold (Ctrl+B)', command: 'bold', icon: Bold },
-    { title: 'Italic (Ctrl+I)', command: 'italic', icon: Italic },
-    { title: 'Underline (Ctrl+U)', command: 'underline', icon: Underline },
-    { title: 'Strikethrough', command: 'strikeThrough', icon: Strikethrough },
+    { titleKey: 'richText.tools.bold', command: 'bold', icon: Bold },
+    { titleKey: 'richText.tools.italic', command: 'italic', icon: Italic },
+    { titleKey: 'richText.tools.underline', command: 'underline', icon: Underline },
+    { titleKey: 'richText.tools.strikethrough', command: 'strikeThrough', icon: Strikethrough },
   ],
   [
-    { title: 'Bulleted List', command: 'insertUnorderedList', icon: List },
-    { title: 'Numbered List', command: 'insertOrderedList', icon: ListOrdered },
-    { title: 'Blockquote', command: 'formatBlock', arg: '<blockquote>', icon: Quote },
-    { title: 'Horizontal Divider', command: 'insertHorizontalRule', icon: Minus },
+    { titleKey: 'richText.tools.bulletedList', command: 'insertUnorderedList', icon: List },
+    { titleKey: 'richText.tools.numberedList', command: 'insertOrderedList', icon: ListOrdered },
+    { titleKey: 'richText.tools.blockquote', command: 'formatBlock', arg: '<blockquote>', icon: Quote },
+    { titleKey: 'richText.tools.horizontalDivider', command: 'insertHorizontalRule', icon: Minus },
   ],
   [
-    { title: 'Align Left', command: 'justifyLeft', icon: AlignLeft },
-    { title: 'Align Center', command: 'justifyCenter', icon: AlignCenter },
-    { title: 'Align Right', command: 'justifyRight', icon: AlignRight },
-    { title: 'Justify', command: 'justifyFull', icon: AlignJustify },
+    { titleKey: 'richText.tools.alignLeft', command: 'justifyLeft', icon: AlignLeft },
+    { titleKey: 'richText.tools.alignCenter', command: 'justifyCenter', icon: AlignCenter },
+    { titleKey: 'richText.tools.alignRight', command: 'justifyRight', icon: AlignRight },
+    { titleKey: 'richText.tools.justify', command: 'justifyFull', icon: AlignJustify },
   ],
   [
-    { title: 'Insert Link', action: 'insertLink', icon: LinkIcon },
-    { title: 'Remove Link', command: 'unlink', icon: Unlink },
-    { title: 'Clear Formatting', command: 'removeFormat', icon: RemoveFormatting },
+    { titleKey: 'richText.tools.insertLink', action: 'insertLink', icon: LinkIcon },
+    { titleKey: 'richText.tools.removeLink', command: 'unlink', icon: Unlink },
+    { titleKey: 'richText.tools.clearFormatting', command: 'removeFormat', icon: RemoveFormatting },
   ],
   [
-    { title: 'Undo', command: 'undo', icon: Undo2 },
-    { title: 'Redo', command: 'redo', icon: Redo2 },
+    { titleKey: 'richText.tools.undo', command: 'undo', icon: Undo2 },
+    { titleKey: 'richText.tools.redo', command: 'redo', icon: Redo2 },
   ],
 ];
 
@@ -99,11 +100,13 @@ const EDITOR_PROSE_CLASSES = `
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   value,
   onChange,
-  placeholder = 'Write content here...',
+  placeholder,
   minHeight = '360px',
   disabled = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t('richText.defaultPlaceholder');
   const editorRef = useRef<HTMLDivElement>(null);
   const lastEmittedValue = useRef(value);
 
@@ -182,28 +185,31 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 select-none">
         {TOOLBAR_GROUPS.map((group, i) => (
           <div key={i} className={GROUP_CLASSES}>
-            {group.map((item) => (
-              <button
-                key={item.title}
-                type="button"
-                title={item.title}
-                disabled={toolbarDisabled}
-                onClick={() =>
-                  item.action === 'insertLink'
-                    ? setLinkModalOpen(true)
-                    : executeCommand(item.command!, item.arg)
-                }
-                className={item.label ? BUTTON_LABEL : BUTTON_BASE}
-              >
-                {item.icon ? <item.icon className="w-4 h-4" /> : item.label}
-              </button>
-            ))}
+            {group.map((item) => {
+              const title = t(item.titleKey);
+              return (
+                <button
+                  key={item.titleKey}
+                  type="button"
+                  title={title}
+                  disabled={toolbarDisabled}
+                  onClick={() =>
+                    item.action === 'insertLink'
+                      ? setLinkModalOpen(true)
+                      : executeCommand(item.command!, item.arg)
+                  }
+                  className={item.labelKey ? BUTTON_LABEL : BUTTON_BASE}
+                >
+                  {item.icon ? <item.icon className="w-4 h-4" /> : item.labelKey ? t(item.labelKey) : null}
+                </button>
+              );
+            })}
           </div>
         ))}
 
         <button
           type="button"
-          title={isSourceMode ? 'Switch to Visual Rich Text' : 'View HTML Source Code'}
+          title={isSourceMode ? t('richText.switchToVisual') : t('richText.viewHtmlSource')}
           onClick={handleToggleSourceMode}
           className={`ml-auto flex items-center space-x-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
             isSourceMode
@@ -214,12 +220,12 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           {isSourceMode ? (
             <>
               <Eye className="w-3.5 h-3.5" />
-              <span>Visual Editor</span>
+              <span>{t('richText.visualEditor')}</span>
             </>
           ) : (
             <>
               <Code className="w-3.5 h-3.5" />
-              <span>HTML Source</span>
+              <span>{t('richText.htmlSource')}</span>
             </>
           )}
         </button>
@@ -233,7 +239,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             onKeyDown={handleLinkKeyDown}
-            placeholder="https://example.com/legal"
+            placeholder={t('richText.linkPlaceholder')}
             autoFocus
             className="flex-1 min-w-0 w-full sm:w-auto px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#38B449]"
           />
@@ -242,14 +248,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             onClick={handleInsertLink}
             className="px-3 py-1.5 text-xs font-semibold bg-[#38B449] text-white rounded-lg hover:bg-[#2e963c] transition-colors cursor-pointer"
           >
-            Insert
+            {t('richText.insert')}
           </button>
           <button
             type="button"
             onClick={() => setLinkModalOpen(false)}
             className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
         </div>
       )}
@@ -259,7 +265,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         <textarea
           value={sourceCode}
           onChange={handleSourceChange}
-          placeholder="Enter raw HTML content here..."
+          placeholder={t('richText.rawHtmlPlaceholder')}
           style={{ minHeight }}
           className="w-full p-4 font-mono text-xs leading-relaxed text-slate-100 bg-slate-900 dark:bg-slate-950 focus:outline-none resize-y"
         />
@@ -268,7 +274,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           ref={editorRef}
           contentEditable={!disabled}
           onInput={handleInput}
-          data-placeholder={placeholder}
+          data-placeholder={resolvedPlaceholder}
           style={{ minHeight }}
           className={EDITOR_PROSE_CLASSES}
         />

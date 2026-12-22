@@ -4,9 +4,11 @@ import { ArrowLeft, AlertCircle, RotateCcw } from 'lucide-react';
 import { useBookingDetailsQuery } from '../hooks/useBookings';
 import { BookingDetailsView } from '../components/BookingDetailsView';
 import { AwoLoader } from '../../../components/AwoLoader';
+import { useTranslation } from '../../../i18n';
 
 /** Standalone route page (`/bookings/:id`) displaying full booking progress and details. */
 export const BookingDetails: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -15,7 +17,7 @@ export const BookingDetails: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-20 flex items-center justify-center">
-        <AwoLoader size="sm" message="Loading booking details..." />
+        <AwoLoader size="sm" message={t('bookings.details.loading')} />
       </div>
     );
   }
@@ -26,10 +28,10 @@ export const BookingDetails: React.FC = () => {
         <AlertCircle className="w-10 h-10 text-rose-500" />
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            {isError ? 'Unable to Load Booking' : 'Booking Not Found'}
+            {isError ? t('bookings.details.unableToLoad') : t('bookings.details.notFound')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            The requested booking record could not be retrieved right now.
+            {t('bookings.details.fetchError')}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -40,7 +42,7 @@ export const BookingDetails: React.FC = () => {
               className="inline-flex items-center space-x-2 px-4 py-2 bg-[#38B449] hover:opacity-95 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
+              <span>{t('common.retry')}</span>
             </button>
           )}
           <button
@@ -49,7 +51,7 @@ export const BookingDetails: React.FC = () => {
             className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Bookings List</span>
+            <span>{t('bookings.details.backToList')}</span>
           </button>
         </div>
       </div>
@@ -66,7 +68,7 @@ export const BookingDetails: React.FC = () => {
           className="inline-flex items-center space-x-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs"
         >
           <ArrowLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-          <span>Back to Bookings</span>
+          <span>{t('bookings.details.backToBookings')}</span>
         </button>
       </div>
 

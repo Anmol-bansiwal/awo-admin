@@ -10,6 +10,7 @@ import {
   Legend,
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
 import type { UserGrowthReport } from '../analytics.types';
 
 interface UserGrowthChartProps {
@@ -19,6 +20,8 @@ interface UserGrowthChartProps {
 
 /** Area chart tracking customer and provider registrations across the selected time range. */
 export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoading }) => {
+  const { t, lang } = useTranslation();
+
   if (isLoading || !report) {
     return (
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-84 flex flex-col justify-between animate-pulse">
@@ -30,7 +33,7 @@ export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoad
           <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded-xl" />
         </div>
         <div className="h-52 w-full bg-slate-100/60 dark:bg-slate-800/40 rounded-xl flex items-center justify-center text-xs text-slate-400">
-          Loading user growth data...
+          {t('analytics.userGrowth.loading')}
         </div>
       </div>
     );
@@ -43,22 +46,24 @@ export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoad
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            User Growth & Acquisition
+            {t('analytics.userGrowth.title')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            New customer and verified provider registrations over time
+            {t('analytics.userGrowth.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-semibold self-start sm:self-auto">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[#38B449] dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 font-bold">
             <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>+{summary.growthRate}% Growth</span>
+            <span>{t('analytics.userGrowth.growthBadge', { rate: summary.growthRate })}</span>
           </div>
           <div className="text-right">
-            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total</span>
+            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+              {t('analytics.userGrowth.totalLabel')}
+            </span>
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-              {summary.totalUsers.toLocaleString()}
+              {summary.totalUsers.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
             </span>
           </div>
         </div>
@@ -111,7 +116,7 @@ export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoad
             <Area
               type="monotone"
               dataKey="customers"
-              name="New Customers"
+              name={t('analytics.userGrowth.seriesCustomers')}
               stroke="#38B449"
               strokeWidth={2.5}
               fillOpacity={1}
@@ -120,7 +125,7 @@ export const UserGrowthChart: React.FC<UserGrowthChartProps> = ({ report, isLoad
             <Area
               type="monotone"
               dataKey="providers"
-              name="New Providers"
+              name={t('analytics.userGrowth.seriesProviders')}
               stroke="#6366f1"
               strokeWidth={2.5}
               fillOpacity={1}

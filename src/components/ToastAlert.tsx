@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { useTranslation } from '../i18n';
 
 export interface ToastMessage {
   type: 'success' | 'error' | 'warning' | 'info';
@@ -33,6 +34,7 @@ const TOAST_STYLES = {
 
 /** Inline alert banner for temporary success, error, warning, and info feedback. */
 export const ToastAlert: React.FC<ToastAlertProps> = ({ toast, onClose, className = '' }) => {
+  const { t } = useTranslation();
   if (!toast) return null;
   const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
 
@@ -49,7 +51,7 @@ export const ToastAlert: React.FC<ToastAlertProps> = ({ toast, onClose, classNam
           type="button"
           onClick={onClose}
           className="p-1 hover:opacity-75 transition-opacity cursor-pointer"
-          title="Dismiss notification"
+          title={t('common.dismissNotification')}
         >
           <X className="w-4 h-4" />
         </button>

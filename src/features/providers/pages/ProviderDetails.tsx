@@ -16,9 +16,11 @@ import { ChangeLevelModal } from '../components/ChangeLevelModal';
 import { ClassificationModal } from '../components/ClassificationModal';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import { useTranslation } from '../../../i18n';
 
 /** Route page (`/providers/:id`) displaying a single provider's profile, KYC modal, level modal, and status modal. */
 export const ProviderDetails: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -87,16 +89,26 @@ export const ProviderDetails: React.FC = () => {
     try {
       if (modalAction === 'suspend') {
         await suspendMutation.mutateAsync(selectedProvider.id);
-        showToast('success', `Provider "${selectedProvider.full_name || selectedProvider.phone}" has been suspended.`);
+        showToast(
+          'success',
+          t('providers.list.suspendedToast', {
+            name: selectedProvider.full_name || selectedProvider.phone,
+          })
+        );
       } else {
         await reactivateMutation.mutateAsync(selectedProvider.id);
-        showToast('success', `Provider "${selectedProvider.full_name || selectedProvider.phone}" has been reactivated.`);
+        showToast(
+          'success',
+          t('providers.list.reactivatedToast', {
+            name: selectedProvider.full_name || selectedProvider.phone,
+          })
+        );
       }
       setIsModalOpen(false);
       setSelectedProvider(null);
     } catch (err: unknown) {
       console.error('Failed to update provider status:', err);
-      showToast('error', 'Failed to update provider status. Please try again.');
+      showToast('error', t('providers.list.statusUpdateError'));
     }
   };
 
@@ -105,7 +117,7 @@ export const ProviderDetails: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-20 flex flex-col items-center justify-center">
-        <AwoLoader size="sm" message="Loading provider details..." />
+        <AwoLoader size="sm" message={t('providers.details.loading')} />
       </div>
     );
   }
@@ -116,10 +128,10 @@ export const ProviderDetails: React.FC = () => {
         <AlertCircle className="w-10 h-10 text-rose-500" />
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            {isError ? 'Unable to Load Provider' : 'Provider Not Found'}
+            {isError ? t('providers.details.unableToLoad') : t('providers.details.notFound')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            The requested provider profile could not be retrieved right now.
+            {t('providers.details.fetchError')}
           </p>
         </div>
         <button
@@ -128,7 +140,7 @@ export const ProviderDetails: React.FC = () => {
           className="inline-flex items-center space-x-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Provider List</span>
+          <span>{t('providers.details.backToList')}</span>
         </button>
       </div>
     );

@@ -6,9 +6,9 @@ import { FinanceStatus } from '../components/FinanceStatus';
 import type { Person } from '../finance.types';
 
 /** Columns shared by the finance lists. */
-export const bookingColumn = <T extends { booking_id: string }>(): ColumnDef<T> => ({
+export const bookingColumn = <T extends { booking_id: string }>(header = 'Booking'): ColumnDef<T> => ({
   key: 'booking',
-  header: 'Booking',
+  header,
   render: (item) => <BookingLink id={item.booking_id} />,
 });
 
@@ -52,9 +52,9 @@ export const dateColumn = <T,>(header: string, pick: (item: T) => string | null)
   render: (item) => formatDateTime(pick(item)),
 });
 
-export const statusColumn = <T extends { status: string }>(): ColumnDef<T> => ({
+export const statusColumn = <T extends { status: string }>(header = 'Status'): ColumnDef<T> => ({
   key: 'status',
-  header: 'Status',
+  header,
   className: 'whitespace-nowrap',
   render: (item) => <FinanceStatus status={item.status} />,
 });

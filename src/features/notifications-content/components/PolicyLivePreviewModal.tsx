@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { X, Clock, Edit3, ShieldCheck } from 'lucide-react';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { formatDate } from '../../../utils/formatters';
+import { useTranslation } from '../../../i18n';
 import type { PolicyContent } from '../notifications-content.types';
 
 interface PolicyLivePreviewModalProps {
@@ -35,6 +36,7 @@ export const PolicyLivePreviewModal: React.FC<PolicyLivePreviewModalProps> = ({
   onClose,
   onEdit,
 }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!isOpen) return;
 
@@ -87,7 +89,7 @@ export const PolicyLivePreviewModal: React.FC<PolicyLivePreviewModalProps> = ({
               </div>
               <div className="flex items-center space-x-1 text-[11px] text-slate-400 mt-0.5">
                 <Clock className="w-3.5 h-3.5" />
-                <span>Last updated: {formatDate(policy.updated_at)}</span>
+                <span>{t('notificationsContent.policyPreview.lastUpdated', { date: formatDate(policy.updated_at) })}</span>
               </div>
             </div>
           </div>
@@ -100,7 +102,7 @@ export const PolicyLivePreviewModal: React.FC<PolicyLivePreviewModalProps> = ({
                 className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Document</span>
+                <span>{t('notificationsContent.policyPreview.editDocument')}</span>
               </button>
             )}
             <button

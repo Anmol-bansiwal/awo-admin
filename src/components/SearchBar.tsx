@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
+import { useTranslation } from '../i18n';
 
 export interface SearchBarProps {
   value: string;
@@ -18,7 +19,7 @@ export interface SearchBarProps {
 export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChange,
-  placeholder = 'Search...',
+  placeholder,
   className = '',
   inputClassName = '',
   size = 'md',
@@ -27,6 +28,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   disabled = false,
   autoFocus = false,
 }) => {
+  const { t } = useTranslation();
+  const effectivePlaceholder = placeholder ?? t('common.searchPlaceholder');
   const sizeStyles = {
     sm: 'py-1.5 pl-8 pr-7 text-xs',
     md: 'py-2.5 pl-9 pr-8 text-xs',
@@ -50,7 +53,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={effectivePlaceholder}
         disabled={disabled}
         autoFocus={autoFocus}
         className={`w-full bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:focus:ring-emerald-500/30 focus:border-emerald-500 dark:focus:border-emerald-500 transition-all ${roundedStyle} ${sizeStyles} ${inputClassName}`}
@@ -60,8 +63,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           type="button"
           onClick={() => onChange('')}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          title="Clear search"
-          aria-label="Clear search query"
+          title={t('common.clearSearch')}
+          aria-label={t('common.clearSearch')}
         >
           <X className="w-3.5 h-3.5" />
         </button>

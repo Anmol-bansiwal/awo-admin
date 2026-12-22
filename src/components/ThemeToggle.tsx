@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sun, Moon } from 'lucide-react';
 import { useThemeStore } from '../store/useThemeStore';
+import { useTranslation } from '../i18n';
 
 interface ThemeToggleProps {
   className?: string;
@@ -13,6 +14,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   variant = 'pill',
 }) => {
   const { theme, toggleTheme } = useThemeStore();
+  const { t } = useTranslation();
   const isDark = theme === 'dark';
 
   if (variant === 'icon') {
@@ -25,8 +27,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
             ? 'bg-slate-800 text-amber-300 hover:bg-slate-700/80 hover:text-amber-200 border border-slate-700/60 shadow-xs'
             : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 hover:text-slate-900 border border-slate-200 shadow-xs'
         } ${className}`}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
+        title={isDark ? t('common.switchToLight') : t('common.switchToDark')}
       >
         <div className="relative w-5 h-5 flex items-center justify-center overflow-hidden">
           {/* Sun Icon */}
@@ -62,8 +64,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
           ? 'bg-slate-800 border border-slate-700 shadow-inner'
           : 'bg-slate-200 border border-slate-300/80 shadow-inner'
       } ${className}`}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Switch to light mode (currently Dark)' : 'Switch to dark mode (currently Light)'}
+      aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
+      title={isDark ? t('common.switchToLightTooltip') : t('common.switchToDarkTooltip')}
     >
       {/* Background Icons */}
       <div className="absolute inset-0 flex items-center justify-between px-1.5 pointer-events-none text-slate-400">
