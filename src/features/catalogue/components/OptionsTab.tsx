@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
+import { formatCurrency } from '../../../utils/formatters';
 import { useTranslation } from '../../../i18n';
 import type {
   CatalogChangeEntity,
@@ -67,7 +68,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
   onOpenHistory,
   onToast,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   const { data: options = [], isLoading, isError, error, refetch } = useCatalogOptionsQuery(
     { categoryId, isActive: isActiveFilter },
     Boolean(categoryId)
@@ -325,7 +326,7 @@ export const OptionsTab: React.FC<OptionsTabProps> = ({
       key: 'price',
       header: t('catalogue.options.columns.price'),
       className: 'font-bold text-slate-900 dark:text-white tabular-nums',
-      render: (row) => `+${row.price.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} F`,
+      render: (row) => `+${formatCurrency(row.price)}`,
     },
     {
       key: 'unit',

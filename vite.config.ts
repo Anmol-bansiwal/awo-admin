@@ -30,7 +30,7 @@ export default defineConfig({
     // Production deployments use the matching rewrite rule defined in `vercel.json`.
     proxy: {
       '/api': {
-        target: 'https://disown-antihero-secluded.ngrok-free.dev/',
+        target: 'https://awo-api.mobileappdeveloperindia.com',
         changeOrigin: true,
         secure: false,
         headers: {

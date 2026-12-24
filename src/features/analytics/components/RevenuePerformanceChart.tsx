@@ -24,7 +24,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
   report,
   isLoading,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
 
   if (isLoading || !report) {
     return (
@@ -101,7 +101,7 @@ export const RevenuePerformanceChart: React.FC<RevenuePerformanceChartProps> = (
               tick={{ fontSize: 11, fill: '#94A3B8' }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(v) => Number(v).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
+              tickFormatter={(v) => Math.round(Number(v)).toLocaleString('fr-FR')}
             />
             <Tooltip
               contentStyle={{

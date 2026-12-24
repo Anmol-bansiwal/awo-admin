@@ -55,17 +55,18 @@ export function formatDateTime(
 }
 
 /**
- * Formats a numeric currency value (e.g., F CFA 1,250).
+ * Formats a numeric currency value in F CFA with no decimals (e.g., "9 100 F CFA").
  */
 export function formatCurrency(
   amount?: number | string | null,
-  currency = 'XOF'
+  _currency = 'XOF'
 ): string {
+  void _currency;
   if (amount === undefined || amount === null || amount === '') return '—';
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
   if (isNaN(num)) return '—';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(num);
+  const formatted = new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 0,
+  }).format(Math.round(num));
+  return `${formatted} F CFA`;
 }

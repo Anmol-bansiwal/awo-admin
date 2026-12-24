@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   AlertCircle,
+  Info,
   Save,
   RotateCcw,
   AppWindow,
@@ -9,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
-import { useTranslation } from '../../../i18n';
+import { useTranslation, type TranslationKey } from '../../../i18n';
 import {
   useNotificationSettingsQuery,
   useUpdateNotificationSettingsMutation,
@@ -23,6 +24,52 @@ import type {
 const CHANNELS = [
   { key: 'in_app', labelKey: 'notificationsContent.settings.channels.inApp', icon: AppWindow },
 ] as const;
+
+const GROUP_TRANSLATIONS: Record<string, { category: TranslationKey; description: TranslationKey }> = {
+  booking_alerts: {
+    category: 'notificationsContent.settings.groups.booking_alerts.category',
+    description: 'notificationsContent.settings.groups.booking_alerts.description',
+  },
+  payment_escrow: {
+    category: 'notificationsContent.settings.groups.payment_escrow.category',
+    description: 'notificationsContent.settings.groups.payment_escrow.description',
+  },
+  system_admin: {
+    category: 'notificationsContent.settings.groups.system_admin.category',
+    description: 'notificationsContent.settings.groups.system_admin.description',
+  },
+};
+
+const ITEM_TRANSLATIONS: Record<string, { label: TranslationKey; description: TranslationKey }> = {
+  booking_created: {
+    label: 'notificationsContent.settings.items.booking_created.label',
+    description: 'notificationsContent.settings.items.booking_created.description',
+  },
+  booking_confirmed: {
+    label: 'notificationsContent.settings.items.booking_confirmed.label',
+    description: 'notificationsContent.settings.items.booking_confirmed.description',
+  },
+  booking_completed: {
+    label: 'notificationsContent.settings.items.booking_completed.label',
+    description: 'notificationsContent.settings.items.booking_completed.description',
+  },
+  payment_deposited: {
+    label: 'notificationsContent.settings.items.payment_deposited.label',
+    description: 'notificationsContent.settings.items.payment_deposited.description',
+  },
+  refund_processed: {
+    label: 'notificationsContent.settings.items.refund_processed.label',
+    description: 'notificationsContent.settings.items.refund_processed.description',
+  },
+  dispute_escalated_admin: {
+    label: 'notificationsContent.settings.items.dispute_escalated_admin.label',
+    description: 'notificationsContent.settings.items.dispute_escalated_admin.description',
+  },
+  system_downtime_alert: {
+    label: 'notificationsContent.settings.items.system_downtime_alert.label',
+    description: 'notificationsContent.settings.items.system_downtime_alert.description',
+  },
+};
 
 const AUDIENCE_OPTIONS: { value: NotificationAudience; labelKey: 'notificationsContent.settings.audiences.both' | 'notificationsContent.settings.audiences.customers' | 'notificationsContent.settings.audiences.providers'; activeClasses: string }[] = [
   {
@@ -283,10 +330,14 @@ export const NotificationSettings: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-[#38B449] dark:text-emerald-400" />
-                  {group.category}
+                  {GROUP_TRANSLATIONS[group.id]
+                    ? t(GROUP_TRANSLATIONS[group.id].category)
+                    : group.category}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  {group.description}
+                  {GROUP_TRANSLATIONS[group.id]
+                    ? t(GROUP_TRANSLATIONS[group.id].description)
+                    : group.description}
                 </p>
               </div>
 
@@ -305,6 +356,14 @@ export const NotificationSettings: React.FC = () => {
               </div>
             </div>
 
+            {/* Always-sent notice for booking push notifications */}
+            {group.id === 'booking_alerts' && (
+              <div className="px-6 py-3 bg-blue-50/70 dark:bg-blue-950/25 border-b border-blue-100 dark:border-blue-900/40 flex items-center gap-2 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                <Info className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                <span>{t('notificationsContent.settings.bookingAlwaysSentNote')}</span>
+              </div>
+            )}
+
             {/* Group Items List */}
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {group.items.map((item) => (
@@ -315,10 +374,12 @@ export const NotificationSettings: React.FC = () => {
                   {/* Event Label & Details */}
                   <div className="space-y-1 max-w-xl">
                     <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {item.label}
+                      {ITEM_TRANSLATIONS[item.id] ? t(ITEM_TRANSLATIONS[item.id].label) : item.label}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                      {item.description}
+                      {ITEM_TRANSLATIONS[item.id]
+                        ? t(ITEM_TRANSLATIONS[item.id].description)
+                        : item.description}
                     </p>
                   </div>
 

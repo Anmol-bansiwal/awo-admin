@@ -63,6 +63,15 @@ export const fr: TranslationSchema = {
     currencyFcfa: 'F CFA',
     dismissNotification: 'Fermer la notification',
     verifyingSession: 'Vérification de la session...',
+    documentTitle: 'Portail d’administration AWO',
+    errors: {
+      backendOffline: 'Le serveur backend est actuellement hors ligne. Veuillez le démarrer.',
+      htmlError: 'Le serveur a renvoyé une page d’erreur inattendue au lieu de JSON.',
+      sessionExpired: 'Votre session a expiré. Veuillez vous reconnecter.',
+      authRequired: 'Authentification requise. Veuillez vous reconnecter.',
+      serverError: 'Erreur serveur ({{status}})',
+      networkError: 'Erreur réseau : impossible de joindre le serveur.',
+    },
   },
   nav: {
     dashboard: 'Tableau de bord',
@@ -2008,6 +2017,51 @@ export const fr: TranslationSchema = {
       },
       deliverTooltip: 'Envoyer la notification à : {{label}}',
       toggleTooltip: 'Activer/désactiver les notifications {{label}}',
+      bookingAlwaysSentNote: 'Les notifications push de réservation (nouvelle demande, acceptée, terminée) sont toujours envoyées automatiquement. Les interrupteurs de cet écran ne les désactivent pas.',
+      groups: {
+        booking_alerts: {
+          category: 'Notifications de réservation',
+          description: 'Alertes envoyées lors de la création, confirmation, reprogrammation ou clôture d’une réservation.',
+        },
+        payment_escrow: {
+          category: 'Alertes de paiement & séquestre',
+          description: 'Notifications liées aux dépôts, blocages en séquestre, versements et remboursements.',
+        },
+        system_admin: {
+          category: 'Alertes système & administration',
+          description: 'État de la plateforme, anomalies techniques et escalades administratives urgentes.',
+        },
+      },
+      items: {
+        booking_created: {
+          label: 'Nouvelle réservation créée',
+          description: 'Alerter le client et le prestataire lorsqu’une nouvelle demande est soumise.',
+        },
+        booking_confirmed: {
+          label: 'Réservation confirmée par le prestataire',
+          description: 'Envoyer un avis de confirmation au client dès l’acceptation du prestataire.',
+        },
+        booking_completed: {
+          label: 'Fin de mission & demande d’avis',
+          description: 'Informer le client à la fin de la mission pour confirmer et évaluer le service.',
+        },
+        payment_deposited: {
+          label: 'Autorisation de paiement séquestre',
+          description: 'Alerter le client et l’administrateur lorsque le paiement est sécurisé en séquestre.',
+        },
+        refund_processed: {
+          label: 'Confirmation de remboursement',
+          description: 'Informer le client lorsqu’un remboursement approuvé a été crédité.',
+        },
+        dispute_escalated_admin: {
+          label: 'Escalade urgente de litige',
+          description: 'Envoyer une alerte prioritaire aux administrateurs lorsqu’un dossier est escaladé.',
+        },
+        system_downtime_alert: {
+          label: 'Alertes d’incident système critique',
+          description: 'Diffusion immédiate lorsqu’un contrôle de santé automatique échoue.',
+        },
+      },
       toasts: {
         saved: 'Préférences de notification enregistrées avec succès.',
         saveFailed: 'Impossible d’enregistrer les paramètres de notification.',
@@ -2087,12 +2141,52 @@ export const fr: TranslationSchema = {
         PUBLISHED: 'Publiée',
         ARCHIVED: 'Archivée',
       },
+      entries: {
+        'AUD-012': {
+          documentTitle: 'Conditions générales d’utilisation',
+          author: 'Admin AWO',
+          summary: 'Mise à jour des accords clients, des procédures de résolution de litiges et des limites de responsabilité.',
+        },
+        'AUD-011': {
+          documentTitle: 'Politique de séquestre & d’annulation prestataire',
+          author: 'Admin AWO',
+          summary: 'Précision des délais de rétention du séquestre, garanties de versement sous 48 h et retenues sur remboursement.',
+        },
+        'AUD-010': {
+          documentTitle: 'Politique de confidentialité',
+          author: 'Admin AWO',
+          summary: 'Ajout des clauses de résidence des données, tokenisation KYC et gestion des cookies.',
+        },
+        'AUD-009': {
+          documentTitle: 'Politique de résolution des litiges & remboursement',
+          author: 'Comité litiges',
+          summary: 'Affinement du délai de réclamation de 48 h et des critères de libération automatique du séquestre.',
+        },
+        'AUD-008': {
+          documentTitle: 'Conditions générales d’utilisation',
+          author: 'Équipe juridique',
+          summary: 'Revue annuelle de conformité et clarification des critères de vérification prestataire.',
+        },
+        'AUD-007': {
+          documentTitle: 'Politique de séquestre & d’annulation prestataire',
+          author: 'Responsable finance',
+          summary: 'Mise en place de calendriers de libération du séquestre par jalon.',
+        },
+        'AUD-006': {
+          documentTitle: 'À propos & informations de la plateforme',
+          author: 'Équipe éditoriale',
+          summary: 'Mise à jour de la mission, des piliers de confiance et des coordonnées de l’entreprise.',
+        },
+      },
     },
   },
   analytics: {
     title: 'Analyses & rapports',
     subtitle: 'Indicateurs opérationnels, croissance de la plateforme et performance des prestataires.',
     refreshTooltip: 'Actualiser les données d’analyse',
+    weekLabel: 'Semaine {{num}}',
+    serviceProviderFallback: 'Prestataire',
+    generalServicesFallback: 'Services généraux',
     tabs: {
       overview: 'Vue d’ensemble',
       userGrowth: 'Croissance utilisateurs',

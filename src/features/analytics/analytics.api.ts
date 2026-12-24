@@ -1,4 +1,6 @@
 import { apiFetch } from '../../api/apiUtils';
+import { getStoredAdminLanguage } from '../../store/useLanguageStore';
+import { translate } from '../../i18n';
 import { customerApi } from '../../api/customerApi';
 import { providerApi } from '../../api/providerApi';
 import { bookingApi } from '../../api/bookingApi';
@@ -49,6 +51,8 @@ interface TimeBucket {
 function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
   const now = new Date();
   const buckets: TimeBucket[] = [];
+  const lang = getStoredAdminLanguage();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
 
   if (range === '7d') {
     for (let i = 6; i >= 0; i--) {
@@ -56,7 +60,7 @@ function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
       d.setDate(now.getDate() - i);
       const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
       const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
-      const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+      const label = d.toLocaleDateString(locale, { weekday: 'short' });
       const dateKey = d.toISOString().split('T')[0];
       buckets.push({ label, startDate: start, endDate: end, dateKey });
     }
@@ -66,7 +70,7 @@ function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
       start.setDate(now.getDate() - (i + 1) * 7);
       const end = new Date(now);
       end.setDate(now.getDate() - i * 7);
-      const label = `Week ${4 - i}`;
+      const label = translate(lang, 'analytics.weekLabel', { num: 4 - i });
       const dateKey = start.toISOString().split('T')[0];
       buckets.push({ label, startDate: start, endDate: end, dateKey });
     }
@@ -74,7 +78,7 @@ function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
     for (let i = 2; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
-      const label = start.toLocaleDateString('en-US', { month: 'short' });
+      const label = start.toLocaleDateString(locale, { month: 'short' });
       const dateKey = start.toISOString().split('T')[0];
       buckets.push({ label, startDate: start, endDate: end, dateKey });
     }
@@ -82,7 +86,7 @@ function getTimeBuckets(range: AnalyticsDateRange): TimeBucket[] {
     for (let i = 11; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
-      const label = start.toLocaleDateString('en-US', { month: 'short' });
+      const label = start.toLocaleDateString(locale, { month: 'short' });
       const dateKey = start.toISOString().split('T')[0];
       buckets.push({ label, startDate: start, endDate: end, dateKey });
     }
@@ -481,16 +485,19 @@ async function fetchProviderPerformanceFromApi(): Promise<ProviderPerformanceRep
     const normalizedStatus: 'active' | 'suspended' | 'pending' =
       statusVal === 'suspended' ? 'suspended' : statusVal === 'pending' ? 'pending' : 'active';
 
+    const lang = getStoredAdminLanguage();
+    const generalServicesLabel = translate(lang, 'analytics.generalServicesFallback');
+    const providerFallbackLabel = translate(lang, 'analytics.serviceProviderFallback');
     const category =
       (p as any).category_name ||
       p.provider?.skills?.[0] ||
       pBookings[0]?.category_name ||
       pBookings[0]?.service_name ||
-      'General Services';
+      generalServicesLabel;
 
     return {
       id: p.id,
-      name: p.full_name || 'Service Provider',
+      name: p.full_name || providerFallbackLabel,
       email: p.email || '—',
       category,
       totalBookings: total,
@@ -514,7 +521,9 @@ async function fetchProviderPerformanceFromApi(): Promise<ProviderPerformanceRep
     summary: {
       totalActiveProviders: activeCount || providerList.length,
       averageCompletionRate: avgCompRate,
-      topCategory: mappedProviders[0]?.category || 'General Services',
+      topCategory:
+        mappedProviders[0]?.category ||
+        translate(getStoredAdminLanguage(), 'analytics.generalServicesFallback'),
     },
     providers: mappedProviders,
   };

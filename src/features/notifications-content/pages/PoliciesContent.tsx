@@ -186,7 +186,7 @@ export const PoliciesContent: React.FC = () => {
           const isPublished = policy?.is_active ?? true;
           const updatedDate = policy?.updated_at
             ? formatDate(policy.updated_at)
-            : '14 Oct 2024';
+            : formatDate('2024-10-14');
 
           return (
             <PolicyCard

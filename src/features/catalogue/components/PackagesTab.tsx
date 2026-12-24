@@ -17,6 +17,7 @@ import { ApiError, getApiErrorCode } from '../../../api/apiUtils';
 import { AwoLoader } from '../../../components/AwoLoader';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { formatCurrency } from '../../../utils/formatters';
 import { useTranslation, type TranslationKey } from '../../../i18n';
 import type {
   CatalogChangeEntity,
@@ -75,8 +76,9 @@ const DEFAULT_CREATE_FORM: PackageFormState = {
   is_active: true,
 };
 
-function formatPrice(amount: number, lang: string): string {
-  return `${amount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} F`;
+function formatPrice(amount: number, _lang?: string): string {
+  void _lang;
+  return formatCurrency(amount);
 }
 
 function validateNumericInputs(

@@ -4,7 +4,7 @@ import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import type { Booking } from '../bookings.types';
 import { BookingStatus } from './BookingStatus';
 import { BookingActions } from './BookingActions';
-import { formatDateTime } from '../../../utils/formatters';
+import { formatCurrency, formatDateTime } from '../../../utils/formatters';
 import { useTranslation } from '../../../i18n';
 
 interface BookingTableProps {
@@ -68,10 +68,8 @@ export const BookingTable: React.FC<BookingTableProps> = ({
 
   const getAmountDisplay = (booking: Booking) => {
     const amount = booking.amount ?? booking.total_amount ?? booking.escrow?.amount;
-    const currency = booking.currency || booking.escrow?.currency || '€';
     if (amount === undefined || amount === null) return null;
-    const numericAmount = typeof amount === 'number' ? amount : Number(amount);
-    return `${currency}${!Number.isNaN(numericAmount) ? numericAmount.toFixed(2) : amount}`;
+    return formatCurrency(amount);
   };
 
   const columns: ColumnDef<Booking>[] = [

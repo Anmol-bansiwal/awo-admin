@@ -61,6 +61,15 @@ export const en = {
     currencyFcfa: 'F CFA',
     dismissNotification: 'Dismiss notification',
     verifyingSession: 'Verifying session credentials...',
+    documentTitle: 'AWO Management Portal - Admin Console',
+    errors: {
+      backendOffline: 'Backend server is currently offline. Please start your backend server.',
+      htmlError: 'Backend server returned an unexpected error page instead of JSON.',
+      sessionExpired: 'Your session has expired. Please sign in again.',
+      authRequired: 'Authentication required. Please sign in again.',
+      serverError: 'Server error ({{status}})',
+      networkError: 'Network error: Unable to connect to backend server.',
+    },
   },
   nav: {
     dashboard: 'Dashboard',
@@ -2006,6 +2015,51 @@ export const en = {
       },
       deliverTooltip: 'Deliver notification to {{label}}',
       toggleTooltip: 'Toggle {{label}} notifications',
+      bookingAlwaysSentNote: 'Booking push notifications (new request, accepted, completed) are always sent automatically. Switches on this screen do not control them.',
+      groups: {
+        booking_alerts: {
+          category: 'Booking & Dispatch Notifications',
+          description: 'Alerts sent when bookings are created, confirmed, rescheduled, or completed.',
+        },
+        payment_escrow: {
+          category: 'Payment & Escrow Alerts',
+          description: 'Notifications related to deposits, escrow holds, payout releases, and refund processing.',
+        },
+        system_admin: {
+          category: 'System & Admin Alerts',
+          description: 'Platform health, error spikes, and urgent administrative escalations.',
+        },
+      },
+      items: {
+        booking_created: {
+          label: 'New Booking Created',
+          description: 'Notify customer and provider when a new appointment request is submitted.',
+        },
+        booking_confirmed: {
+          label: 'Booking Confirmed by Provider',
+          description: 'Send confirmation receipt to the customer upon provider acceptance.',
+        },
+        booking_completed: {
+          label: 'Job Completion & Feedback Request',
+          description: 'Notify customer upon job completion to verify satisfaction and rate service.',
+        },
+        payment_deposited: {
+          label: 'Escrow Payment Authorization',
+          description: 'Notify customer and admin when payment is securely held in escrow.',
+        },
+        refund_processed: {
+          label: 'Refund Issue Confirmation',
+          description: 'Notify customer when an approved refund has been credited back.',
+        },
+        dispute_escalated_admin: {
+          label: 'Urgent Dispute Escalation',
+          description: 'Broadcast high-priority notifications to admins when a case escalates.',
+        },
+        system_downtime_alert: {
+          label: 'Critical System Incident Alerts',
+          description: 'Immediate alert broadcast when an automated system health check fails.',
+        },
+      },
       toasts: {
         saved: 'Notification preferences saved successfully.',
         saveFailed: 'Failed to save notification settings.',
@@ -2085,12 +2139,52 @@ export const en = {
         PUBLISHED: 'Published',
         ARCHIVED: 'Archived',
       },
+      entries: {
+        'AUD-012': {
+          documentTitle: 'Terms of Service',
+          author: 'AWO Admin',
+          summary: 'Updated customer agreements, dispute resolution procedures and marketplace liability limits.',
+        },
+        'AUD-011': {
+          documentTitle: 'Provider Escrow & Cancellation Policy',
+          author: 'AWO Admin',
+          summary: 'Clarified escrow retention timeline, 48-hour provider payout guarantees, and refund deductions.',
+        },
+        'AUD-010': {
+          documentTitle: 'Privacy Policy',
+          author: 'AWO Admin',
+          summary: 'Added data residency clauses, identity verification tokenization rules, and cookie opt-outs.',
+        },
+        'AUD-009': {
+          documentTitle: 'Dispute Resolution & Refund Policy',
+          author: 'Dispute Panel',
+          summary: 'Refined 48-hour claim submission window and automated escrow return criteria.',
+        },
+        'AUD-008': {
+          documentTitle: 'Terms of Service',
+          author: 'Legal Team',
+          summary: 'Annual compliance review and clarification of provider verification standards.',
+        },
+        'AUD-007': {
+          documentTitle: 'Provider Escrow & Cancellation Policy',
+          author: 'Finance Lead',
+          summary: 'Implemented milestone-based escrow release schedules.',
+        },
+        'AUD-006': {
+          documentTitle: 'About Us & Platform Information',
+          author: 'Editorial Team',
+          summary: 'Updated company mission statement, trust pillars, and corporate contact details.',
+        },
+      },
     },
   },
   analytics: {
     title: 'Analytics & Reporting',
     subtitle: 'Platform operational metrics, growth velocity, and provider performance analysis.',
     refreshTooltip: 'Refresh Analytics Data',
+    weekLabel: 'Week {{num}}',
+    serviceProviderFallback: 'Service Provider',
+    generalServicesFallback: 'General Services',
     tabs: {
       overview: 'Overview',
       userGrowth: 'User Growth',

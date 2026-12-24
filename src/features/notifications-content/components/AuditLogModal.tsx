@@ -1,81 +1,84 @@
 import React, { useState } from 'react';
 import { X, History, Clock, User, Search } from 'lucide-react';
 import { StatusBadge } from '../../../components/StatusBadge';
-import { useTranslation } from '../../../i18n';
+import { formatDateTime } from '../../../utils/formatters';
+import { useTranslation, type TranslationKey } from '../../../i18n';
+
+type AuditLogId = 'AUD-012' | 'AUD-011' | 'AUD-010' | 'AUD-009' | 'AUD-008' | 'AUD-007' | 'AUD-006';
 
 interface AuditLogEntry {
-  id: string;
-  documentTitle: string;
+  id: AuditLogId;
   version: string;
   timestamp: string;
-  author: string;
-  summary: string;
   status: 'PUBLISHED' | 'ARCHIVED';
+  titleKey: TranslationKey;
+  authorKey: TranslationKey;
+  summaryKey: TranslationKey;
 }
 
 const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'AUD-012',
-    documentTitle: 'Terms of Service',
     version: 'v2.4',
-    timestamp: '14 Oct 2024, 02:45 PM',
-    author: 'AWO Admin',
-    summary: 'Updated customer agreements, dispute resolution procedures and marketplace liability limits.',
+    timestamp: '2024-10-14T14:45:00Z',
     status: 'PUBLISHED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-012.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-012.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-012.summary',
   },
   {
     id: 'AUD-011',
-    documentTitle: 'Provider Escrow & Cancellation Policy',
     version: 'v3.1',
-    timestamp: '02 Nov 2024, 11:15 AM',
-    author: 'AWO Admin',
-    summary: 'Clarified escrow retention timeline, 48-hour provider payout guarantees, and refund deductions.',
+    timestamp: '2024-11-02T11:15:00Z',
     status: 'PUBLISHED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-011.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-011.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-011.summary',
   },
   {
     id: 'AUD-010',
-    documentTitle: 'Privacy Policy',
     version: 'v2.0',
-    timestamp: '28 Sep 2024, 09:30 AM',
-    author: 'AWO Admin',
-    summary: 'Added data residency clauses, identity verification tokenization rules, and cookie opt-outs.',
+    timestamp: '2024-09-28T09:30:00Z',
     status: 'PUBLISHED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-010.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-010.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-010.summary',
   },
   {
     id: 'AUD-009',
-    documentTitle: 'Dispute Resolution & Refund Policy',
     version: 'v1.5',
-    timestamp: '15 Sep 2024, 04:20 PM',
-    author: 'Dispute Panel',
-    summary: 'Refined 48-hour claim submission window and automated escrow return criteria.',
+    timestamp: '2024-09-15T16:20:00Z',
     status: 'PUBLISHED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-009.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-009.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-009.summary',
   },
   {
     id: 'AUD-008',
-    documentTitle: 'Terms of Service',
     version: 'v2.3',
-    timestamp: '20 Aug 2024, 10:00 AM',
-    author: 'Legal Team',
-    summary: 'Annual compliance review and clarification of provider verification standards.',
+    timestamp: '2024-08-20T10:00:00Z',
     status: 'ARCHIVED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-008.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-008.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-008.summary',
   },
   {
     id: 'AUD-007',
-    documentTitle: 'Provider Escrow & Cancellation Policy',
     version: 'v3.0',
-    timestamp: '01 Aug 2024, 01:10 PM',
-    author: 'Finance Lead',
-    summary: 'Implemented milestone-based escrow release schedules.',
+    timestamp: '2024-08-01T13:10:00Z',
     status: 'ARCHIVED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-007.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-007.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-007.summary',
   },
   {
     id: 'AUD-006',
-    documentTitle: 'About Us & Platform Information',
     version: 'v1.2',
-    timestamp: '10 Jul 2024, 03:00 PM',
-    author: 'Editorial Team',
-    summary: 'Updated company mission statement, trust pillars, and corporate contact details.',
+    timestamp: '2024-07-10T15:00:00Z',
     status: 'PUBLISHED',
+    titleKey: 'notificationsContent.auditLog.entries.AUD-006.documentTitle',
+    authorKey: 'notificationsContent.auditLog.entries.AUD-006.author',
+    summaryKey: 'notificationsContent.auditLog.entries.AUD-006.summary',
   },
 ];
 
@@ -113,7 +116,15 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
 
   if (!isOpen) return null;
 
-  const filteredLogs = MOCK_AUDIT_LOGS.filter((entry) => {
+  const localizedLogs = MOCK_AUDIT_LOGS.map((entry) => ({
+    ...entry,
+    documentTitle: t(entry.titleKey),
+    author: t(entry.authorKey),
+    summary: t(entry.summaryKey),
+    formattedTimestamp: formatDateTime(entry.timestamp),
+  }));
+
+  const filteredLogs = localizedLogs.filter((entry) => {
     if (filterDocument && !entry.documentTitle.toLowerCase().includes(filterDocument.toLowerCase())) {
       return false;
     }
@@ -212,7 +223,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 pt-1">
                   <div className="flex items-center space-x-1">
                     <Clock className="w-3 h-3" />
-                    <span>{log.timestamp}</span>
+                    <span>{log.formattedTimestamp}</span>
                   </div>
                   <div className="flex items-center space-x-1">
                     <User className="w-3 h-3" />

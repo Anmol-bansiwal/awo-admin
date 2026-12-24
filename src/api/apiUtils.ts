@@ -1,5 +1,6 @@
 import { API_CONFIG } from '../config/api';
 import { getStoredAdminLanguage } from '../store/useLanguageStore';
+import { translate } from '../i18n';
 
 const TOKEN_KEY = 'awo_admin_token';
 
@@ -104,17 +105,19 @@ async function handleResponse<T>(response: Response, skipAuth = false): Promise<
 
   // Handle HTML error pages (e.g. ngrok offline ERR_NGROK_3200, 502/504 gateways)
   if (typeof data === 'string' && (data.includes('<!DOCTYPE') || data.includes('<html') || data.includes('ngrok'))) {
+    const lang = getStoredAdminLanguage();
     if (data.includes('ERR_NGROK_3200') || data.includes('is offline')) {
-      throw new Error('Backend server is currently offline (ERR_NGROK_3200). Please start your backend server.');
+      throw new Error(translate(lang, 'common.errors.backendOffline'));
     }
-    throw new Error('Backend server returned an HTML error page instead of JSON. Please check backend server.');
+    throw new Error(translate(lang, 'common.errors.htmlError'));
   }
 
   if (!response.ok) {
+    const lang = getStoredAdminLanguage();
     // Intercept 401 Unauthorized for authenticated endpoints
     if (response.status === 401 && !skipAuth) {
       handleSessionExpired();
-      throw new ApiError('Your session has expired. Please sign in again.', 401);
+      throw new ApiError(translate(lang, 'common.errors.sessionExpired'), 401);
     }
 
     let extractedMessage: string | null = null;
@@ -142,10 +145,11 @@ async function handleResponse<T>(response: Response, skipAuth = false): Promise<
 
     // Sanitize any remaining bearer/token technical jargon from backend error responses
     if (extractedMessage && /bearer|access token|jwt/i.test(extractedMessage)) {
-      extractedMessage = 'Authentication required. Please sign in again.';
+      extractedMessage = translate(lang, 'common.errors.authRequired');
     }
 
-    const finalMessage = extractedMessage || `Server error (${response.status})`;
+    const finalMessage =
+      extractedMessage || translate(lang, 'common.errors.serverError', { status: response.status });
     throw new ApiError(finalMessage, response.status, extractedCode, extractedDetails);
   }
 
@@ -183,7 +187,7 @@ export async function apiFetch<T>(
     return await handleResponse<T>(response, skipAuth);
   } catch (err: any) {
     if (err.name === 'TypeError' && err.message.includes('fetch')) {
-      throw new Error('Network error: Unable to connect to backend server.');
+      throw new Error(translate(getStoredAdminLanguage(), 'common.errors.networkError'));
     }
     throw err;
   }

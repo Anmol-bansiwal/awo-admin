@@ -709,7 +709,17 @@ export const Dashboard: React.FC = () => {
                           ) : (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900/50">
                               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                              {item.status || t('dashboard.recentBookings.active')}
+                              {normalizedStatus === 'IN_PROGRESS' || normalizedStatus === 'INPROGRESS'
+                                ? t('bookings.status.in_progress')
+                                : normalizedStatus === 'EN_ROUTE' || normalizedStatus === 'ENROUTE'
+                                  ? t('bookings.status.en_route')
+                                  : normalizedStatus === 'PENDING'
+                                    ? t('bookings.status.pending')
+                                    : normalizedStatus === 'ACCEPTED'
+                                      ? t('bookings.status.accepted')
+                                      : normalizedStatus === 'ASSIGNED'
+                                        ? t('bookings.status.assigned')
+                                        : t('dashboard.recentBookings.active')}
                             </span>
                           )}
                         </td>

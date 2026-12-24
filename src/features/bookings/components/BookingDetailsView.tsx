@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Booking, ServiceProgressStep } from '../bookings.types';
 import { BookingStatus } from './BookingStatus';
+import { formatCurrency } from '../../../utils/formatters';
 import { useTranslation } from '../../../i18n';
 
 interface BookingDetailsViewProps {
@@ -77,10 +78,8 @@ export const BookingDetailsView: React.FC<BookingDetailsViewProps> = ({ booking 
 
   const getAmountDisplay = () => {
     const amount = booking.amount ?? booking.total_amount ?? booking.escrow?.amount;
-    const currency = booking.currency || booking.escrow?.currency || '€';
     if (amount === undefined || amount === null) return '—';
-    const numericAmount = typeof amount === 'number' ? amount : Number(amount);
-    return `${currency}${!Number.isNaN(numericAmount) ? numericAmount.toFixed(2) : amount}`;
+    return formatCurrency(amount);
   };
 
   // Build service progress milestones based on actual status

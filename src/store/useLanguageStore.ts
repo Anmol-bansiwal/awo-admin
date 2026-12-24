@@ -8,6 +8,10 @@ const LANG_STORAGE_KEY = 'awo_admin_lang';
 const applyLangToDocument = (lang: AdminLanguage) => {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = lang;
+    document.title =
+      lang === 'fr'
+        ? 'Portail d’administration AWO'
+        : 'AWO Management Portal - Admin Console';
   }
 };
 
