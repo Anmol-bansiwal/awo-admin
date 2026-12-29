@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TrendingUp } from 'lucide-react';
+import { providerApi } from '../../../api/providerApi';
 import type { Provider } from '../providers.types';
 import {
   PROVIDERS_QUERY_KEY,
@@ -12,11 +13,19 @@ import {
 } from '../hooks/useProviders';
 import { ProviderTable } from '../components/ProviderTable';
 import { ProviderConfirmModal } from '../components/ProviderConfirmModal';
+import { PeriodExportBar } from '../../../components/PeriodExportBar';
 import { UserDetailsDrawer } from '../../../components/UserDetailsDrawer';
 import { ProviderKycModal } from '../components/ProviderKycModal';
 import { ChangeLevelModal } from '../components/ChangeLevelModal';
 import { ClassificationModal } from '../components/ClassificationModal';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import {
+  exportProvidersToExcel,
+  fetchAllPages,
+  filterByPeriod,
+  getPeriodCutoff,
+  type DatePeriod,
+} from '../../../utils/exportExcel';
 import { useTranslation } from '../../../i18n';
 
 const PAGE_SIZE = 20;
@@ -28,9 +37,11 @@ const PAGE_SIZE = 20;
  * - Opens provider details slide-over drawer.
  */
 export const Providers: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [period, setPeriod] = useState<DatePeriod>('all');
+  const [isExporting, setIsExporting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState('');
@@ -85,6 +96,14 @@ export const Providers: React.FC = () => {
     setPage(1);
   };
 
+  const isPeriodFiltered = period !== 'all';
+  const periodCutoff = useMemo(() => getPeriodCutoff(period), [period]);
+
+  const handlePeriodChange = (nextPeriod: DatePeriod) => {
+    setPeriod(nextPeriod);
+    setPage(1);
+  };
+
   const { data, isLoading, isError, refetch } = useProvidersQuery(
     page,
     PAGE_SIZE,
@@ -92,6 +111,15 @@ export const Providers: React.FC = () => {
     undefined,
     levelFilter || undefined
   );
+  const allProvidersQuery = useQuery({
+    queryKey: [...PROVIDERS_QUERY_KEY, 'all-for-period', debouncedSearch.trim(), levelFilter],
+    queryFn: () =>
+      fetchAllPages<Provider>((p, ps) =>
+        providerApi.getProviders(p, ps, debouncedSearch.trim() || undefined, undefined, levelFilter || undefined)
+      ),
+    enabled: isPeriodFiltered,
+    staleTime: 60000,
+  });
   const { data: levelProposals = [] } = useLevelProposalsQuery();
   const suspendMutation = useSuspendProviderMutation();
   const reactivateMutation = useReactivateProviderMutation();
@@ -181,23 +209,58 @@ export const Providers: React.FC = () => {
   const isActionPending = suspendMutation.isPending || reactivateMutation.isPending;
 
   const rawProviders: Provider[] = data?.data || [];
+  const filteredByPeriod = isPeriodFiltered
+    ? filterByPeriod(allProvidersQuery.data?.items ?? [], periodCutoff)
+    : rawProviders;
+  const pagedProviders = isPeriodFiltered
+    ? filteredByPeriod.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : rawProviders;
+  const totalProvidersCount = isPeriodFiltered
+    ? filteredByPeriod.length
+    : (data?.metadata?.total ?? rawProviders.length);
+  const effectiveIsLoading = isPeriodFiltered ? allProvidersQuery.isLoading : isLoading;
+  const effectiveIsError = isPeriodFiltered ? allProvidersQuery.isError : isError;
+
+  const handleExport = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const source =
+        allProvidersQuery.data?.items ??
+        (await allProvidersQuery.refetch()).data?.items ??
+        rawProviders;
+      exportProvidersToExcel(lang, period, filterByPeriod(source, periodCutoff));
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
       <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
 
+      {/* Period Filter & Excel Export */}
+      <PeriodExportBar
+        period={period}
+        onPeriodChange={handlePeriodChange}
+        totalCount={totalProvidersCount}
+        isExporting={isExporting}
+        isLoading={effectiveIsLoading}
+        onExport={handleExport}
+      />
+
       {/* Dedicated Provider Management Table */}
       <ProviderTable
-        providers={rawProviders}
-        totalProviders={data?.metadata?.total ?? rawProviders.length}
-        currentPage={data?.metadata?.page ?? page}
-        pageSize={data?.metadata?.page_size ?? PAGE_SIZE}
+        providers={pagedProviders}
+        totalProviders={totalProvidersCount}
+        currentPage={isPeriodFiltered ? page : (data?.metadata?.page ?? page)}
+        pageSize={isPeriodFiltered ? PAGE_SIZE : (data?.metadata?.page_size ?? PAGE_SIZE)}
         onPageChange={setPage}
-        isLoading={isLoading}
-        isError={isError}
+        isLoading={effectiveIsLoading}
+        isError={effectiveIsError}
         errorMessage={t('providers.list.loadError')}
-        onRetry={() => void refetch()}
+        onRetry={() => void (isPeriodFiltered ? allProvidersQuery.refetch() : refetch())}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         levelFilter={levelFilter}

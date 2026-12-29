@@ -1,14 +1,25 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { customerApi } from '../../../api/customerApi';
 import type { Customer } from '../customers.types';
 import {
+  CUSTOMERS_QUERY_KEY,
   useCustomersQuery,
   useSuspendCustomerMutation,
   useReactivateCustomerMutation,
 } from '../hooks/useCustomers';
 import { CustomerTable } from '../components/CustomerTable';
 import { CustomerConfirmModal } from '../components/CustomerConfirmModal';
+import { PeriodExportBar } from '../../../components/PeriodExportBar';
 import { UserDetailsDrawer } from '../../../components/UserDetailsDrawer';
 import { ToastAlert, type ToastMessage } from '../../../components/ToastAlert';
+import {
+  exportCustomersToExcel,
+  fetchAllPages,
+  filterByPeriod,
+  getPeriodCutoff,
+  type DatePeriod,
+} from '../../../utils/exportExcel';
 import { useTranslation } from '../../../i18n';
 
 const PAGE_SIZE = 20;
@@ -20,8 +31,10 @@ const PAGE_SIZE = 20;
  * - Opens customer details slide-over drawer.
  */
 export const Customers: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [page, setPage] = useState(1);
+  const [period, setPeriod] = useState<DatePeriod>('all');
+  const [isExporting, setIsExporting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [modalAction, setModalAction] = useState<'suspend' | 'reactivate'>('suspend');
@@ -39,9 +52,23 @@ export const Customers: React.FC = () => {
     }, 4000);
   };
 
+  const isPeriodFiltered = period !== 'all';
+  const periodCutoff = useMemo(() => getPeriodCutoff(period), [period]);
+
   const { data, isLoading, isError, refetch } = useCustomersQuery(page, PAGE_SIZE);
+  const allCustomersQuery = useQuery({
+    queryKey: [...CUSTOMERS_QUERY_KEY, 'all-for-period'],
+    queryFn: () => fetchAllPages<Customer>((p, ps) => customerApi.getCustomers(p, ps)),
+    enabled: isPeriodFiltered,
+    staleTime: 60000,
+  });
   const suspendMutation = useSuspendCustomerMutation();
   const reactivateMutation = useReactivateCustomerMutation();
+
+  const handlePeriodChange = (nextPeriod: DatePeriod) => {
+    setPeriod(nextPeriod);
+    setPage(1);
+  };
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
@@ -102,11 +129,12 @@ export const Customers: React.FC = () => {
 
   const isActionPending = suspendMutation.isPending || reactivateMutation.isPending;
 
-  // Raw customer list from real backend API
-  const rawCustomers: Customer[] = data?.data || [];
+  // Raw customer list from real backend API (or full paginated cache when period filter is active)
+  const rawCustomers: Customer[] = isPeriodFiltered
+    ? filterByPeriod(allCustomersQuery.data?.items ?? [], periodCutoff)
+    : (data?.data || []);
 
   const trimmedSearch = searchQuery.trim();
-  // Client-side search filtering across the current page of customer records
   const filteredCustomers = trimmedSearch
     ? rawCustomers.filter((c) => {
         const q = trimmedSearch.toLowerCase();
@@ -118,25 +146,67 @@ export const Customers: React.FC = () => {
       })
     : rawCustomers;
 
-  const totalCustomersCount = trimmedSearch
+  const pagedCustomers = isPeriodFiltered
+    ? filteredCustomers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : filteredCustomers;
+
+  const totalCustomersCount = isPeriodFiltered || trimmedSearch
     ? filteredCustomers.length
     : (data?.metadata?.total ?? rawCustomers.length);
+
+  const effectiveIsLoading = isPeriodFiltered ? allCustomersQuery.isLoading : isLoading;
+  const effectiveIsError = isPeriodFiltered ? allCustomersQuery.isError : isError;
+
+  const handleExport = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const source =
+        period === 'all' && allCustomersQuery.data
+          ? allCustomersQuery.data.items
+          : (await allCustomersQuery.refetch()).data?.items ?? rawCustomers;
+      const byPeriod = filterByPeriod(source, periodCutoff);
+      const finalRows = trimmedSearch
+        ? byPeriod.filter((c) => {
+            const q = trimmedSearch.toLowerCase();
+            return (
+              c.full_name?.toLowerCase().includes(q) ||
+              c.email?.toLowerCase().includes(q) ||
+              c.phone?.toLowerCase().includes(q)
+            );
+          })
+        : byPeriod;
+      exportCustomersToExcel(lang, period, finalRows);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <ToastAlert toast={toastMessage} onClose={() => setToastMessage(null)} />
 
+      {/* Period Filter & Excel Export */}
+      <PeriodExportBar
+        period={period}
+        onPeriodChange={handlePeriodChange}
+        totalCount={totalCustomersCount}
+        isExporting={isExporting}
+        isLoading={effectiveIsLoading}
+        onExport={handleExport}
+      />
+
       {/* Customer Data Table */}
       <CustomerTable
-        customers={filteredCustomers}
+        customers={pagedCustomers}
         totalCustomers={totalCustomersCount}
-        currentPage={data?.metadata?.page ?? page}
-        pageSize={data?.metadata?.page_size ?? PAGE_SIZE}
+        currentPage={isPeriodFiltered ? page : (data?.metadata?.page ?? page)}
+        pageSize={isPeriodFiltered ? PAGE_SIZE : (data?.metadata?.page_size ?? PAGE_SIZE)}
         onPageChange={setPage}
-        isLoading={isLoading}
-        isError={isError}
+        isLoading={effectiveIsLoading}
+        isError={effectiveIsError}
         errorMessage={t('customers.list.loadError')}
-        onRetry={() => void refetch()}
+        onRetry={() => void (isPeriodFiltered ? allCustomersQuery.refetch() : refetch())}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         onOpenSuspendModal={handleOpenSuspendModal}
